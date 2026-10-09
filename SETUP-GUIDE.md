@@ -45,7 +45,7 @@ This permits Canvas to register customer addresses and add DNS records. Canvas i
 5. In Canvas Studio settings, enter **Key ID** (starts with `rzp_test_`) and **Key Secret** in their corresponding fields.
 6. Complete the webhook steps below, enter the same webhook secret in Canvas, then click **Save privately**.
 
-Test Mode simulates payments. For real customer money, complete Razorpay activation, add `https://canvas.tervixa.in` as your business website, generate Live Mode keys, and replace the Canvas connection. [Razorpay API key guide](https://razorpay.com/docs/payments/dashboard/account-settings/api-keys/)
+Test Mode simulates payments. Canvas allows only the admin to open simulated checkout while test keys are connected; customer purchases stay paused. For real customer money, complete Razorpay activation, add `https://canvas.tervixa.in` as your business website, generate Live Mode keys, and replace the Canvas connection. [Razorpay API key guide](https://razorpay.com/docs/payments/dashboard/account-settings/api-keys/)
 
 ### Add the payment webhook
 
