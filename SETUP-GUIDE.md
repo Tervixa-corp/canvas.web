@@ -11,7 +11,7 @@ Start here: https://canvas.tervixa.in/#/admin-login. Use your designated admin e
 5. Also add `https://tervixa-canvas.pages.dev/**` if you want to sign in through its backup address.
 6. Save.
 
-All three social providers use this same callback, exactly, without an extra slash:
+Google and GitHub use this same callback, exactly, without an extra slash:
 
 `https://sulaibnjkdipikqvgixe.supabase.co/auth/v1/callback`
 
@@ -37,6 +37,8 @@ The callback sends the person through Supabase; the Site URL returns them to Can
 This permits Canvas to register customer addresses and add DNS records. Canvas itself is already deployed; this token is for the running app's customer publishing. If you set an expiry date, replace the connection before it expires. [Cloudflare token instructions](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/), [permission reference](https://developers.cloudflare.com/fundamentals/api/reference/permissions/)
 
 ## 3. Connect Razorpay in Test Mode first
+
+**Payment setup is currently on hold.** Razorpay's account terms require the account holder to be at least 18. Since the studio owner is 16, leave paid checkout unavailable. A parent or guardian can contact Razorpay about a merchant account they legitimately own and operate; use accurate owner, business and KYC details. Having a PAN alone does not remove the account age requirement. The steps below apply only when an eligible account holder is ready to proceed. [Razorpay terms, section 2.1](https://razorpay.com/terms/)
 
 1. Open https://dashboard.razorpay.com. Create your merchant account if needed and complete its owner setup yourself.
 2. Select **Test Mode**.
@@ -91,6 +93,7 @@ Domain verification must finish before using its sender. This sends account conf
 2. Application name: **Tervixa Canvas**.
 3. Homepage URL: `https://canvas.tervixa.in`.
 4. Authorization callback URL: the Supabase callback shown in step 1.
+   The field is labelled **Authorization callback URL** near the bottom of the **New OAuth App** form. Open https://github.com/settings/applications/new to reach that form directly.
 5. Leave **Enable Device Flow** unchecked, then register the application.
 6. Copy its **Client ID** and generate a **Client Secret**.
 7. In Supabase, open **Authentication → Sign In / Providers → GitHub**. Enable it, enter those two values privately, and save.
@@ -102,27 +105,19 @@ The existing GitHub connection for deploying the repository is separate from cus
 1. Open https://console.cloud.google.com and create/select **Tervixa Canvas**.
 2. Open **Google Auth Platform**. Configure **Branding** with your app name and support email.
 3. Set the **Audience** to External. During its testing stage, add your own Google email as a test user.
-4. In **Data Access**, include only `openid`, email and profile for this login.
+4. In **Data Access**, choose **Add or remove scopes**. Keep the basic login scopes below. Email and profile may already be selected; add `openid` manually if needed, then update and save.
+   - `openid`: confirms which Google account is signing in.
+   - `https://www.googleapis.com/auth/userinfo.email`: provides the account email.
+   - `https://www.googleapis.com/auth/userinfo.profile`: provides the basic name and profile picture.
 5. In **Clients**, create an **OAuth client → Web application**.
 6. Authorized JavaScript origin: `https://canvas.tervixa.in`.
 7. Authorized redirect URI: the Supabase callback shown in step 1.
 8. Create the client and enter its ID and Secret in **Supabase → Authentication → Sign In / Providers → Google**. Enable and save.
+   Creating the Google Cloud client is one step; Supabase also needs its credentials before Canvas can show an enabled Google login button.
 9. Complete Google's publishing/verification requirements before offering it to all customers.
 
 [Supabase Google guide](https://supabase.com/docs/guides/auth/social-login/auth-google)
 
-## 7. Enable Facebook login
-
-1. Open https://developers.facebook.com/apps and create **Tervixa Canvas** with the Facebook Login authentication use case.
-2. Add/configure **Facebook Login**.
-3. Under its login settings, use the Supabase callback from step 1 as **Valid OAuth Redirect URI**.
-4. In the app's authentication use case, enable `public_profile` and `email`.
-5. From **App settings → Basic**, get the **App ID** and **App Secret**.
-6. Enter those privately in **Supabase → Authentication → Sign In / Providers → Facebook**, enable it and save.
-7. Development mode allows only assigned app users. Complete Meta's required app settings/review and switch to Live mode for general customers.
-
-Privacy URL for provider settings: `https://canvas.tervixa.in/#/privacy`. Use the same page for service information, and follow any additional provider requirements shown in its dashboard. [Supabase Facebook guide](https://supabase.com/docs/guides/auth/social-login/auth-facebook)
-
 ## Your first checkpoint
 
-Complete **Step 1 and Step 2** first. Then tell me “Supabase URLs and Cloudflare token saved,” or share a screenshot of the page you are on with secrets hidden. We can walk through the remaining connections one at a time. A provider showing as connected is a configuration checkpoint; full payment and login flows still need review before a public customer launch.
+Replace the Cloudflare and Resend credentials shared in chat, then save their replacements only in the private destination fields. Complete the Cloudflare connection, verified Resend sender and Google provider settings next; Razorpay remains on hold. You can share a screenshot of a confusing page with secrets hidden. A provider showing as connected is a configuration checkpoint; full payment and login flows still need review before a public customer launch.

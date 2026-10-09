@@ -48,7 +48,7 @@ Open the project's Authentication settings.
 - Site URL: `https://canvas.tervixa.in`
 - Allowed redirects: `https://canvas.tervixa.in/**`, `https://tervixa-canvas.pages.dev/**` and, during local work, `http://127.0.0.1:4196/**`.
 - Configure a custom SMTP sender for customer confirmation and password-reset emails. Supabase's default sender is limited to project organization members.
-- Enable Google, Facebook and GitHub with your own OAuth application credentials. Their provider callback is `https://sulaibnjkdipikqvgixe.supabase.co/auth/v1/callback`.
+- Enable Google and GitHub with your own OAuth application credentials. Their provider callback is `https://sulaibnjkdipikqvgixe.supabase.co/auth/v1/callback`.
 - Enter provider secrets directly in Supabase. The app shows unavailable providers as disabled until enabled; it does not simulate sign-in.
 
 The designated admin account was created through a one-time authenticated bootstrap. The bootstrap secret was removed immediately afterwards. No password or Supabase service-role key is in this repository.
