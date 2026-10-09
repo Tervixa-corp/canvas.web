@@ -101,3 +101,5 @@ revoke all on function public.canvas_transaction(uuid,text,jsonb) from public,an
 grant execute on function public.canvas_transaction(uuid,text,jsonb) to service_role;
 -- Only the authenticated Edge Function can invoke transactions. Browser reads are protected by RLS.
 revoke execute on function public.rls_auto_enable() from public,anon,authenticated;
+create index canvas_versions_user_idx on public.canvas_versions(user_id);
+create index canvas_messages_sender_time_idx on public.canvas_messages(sender_id,created_at desc);
