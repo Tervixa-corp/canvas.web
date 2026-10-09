@@ -3,6 +3,10 @@
   "name": "tervixa-canvas",
   "pages_build_output_dir": "dist",
   "compatibility_date": "2026-10-01",
-  "ai": { "binding": "AI" }
+  "ai": { "binding": "AI" },
+  "vars": {
+    "SUPABASE_URL": "https://sulaibnjkdipikqvgixe.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_8_oYJRVQLXhV1eUm6zl83A_F7K9nDkR"
+  }
 }
 
