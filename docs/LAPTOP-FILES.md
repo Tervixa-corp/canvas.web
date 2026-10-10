@@ -6,6 +6,8 @@ Customer file contents are received directly into `Documents/Canvas Client Files
 
 The receiver runs from `%LOCALAPPDATA%/Tervixa Canvas Companion`, binds only to `127.0.0.1:50187`, and starts hidden when this Windows account signs in. The public connection is `https://canvas-files.tervixa.in`. It is not a public file directory: every file transfer and download needs a short-lived permission issued to its signed-in project customer or the owner. Two-step sign-in, when enabled, also applies before those permissions are issued.
 
+A Cloudflare configuration rule disables Browser Integrity Check only for the transfer hostname, so automated file clients are not blocked by a browser-only header check. Application tickets and project ownership still protect all file bytes. The receiver returns `private, no-store` responses. The host's public health route reports availability only.
+
 Folder structure uses customer and project IDs, with separate incoming/outgoing folders. Original names and quality are preserved. Files are stored as inert files: the companion does not execute them, unpack archives or publish them automatically.
 
 ## What customers see
