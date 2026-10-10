@@ -98,10 +98,9 @@ async function handle(req,res){
   }finally{locks.delete(id);}
  }catch(e){if(!res.headersSent)json(req,res,{error:e.status?e.message:'The transfer could not finish. Retry or contact Hritvik.'},e.status||503);else res.destroy();log('transfer action failed');}
 }
-async function git(args){try{const r=await execFile('git',['-C',config.repo_root,...args],{windowsHide:true,encoding:'utf8',timeout:90000,env:{...process.env,GIT_TERMINAL_PROMPT:'0',GCM_INTERACTIVE:'never'}});return r.stdout.trim();}catch{throw new Error('Private GitHub backup could not finish. Check the laptop GitHub connection.');}}
+async function git(args){try{const helper=path.join(APP,'canvas-credential.cjs').replace(/\\/g,'/');const node=process.execPath.replace(/\\/g,'/');const r=await execFile('git',['-C',config.repo_root,...args],{windowsHide:true,encoding:'utf8',timeout:90000,env:{...process.env,GIT_TERMINAL_PROMPT:'0',GCM_INTERACTIVE:'never',CANVAS_GITHUB_TOKEN:config.github_token||'',CANVAS_GITHUB_USERNAME:config.github_username||'Tervixa-corp',GIT_CONFIG_COUNT:'2',GIT_CONFIG_KEY_0:'credential.helper',GIT_CONFIG_VALUE_0:'',GIT_CONFIG_KEY_1:'credential.helper',GIT_CONFIG_VALUE_1:'!"'+node+'" "'+helper+'"'}});return r.stdout.trim();}catch{throw new Error('Private GitHub backup could not finish. Check the laptop GitHub connection.');}}
 async function privateRepo(){
- const c=spawnSync('git',['credential','fill'],{input:'protocol=https\nhost=github.com\n\n',encoding:'utf8',windowsHide:true,timeout:20000,env:{...process.env,GIT_TERMINAL_PROMPT:'0',GCM_INTERACTIVE:'never'}});
- const token=c.stdout?.split('\n').find(l=>l.startsWith('password='))?.slice(9).trim();if(!token)throw new Error('GitHub connection unavailable.');
+ const token=config.github_token;if(!token)throw new Error('GitHub connection unavailable.');
  const r=await fetch('https://api.github.com/repos/'+config.repo,{signal:AbortSignal.timeout(20000),headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','User-Agent':'Tervixa-Canvas'}});
  const repo=await r.json();if(!r.ok||repo.private!==true)throw new Error('GitHub backup repository must be private.');
 }
@@ -110,9 +109,12 @@ async function encryptedFile(source,dest){const iv=crypto.randomBytes(12),c=cryp
 function folderSize(folder){if(!fs.existsSync(folder))return 0;let n=0;for(const f of fs.readdirSync(folder,{withFileTypes:true})){const p=path.join(folder,f.name);if(f.isDirectory())n+=folderSize(p);else if(f.isFile())n+=fs.statSync(p).size;}return n;}
 async function backup(){
  if(backupBusy)return;backupBusy=true;backupState={...backupState,state:'pending',last_attempt:new Date().toISOString(),message:'Preparing private encrypted recovery copies.'};
+ let step='records export';
  try{
   const snapshot=await api('bridge_backup');const repo=config.repo_root;fs.mkdirSync(repo,{recursive:true});
+  step='private repository access';
   await privateRepo();
+  step='encrypted snapshot';
   if(folderSize(path.join(repo,'.git'))>REPO_HISTORY_LIMIT)throw new Error('Backup repository is near its safety size. Keep large files locally and rotate the private archive before another backup.');
   const stateFile=path.join(APP,'backup-hashes.json');let hashes=fs.existsSync(stateFile)?JSON.parse(fs.readFileSync(stateFile,'utf8')):{};
   // Snapshot timestamps and changing backup flags must not generate duplicate encrypted commits.
@@ -132,12 +134,15 @@ async function backup(){
   for(const name of fs.readdirSync(dir))if(/^[a-f0-9-]{36}\.canvasenc$/.test(name)&&!expected.has(name))fs.unlinkSync(path.join(dir,name));
   fs.writeFileSync(path.join(repo,'README.md'),'# Canvas private recovery copies\n\nThis repository is private. Customer records, website versions and supported file bytes are encrypted with AES-256-GCM.\n\nUse the separately held recovery key and tools/recover-canvas.cjs from the Canvas source repository. No passwords, OAuth secrets or service credentials are included.\n\nLarge media stays on the owner laptop: automatic GitHub backup supports files up to 50 MB and 200 MB total current file content. Repository history is capped before 500 MB. GitHub is not bulk unlimited storage.\n');
   fs.writeFileSync(path.join(repo,'backup-summary.json'),JSON.stringify({format:'canvas-backup-summary-v2',records_sha256:recordHash,github_file_ids:github,local_only_file_ids:local},null,2));
+  step='local snapshot commit';
   await git(['add','--all']);if(await git(['diff','--cached','--name-only']))await git(['-c','user.name=Hritvik','-c','user.email=hritvikkrishnansajeev@gmail.com','commit','-m','Save encrypted customer recovery snapshot']);
+  step='private GitHub push';
   await git(['push','origin','HEAD:main']);fs.writeFileSync(stateFile,JSON.stringify(hashes));
+  step='backup acknowledgement';
   for(let n=0;n<Math.max(github.length,local.length,1);n+=1000)await api('bridge_backed_up',{github:github.slice(n,n+1000),local_only:local.slice(n,n+1000)});
   backupState={state:local.length?'local_only':'ready',last_success:new Date().toISOString(),last_attempt:backupState.last_attempt,files:github.length,local_only:local.length,message:local.length?'Records and supported files backed up privately. Some files remain only on the laptop.':'Project records, website versions and received files backed up to private GitHub.'};
   fs.writeFileSync(path.join(APP,'backup-status.json'),JSON.stringify(backupState));log('private backup complete');
- }catch(e){backupState={...backupState,state:'failed',message:e.message?.startsWith('Backup repository')?e.message:'Private backup needs attention. Files are still on the laptop; check GitHub access or retry.'};log('private backup failed');}
+ }catch(e){backupState={...backupState,state:'failed',message:e.message?.startsWith('Backup repository')?e.message:'Private backup needs attention at '+step+'. Files are still on the laptop; retry after checking this connection.'};log('private backup failed: '+step);}
  finally{backupBusy=false;await heartbeat().catch(()=>{});}
 }
 async function migrate(){
