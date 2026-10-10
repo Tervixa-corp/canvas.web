@@ -1,0 +1,16 @@
+.authenticator-setup {display:grid;gap:18px;margin-top:20px}
+.authenticator-steps {padding-left:22px;margin:0;line-height:1.7}
+.authenticator-setup .mfa-code {display:block;width:248px;height:248px;max-width:100%;object-fit:contain;box-sizing:border-box;padding:16px;margin:0;background:#fff;border:1px solid #adcdbd;border-radius:12px}
+.authenticator-setup details {padding:16px;border:1px solid #b8d7c8;border-radius:12px;background:#f3faf5;color:#163e2d}
+.authenticator-setup summary {cursor:pointer;font-weight:700}
+.authenticator-setup details label {display:block;margin-top:16px}
+.authenticator-setup .authenticator-key {width:100%;box-sizing:border-box;min-height:48px;padding:12px;background:#fff;color:#102f24;border:1px solid #93b6a3;border-radius:8px;font:600 14px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.04em}
+.authenticator-setup .authenticator-key:focus {outline:3px solid #88c7a4;outline-offset:2px}
+.authenticator-settings {margin:12px 0 0}
+.authenticator-settings div {display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid #d4e5da}
+.authenticator-settings dt {color:#355848}
+.authenticator-settings dd {margin:0;font-weight:600;text-align:right}
+.authenticator-setup-actions {display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.authenticator-setup .authenticator-code {display:block;width:180px;max-width:100%;padding:12px;margin-top:8px;border:1px solid #93b6a3;border-radius:8px;background:#fff;color:#102f24;font:700 24px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.15em}
+.authenticator-setup .small {margin:10px 0 0;color:#335746}
+@media(max-width:600px){.authenticator-setup .mfa-code{height:248px}.authenticator-settings div{flex-direction:column;gap:4px}.authenticator-settings dd{text-align:left}}

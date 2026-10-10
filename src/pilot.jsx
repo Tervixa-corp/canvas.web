@@ -3,6 +3,8 @@ import {api,connect,visiblePoll} from './client';
 import './pilot.css';
 import {LaptopOperations,DriveOperations} from './transfers';
 import {LocalFolders} from './local-folders';
+import {normalizeAuthenticatorEnrollment,normalizeVerificationCode} from './authenticator';
+import './authenticator.css';
 export {ProjectFiles} from './transfers';
 
 const Note=({error,children})=>children?<p role={error?'alert':'status'} className={'notice '+(error?'error':'')}>{children}</p>:null;
@@ -26,11 +28,76 @@ export function SecondStep({onReady,admin=false}){
 
 export function Security({refresh,admin=false}){
   const [factors,setFactors]=useState([]),[setup,setSetup]=useState(null),[error,setError]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false);
+  const [loadingFactors,setLoadingFactors]=useState(true),[code,setCode]=useState(''),[qrFailed,setQrFailed]=useState(false),[keyNote,setKeyNote]=useState('');
   async function reload(){const s=await connect();const r=await s.auth.mfa.listFactors();if(r.error)throw r.error;setFactors(r.data.totp);}
-  useEffect(()=>{reload().catch(e=>setError(e.message));},[]);
-  async function begin(){setError('');setBusy(true);try{const s=await connect();const old=await s.auth.mfa.listFactors();if(old.error)throw old.error;for(const f of old.data.all.filter(f=>f.status==='unverified'))await s.auth.mfa.unenroll({factorId:f.id});const r=await s.auth.mfa.enroll({factorType:'totp',friendlyName:'Canvas authenticator'});if(r.error)throw r.error;setSetup(r.data);}catch(e){setError(e.message);}finally{setBusy(false);}}
+  useEffect(()=>{reload().catch(e=>setError(e.message)).finally(()=>setLoadingFactors(false));},[]);
   async function run(fn){setBusy(true);setError('');setNote('');try{await fn();}catch(e){setError(e.message);}finally{setBusy(false);}}
-  return <div className="pilot-grid"><Note error>{error}</Note><Note>{note}</Note><section className="panel"><p className="eyebrow">ACCOUNT SECURITY</p><h2>Two-step sign in.</h2><p>{factors.length?'Your authenticator protects future sign-ins and private data access.':admin?'Protect the owner account before accepting regular customer work. Setup stays private to your browser.':'Protect your private account and project information. Setup stays private to your browser.'}</p>{!factors.length&&!setup&&<button className="button" disabled={busy} onClick={begin}>Set up my authenticator ↗</button>}{setup&&<form onSubmit={e=>{e.preventDefault();const code=new FormData(e.currentTarget).get('code');run(async()=>{const s=await connect();const r=await s.auth.mfa.challengeAndVerify({factorId:setup.id,code});if(r.error)throw r.error;setSetup(null);await reload();await refresh();setNote('Two-step sign in is enabled. Keep your authenticator’s recovery information safe.');});}}><p>1. Scan this code in your authenticator app.<br/>2. Enter its current six-digit code.</p><img className="mfa-code" alt="Private authenticator setup code" src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(setup.totp.qr_code)}/><details><summary>Enter the key manually</summary><code className="private-key">{setup.totp.secret}</code></details><label>Verification code<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength="6" required/></label><button className="button" disabled={busy}>Enable two-step sign in ↗</button></form>}{factors.length>0&&<span className="connection-status ready">Authenticator enabled</span>}<p className="small">Save your authenticator app’s recovery information separately. This does not enable two-step login for your Cloudflare, GitHub or Supabase dashboard accounts; enable it in each account’s own security settings.</p></section><section className="panel"><h3>A stronger password.</h3><p>Use a unique password of at least 12 characters. Replace any password previously shared in a message.</p><form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget),form=e.currentTarget;run(async()=>{if(f.get('password')!==f.get('confirm'))throw new Error('The two passwords do not match.');const s=await connect();const r=await s.auth.updateUser({password:f.get('password')});if(r.error)throw r.error;form.reset();setNote('Your password has been updated.');});}}><label>New password<input name="password" type="password" required minLength="12" autoComplete="new-password"/></label><label>Confirm password<input name="confirm" type="password" required minLength="12" autoComplete="new-password"/></label><button className="button secondary" disabled={busy}>Update password</button></form></section>{admin?<section className="panel"><h3>Owner recovery & provider security</h3><p>Protect Cloudflare, GitHub, Supabase and your email account using each provider’s own security settings. Keep recovery information separately.</p><p>Studio records and customer file archives belong in Operations & recovery. Owner access is recovered through the protected Supabase project account.</p><a className="button secondary" href="#/operations">Open studio recovery tools ↗</a></section>:<section className="panel"><h3>Your data, your choice.</h3><p>Download your own account and project records, or ask Hritvik to close your account. File bytes and sign-in secrets are not included in a records export.</p><button className="button secondary" disabled={busy} onClick={()=>run(async()=>{const d=await api('my_data');saveBlob(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),'my-canvas-records.json');setNote('Your private records download is ready. Store it somewhere safe.');})}>Download my records ↗</button><button className="text-link" disabled={busy} onClick={()=>{if(window.confirm('Request account closure? Hritvik will discuss active projects and any records that need retaining before closing it.'))run(async()=>{await api('privacy_request',{kind:'delete'});setNote('Your account closure request is saved for Hritvik. Your account has not been deleted.');});}}>Request account closure</button></section>}</div>;
+  function begin(){return run(async()=>{
+    const s=await connect();
+    const old=await s.auth.mfa.listFactors();
+    if(old.error)throw old.error;
+    if(old.data.totp.length){setFactors(old.data.totp);setSetup(null);setNote('Your authenticator is already enabled.');return;}
+    setSetup(null);setCode('');setQrFailed(false);setKeyNote('');
+    // Replace only unfinished Canvas TOTP setup, preserving verified factors.
+    for(const factor of old.data.all.filter(f=>f.status==='unverified'&&f.factor_type==='totp'&&f.friendly_name==='Canvas authenticator')){
+      const removed=await s.auth.mfa.unenroll({factorId:factor.id});
+      if(removed.error)throw removed.error;
+    }
+    const r=await s.auth.mfa.enroll({factorType:'totp',friendlyName:'Canvas authenticator',issuer:'Tervixa Canvas'});
+    if(r.error)throw r.error;
+    setSetup(normalizeAuthenticatorEnrollment(r.data));
+  });}
+  async function copyKey(){
+    try{await navigator.clipboard.writeText(setup.secret);setKeyNote('Setup key copied. Paste it into your authenticator’s key field.');}
+    catch{setKeyNote('Clipboard access is unavailable. Select the setup key and copy it manually.');}
+  }
+  function cancelSetup(){return run(async()=>{
+    const s=await connect(),current=await s.auth.mfa.listFactors();
+    if(current.error)throw current.error;
+    const pending=current.data.all.find(f=>f.id===setup.id&&f.status==='unverified');
+    if(pending){const r=await s.auth.mfa.unenroll({factorId:pending.id});if(r.error)throw r.error;}
+    setSetup(null);setCode('');setKeyNote('');await reload();
+  });}
+  function verify(e){
+    e.preventDefault();
+    return run(async()=>{
+      const s=await connect(),r=await s.auth.mfa.challengeAndVerify({factorId:setup.id,code});
+      if(r.error){
+        if(r.error.code==='mfa_verification_failed')throw new Error('That code did not match. Use the newest six-digit code from this Canvas entry, and set your phone’s date and time to automatic.');
+        throw r.error;
+      }
+      setSetup(null);setCode('');setKeyNote('');await reload();await refresh();
+      setNote('Two-step sign in is enabled. Keep your authenticator’s recovery information safe.');
+    });
+  }
+  return <div className="pilot-grid">
+    <Note error>{error}</Note><Note>{note}</Note>
+    <section className="panel">
+      <p className="eyebrow">ACCOUNT SECURITY</p><h2>Two-step sign in.</h2>
+      <p>{factors.length?'Your authenticator protects future sign-ins and private data access.':admin?'Protect the owner account before accepting regular customer work. Setup stays private to your browser.':'Protect your private account and project information. Setup stays private to your browser.'}</p>
+      {loadingFactors?<p role="status">Checking your authenticator…</p>:!factors.length&&!setup&&<button className="button" disabled={busy} onClick={begin}>Set up my authenticator ↗</button>}
+      {setup&&<form className="authenticator-setup" onSubmit={verify}>
+        <ol className="authenticator-steps"><li>Open your authenticator app and choose <b>Add account → Scan QR code</b>.</li><li>Scan the square below, or use the manual setup key.</li><li>Enter the app’s current six-digit code here to finish.</li></ol>
+        {setup.qrSource&&!qrFailed?<img className="mfa-code" alt="Scan this private QR code in your authenticator app" src={setup.qrSource} onError={()=>setQrFailed(true)}/>:<p className="notice warning">The QR image could not be displayed. Use the manual setup key below.</p>}
+        <details open={qrFailed||!setup.qrSource?true:undefined}>
+          <summary>Use a setup key instead of scanning</summary>
+          <p>In your authenticator choose <b>Enter a setup key</b>. Add these details:</p>
+          <dl className="authenticator-settings"><div><dt>Account name</dt><dd>Tervixa Canvas</dd></div><div><dt>Key type</dt><dd>Time based (TOTP)</dd></div></dl>
+          <label>Setup key<input className="authenticator-key" value={setup.secret} readOnly autoComplete="off" spellCheck={false} aria-label="Private authenticator setup key" onFocus={e=>e.currentTarget.select()}/></label>
+          <button type="button" className="button secondary" onClick={copyKey} disabled={busy}>Copy setup key</button>
+          <p className="small">Paste only this key into the key field. It contains letters A–Z and digits 2–7. The six-digit verification code is entered on Canvas after the authenticator account is added.</p>
+          {keyNote&&<p className="small" role="status">{keyNote}</p>}
+        </details>
+        <label>Six-digit verification code<input className="authenticator-code" name="code" value={code} onChange={e=>setCode(normalizeVerificationCode(e.target.value))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength="12" placeholder="123456" required/></label>
+        <div className="authenticator-setup-actions"><button className="button" disabled={busy||code.length!==6}>{busy?'Confirming…':'Enable two-step sign in ↗'}</button><button className="text-link" type="button" disabled={busy} onClick={cancelSetup}>Cancel setup</button><button className="text-link" type="button" disabled={busy} onClick={begin}>Start a new setup</button></div>
+        <p className="small">A new setup creates a different key. If you restart, use the newest QR code or key and remove the unfinished older Canvas entry from your authenticator.</p>
+      </form>}
+      {factors.length>0&&<span className="connection-status ready">Authenticator enabled</span>}
+      <p className="small">Save your authenticator app’s recovery information separately. This does not enable two-step login for your Cloudflare, GitHub or Supabase dashboard accounts; enable it in each account’s own security settings.</p>
+    </section>
+    <section className="panel"><h3>A stronger password.</h3><p>Use a unique password of at least 12 characters. Replace any password previously shared in a message.</p><form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget),form=e.currentTarget;run(async()=>{if(f.get('password')!==f.get('confirm'))throw new Error('The two passwords do not match.');const s=await connect();const r=await s.auth.updateUser({password:f.get('password')});if(r.error)throw r.error;form.reset();setNote('Your password has been updated.');});}}><label>New password<input name="password" type="password" required minLength="12" autoComplete="new-password"/></label><label>Confirm password<input name="confirm" type="password" required minLength="12" autoComplete="new-password"/></label><button className="button secondary" disabled={busy}>Update password</button></form></section>
+    {admin?<section className="panel"><h3>Owner recovery & provider security</h3><p>Protect Cloudflare, GitHub, Supabase and your email account using each provider’s own security settings. Keep recovery information separately.</p><p>Studio records and downloaded customer files belong in Operations & recovery. Owner access is recovered through the protected Supabase project account.</p><a className="button secondary" href="#/operations">Open studio recovery tools ↗</a></section>:<section className="panel"><h3>Your data, your choice.</h3><p>Download your own account and project records, or ask Hritvik to close your account. File bytes and sign-in secrets are not included in a records export.</p><button className="button secondary" disabled={busy} onClick={()=>run(async()=>{const d=await api('my_data');saveBlob(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),'my-canvas-records.json');setNote('Your private records download is ready. Store it somewhere safe.');})}>Download my records ↗</button><button className="text-link" disabled={busy} onClick={()=>{if(window.confirm('Request account closure? Hritvik will discuss active projects and any records that need retaining before closing it.'))run(async()=>{await api('privacy_request',{kind:'delete'});setNote('Your account closure request is saved for Hritvik. Your account has not been deleted.');});}}>Request account closure</button></section>}
+  </div>;
 }
 
 export function Operations({data}){
