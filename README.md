@@ -2,6 +2,8 @@
 
 A personal website studio for Hritvik, with a Supabase account system and a private client workspace. Human website work leads the service; the AI assistant is an optional starter and refinement tool.
 
+Interface colors, readable type sizes and component states are documented in [DESIGN.md](DESIGN.md).
+
 ## Destinations
 
 - Website: https://canvas.tervixa.in/
