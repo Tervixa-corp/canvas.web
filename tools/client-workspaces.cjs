@@ -5,7 +5,17 @@ module.exports=function createWorkspaces({root,app,config,record}){
  const ROOT=path.resolve(root),MAP=path.join(app,'workspaces.json');
  let map=fs.existsSync(MAP)?JSON.parse(fs.readFileSync(MAP,'utf8')):{clients:{},projects:{}};
  let queue=Promise.resolve();
- function serial(fn){const result=queue.then(fn);queue=result.catch(()=>{});return result;}
+ async function locked(fn){
+  const lock=MAP+'.lock',marker=JSON.stringify({pid:process.pid,nonce:crypto.randomUUID()}),deadline=Date.now()+15000;let handle;
+  while(handle===undefined){
+   try{handle=fs.openSync(lock,'wx');fs.writeFileSync(handle,marker);}
+   catch(e){if(e.code!=='EEXIST')throw e;try{const owner=JSON.parse(fs.readFileSync(lock,'utf8'));try{process.kill(owner.pid,0);}catch(gone){if(gone.code==='ESRCH'){fs.unlinkSync(lock);continue;}}}catch{}
+    if(Date.now()>deadline)throw new Error('Another project workspace is being prepared. Retry saving shortly.');await new Promise(resolve=>setTimeout(resolve,150));}
+  }
+  try{map=fs.existsSync(MAP)?JSON.parse(fs.readFileSync(MAP,'utf8')):{clients:{},projects:{}};return await fn();}
+  finally{fs.closeSync(handle);if(fs.existsSync(lock)&&fs.readFileSync(lock,'utf8')===marker)fs.unlinkSync(lock);}
+ }
+ function serial(fn){const result=queue.then(()=>locked(fn));queue=result.catch(()=>{});return result;}
  function safe(s,max=65){let n=String(s||'Untitled').replace(/[<>:"/\\|?*\x00-\x1f\x7f]/g,'_').replace(/^[. ]+|[. ]+$/g,'').slice(0,max).replace(/[. ]+$/g,'');if(!n)n='Untitled';if(/^(con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i.test(n))n='_'+n;return n;}
  function id(s){if(!/^[a-f0-9-]{36}$/i.test(s||''))throw new Error('A registered client and project reference is required.');return s;}
  function within(relative){const full=path.resolve(ROOT,relative);if(!full.toLowerCase().startsWith(ROOT.toLowerCase()+path.sep))throw new Error('Invalid client folder.');let p=full;while(!fs.existsSync(p))p=path.dirname(p);const actual=fs.realpathSync(p),base=fs.realpathSync(ROOT);if(actual.toLowerCase()!==base.toLowerCase()&&!actual.toLowerCase().startsWith(base.toLowerCase()+path.sep))throw new Error('Client folder cannot be a link outside Websites.');return full;}
