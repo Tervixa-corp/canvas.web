@@ -25,10 +25,29 @@ function securePage(response,path){
    result.headers.set('Content-Security-Policy',offline?"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'":"default-src 'self'; script-src 'self' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob: https://canvas-files.tervixa.in; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.razorpay.com https://canvas-files.tervixa.in https://www.googleapis.com; frame-src https: about:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
  return result;
 }
+function demoPage(data){
+ const escape=value=>String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const ready=data.status==='ready',expired=data.status==='expired',nonce=crypto.randomUUID().replace(/-/g,'');
+ let source='';if(ready){const address=new URL(data.url);if(address.protocol!=='https:'||!address.hostname.endsWith('.tervixa-canvas-demos.pages.dev'))throw new Error('The demo address is unavailable.');source=address.href;}
+ const deadline=ready?new Date(data.expires_at).getTime():0;if(ready&&!Number.isFinite(deadline))throw new Error('The demo expiry is unavailable.');
+ const message=expired?'This 24-hour demo has expired. Ask Hritvik for a fresh preview.':'This demo is not available yet. Ask Hritvik to share the latest preview.';
+ // Only this trusted wrapper runs on Canvas. All uploaded scripts run on the separate preview origin.
+ const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><title>'+escape(data.title||'Website demo')+' · Canvas demo</title><style>html,body{margin:0;width:100%;height:100%;font-family:system-ui,sans-serif;background:#f2f6f3;color:#254d40}iframe{display:block;border:0;width:100%;height:100%}.expired{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:100%;padding:32px;text-align:center}.expired div{max-width:440px}h1{font-size:30px}p{line-height:1.7}a{color:#215b4a}</style></head><body>'+(ready?'<iframe id="preview" title="'+escape(data.title)+' website preview" src="'+escape(source)+'" sandbox="allow-scripts allow-forms allow-same-origin" referrerpolicy="no-referrer"></iframe><script nonce="'+nonce+'">setTimeout(()=>{document.getElementById("preview")?.remove();const box=document.createElement("div");box.className="expired";box.textContent="This 24-hour demo has expired. Ask Hritvik for a fresh preview.";document.body.append(box);},Math.max(0,'+deadline+'-Date.now()));</script>':'<main class="expired"><div><h1>'+(expired?'Demo expired':'Demo unavailable')+'</h1><p>'+message+'</p><a href="https://canvas.tervixa.in/#/workspace">Return to your Canvas workspace ↗</a></div></main>')+'</body></html>';
+ const headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store, max-age=0','CDN-Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow, noarchive','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=()','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+nonce+"'; frame-src "+(source?new URL(source).origin:"'none'")+"; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors https://canvas.tervixa.in https://tervixa-canvas.pages.dev https://*.tervixa-canvas.pages.dev http://localhost:4196 http://127.0.0.1:4196"};
+ return new Response(html,{status:ready?200:expired?410:404,headers});
+}
 export default {async fetch(request,env,context){
  const u=new URL(request.url);const platform=['canvas.tervixa.in','tervixa-canvas.pages.dev','127.0.0.1','localhost'].includes(u.hostname)||u.hostname.endsWith('.tervixa-canvas.pages.dev');
  const configured=env.SUPABASE_URL&&env.SUPABASE_PUBLISHABLE_KEY;
  try{
+  if(platform&&u.pathname.startsWith('/demo/')){
+   if(!['GET','HEAD'].includes(request.method))return json({error:'Use GET'},405);
+   if(!configured)return demoPage({status:'missing'});
+   const path=u.pathname.replace(/\/$/,'');
+   if(!/^\/demo\/[a-z0-9][a-z0-9-]{0,79}\/[a-z0-9][a-z0-9-]{0,79}$/.test(path))return demoPage({status:'missing'});
+   const page=demoPage(await backend(env,'demo_lookup',{path}));
+   return request.method==='HEAD'?new Response(null,{status:page.status,headers:page.headers}):page;
+  }
   if(!platform||u.pathname.startsWith('/s/')){
    if(!configured)return new Response('This website is not published yet.',{status:503});
    return await cached(request,context,60,async()=>{const data=await backend(env,'public_site',platform?{slug:u.pathname.slice(3).split('/')[0]}:{hostname:u.hostname});

@@ -1,0 +1,12 @@
+.folder-demo-panel .button { width: 100%; justify-content: center; }
+.folder-demo-panel .small { line-height: 1.65; }
+.demo-error { color: #9d2b27; font-weight: 600; }
+.demo-progress { margin-top: 18px; padding: 14px; background: #f0f6f4; border: 1px solid #bfd2ca; border-radius: 10px; }
+.demo-progress progress { width: 100%; height: 9px; accent-color: #276454; }
+.demo-progress p { margin: 8px 0 0; font-size: 13px; color: #27473d; }
+.demo-link-result { border-top: 1px solid #cdd6d1; margin-top: 20px; padding-top: 18px; }
+.demo-link-result > a { display: block; overflow-wrap: anywhere; color: #215b4a; margin: 8px 0; line-height: 1.6; }
+.demo-expiry-note { display: flex; align-items: center; gap: 10px; background: #f0f6f4; border-bottom: 1px solid #bfd2ca; padding: 12px 18px; font-size: 13px; line-height: 1.6; color: #27473d; }
+.demo-clock { font-size: 22px; flex: 0 0 auto; }
+.demo-expired .demo-clock { font-size: 48px; color: #276454; margin-bottom: 20px; }
+.demo-expired .button { margin-top: 12px; }
