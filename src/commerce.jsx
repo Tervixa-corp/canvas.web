@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {api,route} from './client';
+import {api,route,visiblePoll} from './client';
 import {humanPlans,creditPlans,carePlans,money} from './plans';
 import './commerce.css';
 import {DomainRequests} from './project-plans';
@@ -54,7 +54,7 @@ export function Conversation({user,customerId,projectId=null,title='Your Canvas 
   const viewport=useRef(null),latestRequest=useRef(0),pageRef=useRef(0);
   useEffect(()=>{let current=true;const request=++latestRequest.current;setMessages([]);setReply('');setError('');setPage(0);pageRef.current=0;
     async function load(){try{const d=await api('conversation',{user_id:customerId,project_id:projectId});if(!current||request!==latestRequest.current)return;setTotal(d.total);setMessages(previous=>{const fresh=new Map(previous.map(m=>[m.id,m]));d.messages.forEach(m=>fresh.set(m.id,m));return [...fresh.values()].sort((a,b)=>a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id));});}catch(e){if(current)setError(e.message);}}
-    load();const timer=setInterval(load,12000);return()=>{current=false;clearInterval(timer);};
+    load();const stop=visiblePoll(load,30000);return()=>{current=false;stop();};
   },[customerId,projectId]);
   useEffect(()=>{const el=viewport.current;if(el&&pageRef.current===0)el.scrollTop=el.scrollHeight;},[messages]);
   async function earlier(){setBusy(true);const request=latestRequest.current;try{const d=await api('conversation',{user_id:customerId,project_id:projectId,page:page+1});if(request!==latestRequest.current)return;pageRef.current=d.page;setPage(d.page);setTotal(d.total);setMessages(previous=>{const merged=new Map([...d.messages,...previous].map(m=>[m.id,m]));return [...merged.values()].sort((a,b)=>a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id));});}catch(e){setError(e.message);}finally{setBusy(false);}}
@@ -94,8 +94,8 @@ export function PlanGuide({scope,title,status='paid',notes}){
 
 export function AdminUsers({user,selectedId}){
   const [query,setQuery]=useState(''),[search,setSearch]=useState(''),[directory,setDirectory]=useState(null),[page,setPage]=useState(0),[detail,setDetail]=useState(null),[tab,setTab]=useState('overview'),[error,setError]=useState(''),[busy,setBusy]=useState(false),[thread,setThread]=useState('');
-  useEffect(()=>{let current=true;setError('');async function load(){try{const d=await api('admin_users',{query:search,page});if(current)setDirectory(d);}catch(e){if(current)setError(e.message);}}load();const timer=setInterval(load,12000);return()=>{current=false;clearInterval(timer);};},[search,page]);
-  useEffect(()=>{let current=true;setDetail(null);setTab('overview');setThread('');setError('');if(!selectedId)return;async function load(){try{const d=await api('admin_user',{user_id:selectedId});if(current)setDetail(d);}catch(e){if(current)setError(e.message);}}load();const timer=setInterval(load,12000);return()=>{current=false;clearInterval(timer);};},[selectedId]);
+  useEffect(()=>{let current=true;setError('');async function load(){try{const d=await api('admin_users',{query:search,page});if(current)setDirectory(d);}catch(e){if(current)setError(e.message);}}load();const stop=visiblePoll(load,60000);return()=>{current=false;stop();};},[search,page]);
+  useEffect(()=>{let current=true;setDetail(null);setTab('overview');setThread('');setError('');if(!selectedId)return;async function load(){try{const d=await api('admin_user',{user_id:selectedId});if(current)setDetail(d);}catch(e){if(current)setError(e.message);}}load();const stop=visiblePoll(load,60000);return()=>{current=false;stop();};},[selectedId]);
   async function reload(){setBusy(true);setError('');try{if(selectedId)setDetail(await api('admin_user',{user_id:selectedId}));else setDirectory(await api('admin_users',{query:search,page}));}catch(e){setError(e.message);}finally{setBusy(false);}}
   const p=detail?.profile,records=detail?.records;
   const planName=id=>humanPlans.find(x=>x.id===id)?.name||creditPlans.find(x=>x.id===id)?.name||(id==='domain'?'Domain request':id);
