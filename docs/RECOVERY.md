@@ -15,7 +15,7 @@ That snapshot includes the then-current app records and account directory metada
 1. Open Canvas → Operations.
 2. Choose a unique recovery phrase of at least 12 characters. Keep it in a safe place separate from the file.
 3. Download the encrypted **records** copy. Confirm your browser saved it.
-4. For every project with uploads, open its project files panel and download an encrypted **file archive** as well. These are separate from records.
+4. For each project, click Download on required temporary Drive attachments before their 7-day expiry. Save the project assets and website folders to a separate trusted recovery device. The project panel does not generate an encrypted file archive; the records export excludes file bytes.
 5. Save the recovery reader as an HTML file: https://canvas.tervixa.in/backup-reader.html. Keep a copy next to the encrypted archives so it can open locally if Canvas is down.
 6. Keep at least two generations on separate trusted storage devices already available to you. Do not put unencrypted records in a public folder or GitHub. If you use an existing free cloud drive, use only the encrypted copies and follow its own limits.
 7. Periodically open one copy with the reader and confirm its record collections and files. No restoration exercise has been performed by this implementation pass.

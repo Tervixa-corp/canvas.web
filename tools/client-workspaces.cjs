@@ -22,6 +22,12 @@ module.exports=function createWorkspaces({root,app,config,record}){
  function persist(){const temporary=MAP+'.new';fs.writeFileSync(temporary,JSON.stringify(map,null,2));fs.renameSync(temporary,MAP);}
  function folder(context){
   const uid=id(context.user_id),pid=id(context.id);
+   if(context.workspace){
+    const saved=context.workspace,relative=String(saved.project_folder||''),parts=relative.split('/');
+    if(parts.length!==3||parts[0]!=='clients'||parts.slice(1).some(p=>!p||p==='.'||p==='..'||/[<>:"\\|?*\x00-\x1f]/.test(p))||saved.source_folder!==relative+'/website'||saved.assets_folder!==relative+'/assets'||saved.user_id!==uid||saved.project_id!==pid)throw new Error('The registered project folders are invalid.');
+    if(map.projects[pid]&&map.projects[pid].relative.replaceAll('\\','/').toLowerCase()!==relative.toLowerCase())throw new Error('The existing studio folder mapping differs. Preserve both folders and resolve the mapping before source preparation.');
+    if(!map.projects[pid]){map.clients[uid]={name:parts[1]};map.projects[pid]={user_id:uid,name:parts[2],relative:path.join(...parts),repo_url:saved.repo_url||null,state:saved.state,source_commit:saved.source_commit||null};}
+   }
   if(!map.clients[uid]){
    let name=safe(context.client_name,55);const used=new Set(Object.values(map.clients).map(c=>c.name.toLowerCase()));if(used.has(name.toLowerCase())||fs.existsSync(within(path.join('clients',name))))name+=' '+uid.slice(0,8);
    map.clients[uid]={name};

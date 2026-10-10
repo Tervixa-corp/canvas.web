@@ -1,5 +1,6 @@
-// Free-pilot helpers. Project file bytes now go directly to the studio laptop.
+// Free-pilot helpers. Drive holds temporary files; disk saves require Download.
 import {transferStatus} from './laptop-transfers.ts';
+import {driveStatus} from './drive-files.ts';
 export function needsSecondStep(user:any,token:string) {
   const verified=user.factors?.some((factor:any)=>factor.status==='verified');
   if(!verified)return false;
@@ -25,15 +26,16 @@ export async function boundedText(req:Request,limit:number) {
 }
 
 export async function uploadAsset(_req:Request,_db:any,respond:any) {
-  return respond({error:'Permanent cloud uploads are closed. Refresh Canvas and use the laptop file transfer.'},410);
+   return respond({error:'Supabase file uploads are closed. Refresh Canvas and use temporary Drive sharing.'},410);
 }
 
 export async function handlePilot({db,action,data,user,admin,config,respond,requireAdmin}:any) {
   if(action==='privacy_request')return respond(await pilotRpc(db,user.id,'privacy_request',{kind:data.kind,note:String(data.note||'').slice(0,1000)}));
   if(action==='my_data')return respond(await pilotRpc(db,user.id,'user_export'));
   if(action==='admin_operations') {
-    requireAdmin();const stats=await pilotRpc(db,user.id,'operations');
-    return respond({...stats,laptop:transferStatus(config),merchant_approved:config.merchant_approved===true,paid_ai_enabled:config.pilot_paid_ai_enabled===true,email_sender_verified_at:config.email_sender_verified_at||null,spending_mode:'free-pilot'});
+     requireAdmin();const stats=await pilotRpc(db,user.id,'operations');
+     const usage=await db.rpc('canvas_drive_data',{p_action:'usage',p_actor:user.id,p_data:{}});if(usage.error)throw new Error(usage.error.message);
+     return respond({...stats,drive:{...driveStatus(config),...usage.data,cleanup:config.drive_cleanup_status||{}},laptop:transferStatus(config),merchant_approved:config.merchant_approved===true,paid_ai_enabled:config.pilot_paid_ai_enabled===true,email_sender_verified_at:config.email_sender_verified_at||null,spending_mode:'free-pilot'});
   }
   if(action==='admin_backup') {
     requireAdmin();await pilotRpc(db,user.id,'limit',{kind:'admin_backup'});

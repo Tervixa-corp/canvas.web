@@ -1,53 +1,27 @@
-# Laptop file transfers and private recovery
+# Local saves and existing studio recovery tools
 
-## Where the files live
+## Current file workflow
 
-Customer file contents are received directly into `Documents/Websites/tervixa/File Transfer Inbox` on the owner's Windows laptop. Cloudflare Tunnel provides the HTTPS connection. Supabase keeps accounts, chat, projects, payment records and file metadata; it does not hold new uploaded file bytes. The old permanent Storage upload endpoint is closed.
+New chat file bytes are uploaded to the owner-authorized private Google Drive folder. Supabase holds accounts, projects, chats and file metadata, without storing new attachment bytes. No attachment is downloaded or saved to the studio laptop automatically.
 
-The receiver runs from `%LOCALAPPDATA%/Tervixa Canvas Companion`, binds only to `127.0.0.1:50187`, and starts hidden when this Windows account signs in. The public connection is `https://canvas-files.tervixa.in`. It is not a public file directory: every file transfer and download needs a short-lived permission issued to its signed-in project customer or the owner. Two-step sign-in, when enabled, also applies before those permissions are issued.
+Connect Drive in Studio settings using the private OAuth controls described in [DRIVE-SETUP.md](DRIVE-SETUP.md). The studio laptop may be off for new file sharing after that authorization. Temporary attachments expire after 7 days. Cleanup runs every 30 minutes while authorization remains usable. Limits are 1 GB per file and 100 GB shared temporary capacity, subject to remaining Google account space and daily abuse limits.
 
-A Cloudflare configuration rule disables Browser Integrity Check only for the transfer hostname, so automated file clients are not blocked by a browser-only header check. Application tickets and project ownership still protect all file bytes. The receiver returns `private, no-store` responses. The host's public health route reports availability only.
+## Save to the computer in use
 
-Folder structure uses customer and project IDs, with separate incoming/outgoing folders. Original names and quality are preserved. Files are stored as inert files: the companion does not execute them, unpack archives or publish them automatically.
+1. Use desktop Chrome or Edge, sign in to the owner account, and open Studio settings, Operations or the folder controls in chat.
+2. Click **Connect this computer**. Choose Documents or the existing Websites folder. The browser requests read/write permission.
+3. Canvas remembers the handle in that browser. It creates empty clients, tervixa and named project/assets/website folders only. Browser permission may need renewing.
+4. Click **Download** on a required attachment. Only this click authorizes reading its bytes and writing to Websites/clients/client name/project name/assets.
+5. A completed save reports the path. Existing names are preserved; collisions receive a suffix. Incomplete saves are removed rather than presented as complete.
 
-## What customers see
+Connect each computer separately. Folder access and files are not synchronized automatically. Other browsers and customer accounts use the browser's ordinary download settings; Canvas cannot force the default directory or bypass a browser save prompt. This is not a general unrestricted filesystem permission.
 
-- Select any number of files in one selection, without a file-count quota.
-- Send sequentially in 4 MB chunks with progress for each file.
-- Pause or retry remaining files; already received files are not sent again.
-- Resume partial files while the page and selected originals remain available.
-- See “received” only after the laptop saves the full length and Canvas receives the file's SHA-256 acknowledgement.
-- Download privately while the laptop is connected. Files sent by the admin are available in the same project.
-- See an offline notice when the laptop is unavailable. There is no persistent cloud queue; users must keep their originals and retry.
+## Older local attachments and source preparation
 
-The laptop must be on, connected to the Internet, and awake. Upload size depends on available disk space. A 512 MB reserve protects Windows from filling the disk; this is not a cloud storage quota. Closing the page loses its browser selection; reselect files if necessary. Power or Internet interruptions can delay receipt, downloads and backups.
+Previously saved files remain preserved under Websites and the older private transfer inbox. The companion under `%LOCALAPPDATA%/Tervixa Canvas Companion` is now a read-only attachment service, explicit source-repository preparation tool and existing encrypted records/local-file backup helper. Its `/upload` and `/finish` routes reject all requests, and automatic cloud-to-disk migration is removed. It reports receiving disabled to Canvas. Its startup entry remains paused unless explicitly restored.
 
-## Private GitHub copies
+It binds only to 127.0.0.1:50187. The existing HTTPS tunnel is canvas-files.tervixa.in. Older local downloads still require project-scoped short-lived permissions and the helper to be online. Credentials stay Windows-DPAPI protected. This host does not expose a public file directory.
 
-Repository: `Tervixa-corp/canvas.customer-backups` (private).
+The existing backup keeps records and older files registered in its local manifest. It does not fetch Drive attachments or automatically include new browser downloads. Existing file safeguards are 50 MB per file, 200 MB total current content and 500 MB repository history. Keep larger files and manually downloaded assets backed up separately. Preserve the recovery key from Websites/tervixa/Canvas Recovery in another safe location.
 
-The companion exports Canvas records and saved website HTML versions. It encrypts these and supported received files with AES-256-GCM before committing and pushing. Authentication passwords, OAuth credentials and provider keys are excluded. Live demo links are references, not a backup of the source behind that URL: send the completed website source as files or a source archive to retain it too. Existing website source repositories remain private.
-
-Backups run at startup, after received-file changes, every six hours while the laptop is online, or when the admin requests “Back up now.” Content hashes avoid duplicate encrypted commits. The admin page shows the last successful push and files saved to GitHub versus kept locally. A failed push does not report success.
-
-GitHub is not unlimited file storage. Automatic backup supports up to 50 MB per file and 200 MB total current content. It stops before repository history passes a 500 MB safeguard. Larger files are still accepted by the laptop when space permits, but remain local; the admin screen identifies this. Keep another copy of those large files on an existing external drive. No paid Git LFS plan or cloud storage subscription is enabled.
-
-Removing a project file requests removal of its laptop copy. The companion performs that removal when connected and removes it from the current backup. Previous commits in the private repository may retain older encrypted versions. A request for erasure of historic backups requires a separate history cleanup; don't describe ordinary file removal as permanent erasure of every backup.
-
-## Recovery key and restoring
-
-Credentials in `config.dpapi` are protected for the owner's Windows account and are outside the source repository. The portable backup recovery key is saved privately in `Documents/Websites/tervixa/Canvas Recovery/canvas-backup-recovery-key.txt`. Copy that key to a separate device or a private password manager; a copy on the same laptop alone does not survive laptop loss. Never add it to GitHub or send it in customer chat.
-
-`tools/recover-canvas.cjs` can decrypt each `.canvasenc` file offline:
-
-```
-node recover-canvas.cjs <recovery-key.txt> <file.canvasenc> <new-output-file>
-```
-
-Restore records into a separate reviewed database before changing production. An exported record snapshot does not include authentication credentials or act as a complete platform restore. No restoration exercise has been performed as part of this change.
-
-## Owner controls
-
-Studio → Operations & recovery shows receiver availability, free disk space and GitHub backup status. It has a manual backup request and the existing encrypted record download. Project → Files receives customer references and sends deliverables. This retains the separate owner workspace.
-
-To restart the receiver, open `%LOCALAPPDATA%/Tervixa Canvas Companion/Start Canvas Companion.vbs`. Close it using the companion's stop script. The Startup entry runs at Windows sign-in, not before sign-in. The laptop's usual sleep settings are preserved.
+See [CLIENT-WORKFLOW.md](CLIENT-WORKFLOW.md) for separate private customer website source repositories. Source preparation does not mark a project built, paid or launched.

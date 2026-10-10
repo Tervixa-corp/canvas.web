@@ -2,6 +2,8 @@ import {createClient} from 'npm:@supabase/supabase-js@2.117.3';
 import {humanPlans,creditPlans,domainExtensions,productScope} from '../shared/catalog.js';
 import {needsSecondStep,pilotRpc,uploadAsset,handlePilot,boundedText} from './free-pilot.ts';
 import {handleBridge,handleTransfers,transferStatus,withChatFiles} from './laptop-transfers.ts';
+import {handleDrive,handleDriveInternal} from './drive-files.ts';
+import {ticket as localTicket} from './laptop-transfers.ts';
 const SB_URL=Deno.env.get('SUPABASE_URL')!;
 const SERVICE=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const db=createClient(SB_URL,SERVICE,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -46,7 +48,12 @@ Deno.serve(async req=>{const origin=req.headers.get('Origin');const headers={'Co
  // A signed payment webhook is independently authenticated; it does not use a client session.
  if(req.headers.has('x-razorpay-signature')){const hook=await secret(config,'razorpay_webhook_secret');if(!hook||!same(await mac(hook,raw),req.headers.get('x-razorpay-signature')||''))fault('Invalid webhook signature',401);const event=JSON.parse(raw);if(event.event==='payment.captured'){const payment=event.payload?.payment?.entity;const ord=check(await db.from('canvas_orders').select('*').eq('id',payment.order_id).maybeSingle());if(ord&&payment.amount===ord.amount&&payment.currency==='INR'&&payment.status==='captured')await tx(ord.user_id,'settle_order',{order_id:ord.id,payment_id:payment.id});}return respond({received:true});}
  const data=JSON.parse(raw||'{}'),action=data.action;
-  const bridge=await handleBridge({db,req,action:String(action||''),data,config,respond,tx,pilotRpc});if(bridge)return bridge;
+  const driveContext={db,action,data,config,respond,tx,seal,open,localTicket:(file:any,actor:string,purpose:string)=>localTicket(db,file,actor,purpose)};
+  if(['drive_oauth_callback','drive_delivery','drive_cleanup'].includes(action)){
+   if(!config.worker_secret?.secret||!same(req.headers.get('x-canvas-worker')||'',config.worker_secret.secret))fault('Worker authentication required',403);
+   return await handleDriveInternal(driveContext);
+  }
+   const bridge=await handleBridge({db,req,action:String(action||''),data,config,respond,tx,pilotRpc});if(bridge)return bridge;
  if(action==='health'){if(!same(req.headers.get('x-canvas-worker')||'',config.worker_secret?.secret||'UNCONFIGURED'))fault('Worker authentication required',403);return respond(await pilotRpc(db,null,'health'));}
  if(action==='bootstrap'){const expected=config.bootstrap_secret?.secret;if(!expected||!same(req.headers.get('x-canvas-bootstrap')||'',expected))fault('Bootstrap is unavailable',403);if(data.email!==OWNER)fault('Admin email does not match',403);const result=await db.auth.admin.createUser({email:OWNER,password:String(data.password),email_confirm:true,app_metadata:{canvas_admin:true},user_metadata:{full_name:'Hritvik'}});if(result.error)fault(result.error.message);await tx(result.data.user.id,'bootstrap_admin');await tx(null,'runtime_delete',{key:'bootstrap_secret'});return respond({created:true});}
  // Read-only public website delivery is limited to the published version of an active domain.
@@ -54,7 +61,8 @@ Deno.serve(async req=>{const origin=req.headers.get('Origin');const headers={'Co
  const token=req.headers.get('Authorization')?.replace(/^Bearer\s+/i,'');if(!token)fault('Please sign in',401);const auth=await db.auth.getUser(token);if(auth.error||!auth.data.user)fault('Your session has expired. Please sign in again.',401);const user=auth.data.user;const profile=await tx(user.id,'refresh');const admin=profile.role==='admin';const requireAdmin=()=>{if(!admin)fault('Admin access required',403);};
  if(needsSecondStep(user,token)){if(action==='workspace')return respond({profile:{id:user.id,role:profile.role},projects:[],security_required:true});fault('Complete the second sign-in step to open your workspace.',403);}
  if(['send_message','create_planned_project','create_project','checkout','domain_search','domain_request'].includes(action))await pilotRpc(db,user.id,'limit',{kind:action});
-  const transfer=await handleTransfers({db,action,data,user,admin,config,respond,requireAdmin,tx});if(transfer)return transfer;
+  const drive=await handleDrive({...driveContext,user,admin,requireAdmin});if(drive)return drive;
+   const transfer=await handleTransfers({db,action,data,user,admin,config,respond,requireAdmin,tx});if(transfer)return transfer;
   const pilot=await handlePilot({db,action,data,user,admin,config,respond,requireAdmin});if(pilot)return pilot;
  const workerAction=['start_generation','complete_generation','failed_generation'].includes(action);if(workerAction&&!same(req.headers.get('x-canvas-worker')||'',config.worker_secret?.secret||'UNCONFIGURED'))fault('Worker authentication required',403);
  if(action==='admin_users'){requireAdmin();return respond(check(await db.rpc('canvas_customer_directory',{p_actor:user.id,p_query:text(data.query,100).replace(/[%_]/g,''),p_page:Math.max(0,Math.min(Number(data.page)||0,10000))})));}

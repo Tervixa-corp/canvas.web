@@ -24,15 +24,15 @@ The customer workspace and owner studio are separate interfaces. An owner sessio
 | Orders & payments | Buy now, accepted-quote checkout and plan activation after verification | Paginated customer checkout orders and quotes, customer filter, payment references and paid scope |
 | Invoices | Verified paid invoice and PDF download | View/download verified customer invoices; payment notices with invoice links are added to account conversations automatically |
 | Customer records | Access to the customer's own workspace and records | Searchable, paginated directory; account/sign-in details, projects, plans, credits, care, payments, domains and chats |
-| Private files | Select any number of files together; send originals in small parts, progress, pause/retry and private downloads | Receive files directly on the laptop; send deliverables privately to the selected customer |
-| File availability | Online/offline notice, receipt confirmation; no permanent cloud-file bucket | Laptop disk-space and receiver status; file-byte storage uses the owner's disk |
+| Private files | Select any number of files together; send originals in small parts, progress, pause/retry and private downloads | Share via private temporary Drive storage; save to the current computer only by clicking Download |
+| File availability | Drive availability and completed upload confirmation; 7-day attachment expiry | Private Drive authorization, actual account space, temporary shared usage and per-computer folder permission |
 | Free publishing | Publish the approved version at `canvas.tervixa.in/s/name` with no publishing-credit cost | Prepare an approved customer launch using the customer's transaction; human payment and customer approval remain mandatory |
 | Custom addresses | Request a Canvas subdomain or connect an owned domain without domain-connection publishing credits | Manage publishing, DNS/HTTPS states and customer updates; verification is required to claim a live custom domain |
 | Domain purchase | Search, submit registrant details, receive an INR quote and pay after acceptance | Search availability, review submitted details, issue a 24-hour quote and verify registration after the agreed purchase; no personal registrant form |
 | Security & privacy | Authenticator setup, password change, own-record export and account-closure request | Owner authenticator, password change and recovery guidance; customer requests are surfaced in Operations |
-| Operations | Public periodic service-status page | Laptop availability, free space, private backup status, database usage, AI jobs, pending work, care expiry, account requests, recent actions and incidents |
-| Recovery | Received originals available while the laptop is online | Automatic encrypted private GitHub copies of records, website versions and supported files; manual backup request and offline key-based recovery; large-file exceptions shown |
-| Connections | Clear availability messages when payment or publishing setup is incomplete | Private Razorpay, Cloudflare publishing and Registrar connection forms; stored secrets are not returned to the browser |
+| Operations | Public periodic service-status page | Drive connection, temporary file usage/expiry, local folder permission, existing backup-helper status, database usage, AI jobs, pending work, care expiry, account requests, recent actions and incidents |
+| Recovery | Temporary originals can be downloaded before expiry while Drive is connected | Encrypted private GitHub records and existing local-file backup, source repos and manual asset recovery; new browser downloads are not automatically included |
+| Connections | Clear availability messages when payment or publishing setup is incomplete | Private Drive OAuth, Razorpay, Cloudflare publishing and Registrar connection forms; stored secrets are not returned to the browser |
 | Source & releases | Customer view receives published app changes | Private GitHub source, preview branch, Cloudflare production deployment history and frontend rollback |
 
 ## Connections and capacity that remain conditional
@@ -56,10 +56,10 @@ Customer-specific account closure, personal plan shopping, personal AI editing, 
 | Feature | Customer | Studio owner |
 | --- | --- | --- |
 | Chat attachments | Left-side + button, any file type, multiple selections, progress and pause/resume | Same chat attachment tools to send deliverables |
-| Media groups | Square image/video groups, more-images control, central download button | Same groups; download saves a named project asset copy |
-| Documents | Click a file to use the browser download settings | Save into Documents/Websites/clients/client name/project name/assets |
-| Private file storage | File bytes transfer directly to the connected studio laptop | Named project folders plus a private transfer inbox |
+| Media groups | Square image/video groups, more-images control, central download button | Same groups; Download saves into the named assets folder after computer permission |
+| Documents | Click a file to use the browser download settings | Save into connected Websites/clients/client name/project name/assets; unsupported browsers use Downloads |
+| Private file storage | Temporary Drive files, up to 1 GB each, shared 100 GB subject to account space | Google account authorization and usage; original bytes saved only by Download |
 | Build preparation | Continue the project conversation and review shared demos | Prepare folders/private source repo; copy client brief, plan, scope and payment state |
 | Website source | Receive agreed website deliverables | Separate website folder and private repository per project; assistant pushes source after the requested build/update |
 
-See [CLIENT-WORKFLOW.md](CLIENT-WORKFLOW.md) for the folder mapping, source helper, browser download behaviour and laptop availability requirements.
+See [CLIENT-WORKFLOW.md](CLIENT-WORKFLOW.md) for the folder mapping, source helper, browser permissions, temporary storage limits and source helper. See [DRIVE-SETUP.md](DRIVE-SETUP.md) for the private owner connection.

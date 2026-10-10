@@ -1,6 +1,6 @@
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
-async function backend(env,action,body={},token){
- const r=await fetch(env.SUPABASE_URL+'/functions/v1/canvas-api',{method:'POST',headers:{'Content-Type':'application/json',apikey:env.SUPABASE_PUBLISHABLE_KEY,...(token?{Authorization:token}:{}),'x-canvas-worker':env.CANVAS_WORKER_SECRET||''},body:JSON.stringify({action,...body}),signal:AbortSignal.timeout(15000)});
+async function backend(env,action,body={},token,timeout=15000){
+  const r=await fetch(env.SUPABASE_URL+'/functions/v1/canvas-api',{method:'POST',headers:{'Content-Type':'application/json',apikey:env.SUPABASE_PUBLISHABLE_KEY,...(token?{Authorization:token}:{}),'x-canvas-worker':env.CANVAS_WORKER_SECRET||''},body:JSON.stringify({action,...body}),signal:AbortSignal.timeout(timeout)});
  const data=await r.json();if(!r.ok)throw Object.assign(new Error(data.error||'Canvas is unavailable'),{status:r.status});return data;
 }
 async function limitedText(request,max){
@@ -22,7 +22,7 @@ function securePage(response,path){
  result.headers.set('X-Content-Type-Options','nosniff');result.headers.set('Referrer-Policy','strict-origin-when-cross-origin');
  result.headers.set('Permissions-Policy','camera=(), microphone=(), geolocation=()');result.headers.set('Strict-Transport-Security','max-age=31536000');
  const offline=path==='/backup-reader.html'||path==='/backup-reader';
-  result.headers.set('Content-Security-Policy',offline?"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'":"default-src 'self'; script-src 'self' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob: https://canvas-files.tervixa.in; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.razorpay.com https://canvas-files.tervixa.in; frame-src https: about:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+   result.headers.set('Content-Security-Policy',offline?"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'":"default-src 'self'; script-src 'self' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob: https://canvas-files.tervixa.in; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.razorpay.com https://canvas-files.tervixa.in https://www.googleapis.com; frame-src https: about:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
  return result;
 }
 export default {async fetch(request,env,context){
@@ -45,6 +45,27 @@ export default {async fetch(request,env,context){
    return await cached(request,context,300,async()=>{const data=env.CANVAS_STATUS?await env.CANVAS_STATUS.get('report',{type:'json',cacheTtl:300}):null;return json(data||{checked_at:null,services:[],incidents:[],state:'pending'});});
   }
   if(u.pathname==='/api/config')return json({url:env.SUPABASE_URL||'',key:env.SUPABASE_PUBLISHABLE_KEY||''});
+   if(u.pathname==='/api/drive/callback'){
+    if(request.method!=='GET')return json({error:'Use GET'},405);
+    const result=new URL('https://canvas.tervixa.in/');let fragment='/settings?';
+    try{await backend(env,'drive_oauth_callback',{code:u.searchParams.get('code'),state:u.searchParams.get('state'),error:u.searchParams.get('error')},undefined,60000);fragment+='drive=connected';}
+    catch(e){fragment+='drive_error='+encodeURIComponent(String(e.message||'Connection could not finish.').slice(0,250));}
+    result.hash=fragment;return new Response(null,{status:303,headers:{Location:result.href,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
+   }
+   const driveFile=/^\/api\/drive\/file\/([a-f0-9-]{36})$/.exec(u.pathname);
+   if(driveFile){
+    if(request.method!=='GET')return json({error:'Use GET'},405);
+    const ticket=u.searchParams.get('ticket')||'';if(!/^[a-f0-9-]{72}$/.test(ticket))return json({error:'Sign in and click Download to access this file.'},403);
+    const preview=u.searchParams.get('preview')==='1',owner_save=u.searchParams.get('owner_save')==='1';
+    const permit=await backend(env,'drive_delivery',{id:driveFile[1],ticket,preview,owner_save});
+    const range=request.headers.get('Range');if(range&&!/^bytes=(?:\d+-\d*|-\d+)$/.test(range))return json({error:'Invalid download range.'},416);
+    // Never buffer a customer's file or expose the owner's Drive access token.
+    const upstream=await fetch(permit.url,{headers:{Authorization:permit.authorization,...(range?{Range:range}:{})},redirect:'error'});
+    if(!upstream.ok){await upstream.body?.cancel();return json({error:'The file is unavailable in Drive. Ask the sender to send it again.'},upstream.status===404?410:503);}
+    const headers=new Headers({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; sandbox; frame-ancestors 'none'",'Content-Type':permit.mime_type,'Content-Disposition':(preview?'inline':'attachment')+"; filename*=UTF-8''"+encodeURIComponent(permit.name),'Accept-Ranges':'bytes'});
+    for(const name of ['Content-Length','Content-Range'])if(upstream.headers.has(name))headers.set(name,upstream.headers.get(name));
+    return new Response(upstream.body,{status:upstream.status,headers});
+   }
  if(u.pathname==='/api/generate'){
  if(request.method!=='POST')return json({error:'Use POST'},405);if(!configured||!env.CANVAS_WORKER_SECRET)return json({error:'The AI workspace is being connected. No credits have been used.'},503);const origin=request.headers.get('Origin');if(origin&&origin!==u.origin)return json({error:'Origin not permitted'},403);const raw=await limitedText(request,14000);const body=JSON.parse(raw);if(typeof body.prompt!=='string'||!body.prompt.trim()||body.prompt.length>3000)return json({error:'Describe the website or edit in 3,000 characters or fewer.'},400);const token=request.headers.get('Authorization');if(!token)return json({error:'Please sign in.'},401);
  const start=await backend(env,'start_generation',{project_id:body.project_id,request_id:body.request_id},token);if(start.job.state==='completed')return json({saved:true});if(start.job.already_exists&&start.job.state==='pending')return json({pending:true},202);if(start.job.state==='failed')return json({error:'This attempt has been refunded. Please start a fresh request.'},400);

@@ -51,18 +51,12 @@ async function permission(req,id,purpose){
  if(purpose==='upload'){cache.set(key,{until:Date.now()+15000,file});if(cache.size>500)cache.clear();}return file;
 }
 async function sha(file){const h=crypto.createHash('sha256');for await(const chunk of fs.createReadStream(file))h.update(chunk);return h.digest('hex');}
-async function acknowledge(file,saved){
- const size=fs.statSync(saved).size;if(size!==Number(file.size_bytes))throw new Error('The received length differs from the selected file.');
- const hash=await sha(saved);
- manifest[file.id]={...manifest[file.id],...file,complete:true,sha256:hash,relative:path.relative(ROOT,saved),received_at:new Date().toISOString()};persist();
- await api('bridge_received',{id:file.id,size_bytes:size,sha256:hash});requestBackup=true;return hash;
-}
 async function handle(req,res){
  try{
   const origin=req.headers.origin;if(origin&&!ALLOWED.has(origin)){json(req,res,{error:'Origin not permitted.'},403);return;}
   if(req.method==='OPTIONS'){res.writeHead(204,headers(req));res.end();return;}
   const u=new URL(req.url,'http://localhost');
-  if(u.pathname==='/health'&&req.method==='GET'){json(req,res,{available:true});return;}
+   if(u.pathname==='/health'&&req.method==='GET'){json(req,res,{available:true,receiving:false});return;}
    const workspace=/^\/workspace\/([a-f0-9-]{36})$/.exec(u.pathname);
    if(workspace&&req.method==='POST'){
     uuid(workspace[1]);const ticket=req.headers['x-canvas-ticket'];if(typeof ticket!=='string'||ticket.length<40||ticket.length>200)throw Object.assign(new Error('Owner permission required.'),{status:403});
@@ -70,7 +64,8 @@ async function handle(req,res){
     try{json(req,res,await workspaces.prepare(context));}catch(e){json(req,res,{error:e.message},503);}return;
    }
    const m=/^\/(upload|finish|download|preview|save)\/([a-f0-9-]{36})$/.exec(u.pathname);if(!m){json(req,res,{error:'Not found.'},404);return;}
-   const [,action,id]=m;uuid(id);const file=await permission(req,id,action==='save'?'admin_save':['download','preview'].includes(action)?action:'upload'),p=paths(file);
+   const [,action,id]=m;if(['upload','finish'].includes(action)){json(req,res,{error:'Automatic laptop receiving is disabled. Use temporary Drive sharing.'},410);return;}
+   uuid(id);const file=await permission(req,id,action==='save'?'admin_save':action);if(file.file_store==='drive'){json(req,res,{error:'Drive files are saved only through the browser Download button.'},410);return;}const p=paths(file);
    if(action==='save'&&req.method==='POST'){
     if(!manifest[id]?.complete||manifest[id].removed||!fs.existsSync(p.saved)){json(req,res,{error:'This file is not available on your laptop.'},404);return;}
     try{const result=await workspaces.save(file.studio_context,file,p.saved,manifest);persist();json(req,res,result);}catch(e){persist();json(req,res,{error:e.message},503);}return;
@@ -88,35 +83,8 @@ async function handle(req,res){
     h['Content-Length']=Math.max(0,end-start+1);res.writeHead(code,h);
     if(size===0){res.end();return;}await pipeline(fs.createReadStream(p.saved,{start,end}),res);return;
   }
-  if(action==='upload'&&req.method==='GET'){
-   if(manifest[id]?.complete&&!manifest[id]?.removed){await acknowledge(file,p.saved);json(req,res,{offset:Number(file.size_bytes),received:true});return;}
-   json(req,res,{offset:fs.existsSync(p.partial)?fs.statSync(p.partial).size:0,received:false});return;
-  }
-  if(locks.has(id)){json(req,res,{error:'This file is already being received. Retry shortly.'},409);return;}
-  if(locks.size>=8){json(req,res,{error:'The laptop is receiving other files. Retry shortly.'},429);return;}
-  locks.add(id);
-  try{
-   if(action==='upload'&&req.method==='PUT'){
-    if(file.state==='ready'||manifest[id]?.complete){json(req,res,{offset:Number(file.size_bytes),received:true});return;}
-    const offset=Number(req.headers['x-canvas-offset']);if(!Number.isSafeInteger(offset)||offset<0)throw Object.assign(new Error('Invalid file offset.'),{status:400});
-    fs.mkdirSync(p.dir,{recursive:true});const existing=fs.existsSync(p.partial)?fs.statSync(p.partial).size:0;
-    if(offset!==existing){json(req,res,{offset:existing,error:'Transfer offset changed. Resume from the laptop copy.'},409);return;}
-    const bytes=await body(req,CHUNK);if(!bytes.length||offset+bytes.length>Number(file.size_bytes))throw Object.assign(new Error('Chunk does not match the selected file.'),{status:400});
-    // Reserve enough space for this file to finish, keeping 512 MB free for Windows.
-    const reservations=Object.values(manifest).filter(f=>!f.complete&&!f.removed&&f.id!==id).reduce((n,f)=>{const fp=paths(f).partial;return n+Math.max(0,Number(f.size_bytes)-(fs.existsSync(fp)?fs.statSync(fp).size:0));},0);
-    if(Number(file.size_bytes)-offset+reservations+RESERVE>free())throw Object.assign(new Error('The laptop needs more free disk space. Contact Hritvik.'),{status:507});
-    const handle=await fsp.open(p.partial,'a');try{await handle.write(bytes);await handle.sync();}finally{await handle.close();}
-    manifest[id]={...file,complete:false,last_chunk_at:new Date().toISOString()};persist();json(req,res,{offset:offset+bytes.length});return;
-   }
-   if(action==='finish'&&req.method==='POST'){
-    if(manifest[id]?.complete){const hash=await acknowledge(file,p.saved);json(req,res,{received:true,sha256:hash});return;}
-    fs.mkdirSync(p.dir,{recursive:true});if(Number(file.size_bytes)===0&&!fs.existsSync(p.partial))fs.writeFileSync(p.partial,'');
-    if(!fs.existsSync(p.partial)||fs.statSync(p.partial).size!==Number(file.size_bytes))throw new Error('The file has not finished transferring.');
-    await fsp.rename(p.partial,p.saved);const hash=await acknowledge(file,p.saved);json(req,res,{received:true,sha256:hash});return;
-   }
-   json(req,res,{error:'Method unavailable.'},405);
-  }finally{locks.delete(id);}
- }catch(e){if(!res.headersSent)json(req,res,{error:e.status?e.message:'The transfer could not finish. Retry or contact Hritvik.'},e.status||503);else res.destroy();log('transfer action failed');}
+  json(req,res,{error:'Method unavailable.'},405);
+  }catch(e){if(!res.headersSent)json(req,res,{error:e.status?e.message:'The transfer could not finish. Retry or contact Hritvik.'},e.status||503);else res.destroy();log('transfer action failed');}
 }
 async function previewType(file){
  const handle=await fsp.open(file,'r'),b=Buffer.alloc(64);let n;try{n=(await handle.read(b,0,64,0)).bytesRead;}finally{await handle.close();}
@@ -176,18 +144,9 @@ async function backup(){
  }catch(e){backupState={...backupState,state:'failed',message:e.message?.startsWith('Backup repository')?e.message:'Private backup needs attention at '+step+'. Files are still on the laptop; retry after checking this connection.'};log('private backup failed: '+step);}
  finally{backupBusy=false;await heartbeat().catch(()=>{});}
 }
-async function migrate(){
- const result=await api('bridge_legacy_files');
- for(const item of result.files){const file=item.transfer,p=paths(file);fs.mkdirSync(p.dir,{recursive:true});
-  if(!manifest[file.id]?.complete){const r=await fetch(item.url,{signal:AbortSignal.timeout(60000)});if(!r.ok)throw new Error('Existing project file could not be migrated.');await pipeline(require('node:stream').Readable.fromWeb(r.body),fs.createWriteStream(p.partial));if(fs.statSync(p.partial).size!==Number(file.size_bytes))throw new Error('Existing file length changed.');await fsp.rename(p.partial,p.saved);}
-  await acknowledge(file,p.saved);
-  // Keep the cloud copy until the encrypted private repository push has succeeded.
-  await backup();if(backupState.state==='ready'&&manifest[file.id]?.complete)await api('bridge_legacy_removed',{id:item.file.id});
- }
-}
 async function heartbeat(){
- let accepting=false;try{const r=await fetch(config.endpoint+'/health',{signal:AbortSignal.timeout(8000)});accepting=r.ok&&(await r.json()).available===true;}catch{}
- const d=await api('bridge_heartbeat',{accepting,free_bytes:free(),stored_bytes:stored(),backup:backupState});requestBackup=requestBackup||d.backup_requested;
+  let reading=false;try{const r=await fetch(config.endpoint+'/health',{signal:AbortSignal.timeout(8000)});reading=r.ok&&(await r.json()).available===true;}catch{}
+  const d=await api('bridge_heartbeat',{accepting:false,reading,free_bytes:free(),stored_bytes:stored(),backup:backupState});requestBackup=requestBackup||d.backup_requested;
   for(const f of d.deletions||[]){if(locks.has(f.id))continue;const entry=manifest[f.id];if(entry){const p=paths(entry);if(fs.existsSync(p.partial))fs.unlinkSync(p.partial);if(fs.existsSync(p.saved))fs.unlinkSync(p.saved);if(entry.asset_relative){const saved=workspaces.within(entry.asset_relative);if(fs.existsSync(saved))fs.unlinkSync(saved);}manifest[f.id]={...entry,removed:true};persist();requestBackup=true;}await api('bridge_removed',{id:f.id});}
 }
 function startTunnel(){
@@ -198,7 +157,7 @@ function startTunnel(){
 }
 if(fs.existsSync(path.join(APP,'backup-status.json')))backupState=JSON.parse(fs.readFileSync(path.join(APP,'backup-status.json'),'utf8'));
 const server=http.createServer(handle);server.requestTimeout=90000;server.headersTimeout=15000;server.timeout=120000;
-server.listen(config.port,'127.0.0.1',()=>{log('companion started');startTunnel();heartbeat().catch(()=>log('heartbeat unavailable'));migrate().then(()=>backup()).catch(()=>log('existing file migration needs attention'));});
+server.listen(config.port,'127.0.0.1',()=>{log('read-only companion started');startTunnel();heartbeat().catch(()=>log('heartbeat unavailable'));backup().catch(()=>log('private backup needs attention'));});
 setInterval(()=>heartbeat().catch(()=>log('heartbeat unavailable')),30000);
 setInterval(()=>{if(requestBackup&&!backupBusy){requestBackup=false;backup();}},60000);
 setInterval(()=>backup(),21600000);
