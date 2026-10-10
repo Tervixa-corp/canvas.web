@@ -9,18 +9,21 @@ Interface colors, readable type sizes and component states are documented in [DE
 - Website: https://canvas.tervixa.in/
 - Admin login: https://canvas.tervixa.in/#/admin-login
 - Admin connections: https://canvas.tervixa.in/#/settings
+- Customer directory: https://canvas.tervixa.in/#/users
 - Private source: https://github.com/Tervixa-corp/canvas.web
 - Supabase project: `sulaibnjkdipikqvgixe`, Mumbai
 - Cloudflare Pages: `tervixa-canvas`, GitHub `main`
 
 ## Everyday studio workflow
 
-1. A client creates an account and selects a workspace plan.
-2. They create a human build brief and chat directly with Hritvik.
-3. The admin opens their project, shares an HTML file or HTTPS demo URL, and sends an itemised quote with scope, timeline, revisions and any extra domain amount.
+1. A client creates an account and selects a workspace plan or a human build. Every human plan has **Try and pay** (opens its project dashboard) and **Buy now** (opens the selected plan checkout). The selection survives password login, signup, confirmation links and OAuth redirects.
+2. They discuss a brief with Hritvik in an account or project conversation. Starting a human project does not require buying an AI workspace plan.
+3. In **Users**, the admin opens a customer to see their account, plans, credits and ledger, care dates, quotes, orders, paid invoices, projects, domains and conversations. The **Build guide** shows the included work and scope boundaries; it is separate from chat. The admin opens the customer's project, shares an HTML file or HTTPS demo URL, and sends an itemised quote with scope, timeline, revisions and any extra domain amount. Quotes can be classified as Launch, Signature, Connected, Care, Care Plus or a custom agreement.
 4. The client accepts the quote, pays through Razorpay, reviews the demo and approves the current version.
 5. Choose a Canvas subdomain, connect an existing domain, or request a separately quoted domain purchase. Pending requests are not described as live. Cloudflare checks DNS and HTTPS before activation.
-6. Maintenance runs through the paid invoice's stated number of days. Its end date is visible in the project. Renewal is a new fixed-period purchase.
+6. Maintenance runs for the paid quote's agreed days or selected monthly/yearly care period. Care renewals follow an existing paid period. Exact dates and included updates are shown under the customer's plans and care. Renewal is a new fixed-period purchase.
+
+Every verified successful payment creates a durable paid invoice and an account chat notification in the same database transaction as service activation. The invoice can be viewed or downloaded as a PDF by the customer and admin. Checkout verification and signed webhook retries use the same order lock, so the service, credits, invoice and notification are issued once. The Conversation screen checks for new messages every 12 seconds. A chosen or quoted plan is labelled unpaid until verification succeeds.
 
 An HTML demo is a single file up to 500 KB; larger sites use a live preview URL. These limits are operational safeguards, not gigabyte storage packages. Complex customer apps and their assets receive an agreed deployment arrangement.
 
@@ -62,7 +65,7 @@ In Canvas Studio settings, enter Key ID, Key Secret and a webhook secret private
 Webhook URL: `https://sulaibnjkdipikqvgixe.supabase.co/functions/v1/canvas-api`
 Subscribe to `payment.captured`. Set the same webhook secret in Razorpay and Canvas.
 
-The server creates INR orders from its own price list, verifies the checkout signature, fetches the payment, and requires matching order, amount, currency and captured status. A signed webhook activates captured payments idempotently. No order grants credits from browser claims. Purchases are fixed periods; recurring subscription debits are not enabled.
+The server creates INR orders from the shared service catalogue, verifies the checkout signature, fetches the payment, and requires matching order, amount, currency and captured status. A signed webhook activates captured payments idempotently. No order grants credits or services from browser claims. Orders save a scope snapshot so later catalogue edits do not change an existing purchase. Purchases are fixed periods; recurring subscription debits are not enabled. The paid invoice is a payment acknowledgement and does not claim a GST registration or a GST charge.
 
 ### Cloudflare automatic customer publishing
 
@@ -90,6 +93,8 @@ Public email registration, OAuth, actual payments and automatic customer domains
 
 Run `npm install` then `npm run dev` for the UI at port 4196. `.env.local` contains only the public Supabase URL and publishable key. Run `npm run build` to produce `dist`, including the advanced Cloudflare Pages worker. The AI route runs on Cloudflare; the local Vite UI does not emulate that route.
 
-Source map: `src/main.jsx` screens, `src/plans.js` public offers, `src/client.js` account/API client, `supabase/schema.sql` database, `supabase/canvas-api.ts` Edge Function, `functions/worker.js` AI and public-site delivery, `wrangler.jsonc` runtime bindings.
+Source map: `src/main.jsx` screens and routes, `src/commerce.jsx` customer details/conversations/checkout/invoices, `src/commerce.css` customer studio styling, `shared/catalog.js` public offers and authoritative checkout scope, `src/client.js` account/API client, `supabase/schema.sql` initial database, `supabase/customer-commerce.sql` additive customer and commerce upgrade, `supabase/canvas-api.ts` Edge Function, `functions/worker.js` AI and public-site delivery, `wrangler.jsonc` runtime bindings.
+
+For a fresh database, apply the initial schema followed by the customer commerce upgrade. The upgrade retains the existing AI, credit reservation and publishing transaction logic. Deploy the Edge Function with both `supabase/canvas-api.ts` and its relative dependency `shared/catalog.js`. All customer writes remain server-only, and the new service/invoice tables use the same owner-or-admin read policies.
 
 Push the working branch to GitHub `main` for Cloudflare deployment. Secrets, local sessions, generated output and dependencies are ignored. The admin contact is `hritvikkrishnansajeev@gmail.com`.
