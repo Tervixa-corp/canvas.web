@@ -50,7 +50,12 @@ Deno.serve(async req=>{const origin=req.headers.get('Origin');const headers={'Co
  const data=JSON.parse(raw||'{}'),action=data.action;
   const driveContext={db,action,data,config,respond,tx,seal,open,localTicket:(file:any,actor:string,purpose:string)=>localTicket(db,file,actor,purpose)};
   if(['drive_oauth_callback','drive_delivery','drive_cleanup'].includes(action)){
-   if(!config.worker_secret?.secret||!same(req.headers.get('x-canvas-worker')||'',config.worker_secret.secret))fault('Worker authentication required',403);
+    if(!config.worker_secret?.secret)fault('Worker authentication required',403);
+    if(!same(req.headers.get('x-canvas-worker')||'',config.worker_secret.secret)){
+     const id=String(data.cleanup_id||''),expiry=Number(data.cleanup_expires_ms);
+     if(action!=='drive_cleanup'||!/^[a-f0-9-]{36}$/.test(id)||!Number.isSafeInteger(expiry)||expiry<=Date.now()||expiry>Date.now()+180000||!same(req.headers.get('x-canvas-cleanup')||'',await mac(config.worker_secret.secret,'drive_cleanup|'+id+'|'+expiry)))fault('Worker authentication required',403);
+     const consumed=await db.rpc('canvas_drive_data',{p_action:'cleanup_consume',p_data:{id},p_actor:null});if(consumed.error)fault('Cleanup permission expired.',403);
+    }
    return await handleDriveInternal(driveContext);
   }
    const bridge=await handleBridge({db,req,action:String(action||''),data,config,respond,tx,pilotRpc});if(bridge)return bridge;

@@ -1,4 +1,4 @@
--- The cleanup transport is private. This new installation has no request data.
+-- Put the extension metadata outside public. This new installation has no request data.
 -- Stop instead of removing anything if that condition has changed.
 do $$
 begin
@@ -14,3 +14,6 @@ revoke all on schema net from public,anon,authenticated;
 revoke all on all tables in schema net from public,anon,authenticated;
 revoke all on all sequences in schema net from public,anon,authenticated;
 revoke all on all functions in schema net from public,anon,authenticated;
+-- Supabase owns the transport tables and may retain provider grants. The scheduled
+-- request therefore uses a two-minute, single-use cleanup-only signature. General
+-- Worker keys and Google tokens are never placed in transport headers or results.

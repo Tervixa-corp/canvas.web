@@ -15,9 +15,12 @@ create table if not exists canvas_private.drive_upload_sessions (
  transfer_id uuid primary key references public.canvas_transfers(id) on delete cascade,
  payload jsonb not null, created_at timestamptz not null default now()
 );
+create table if not exists canvas_private.drive_cleanup_requests(id uuid primary key,expires_at timestamptz not null);
 alter table canvas_private.drive_oauth_states enable row level security;
 alter table canvas_private.drive_upload_sessions enable row level security;
+alter table canvas_private.drive_cleanup_requests enable row level security;
 revoke all on canvas_private.drive_oauth_states,canvas_private.drive_upload_sessions from public,anon,authenticated;
+revoke all on canvas_private.drive_cleanup_requests from public,anon,authenticated;
 
 create or replace function public.canvas_drive_data(p_action text,p_data jsonb default '{}'::jsonb,p_actor uuid default null)
 returns jsonb language plpgsql security definer set search_path='' as $$
@@ -33,7 +36,11 @@ begin
   delete from canvas_private.drive_oauth_states where state_hash=p_data->>'state_hash' and expires_at>now() returning * into state_row;
   if not found or not exists(select 1 from public.canvas_profiles where id=state_row.actor and role='admin') then raise exception 'The connection request expired. Start again from Studio settings';end if;
   return jsonb_build_object('actor',state_row.actor,'payload',state_row.payload);
- elsif p_action='workspace' then
+  elsif p_action='cleanup_consume' then
+   delete from canvas_private.drive_cleanup_requests where id=(p_data->>'id')::uuid and expires_at>now() returning jsonb_build_object('consumed',true) into v_payload;
+   if not found then raise exception 'Cleanup permission expired';end if;
+   return v_payload;
+  elsif p_action='workspace' then
   if not owner_admin then raise exception 'Owner access required';end if;
   select * into p from public.canvas_projects where id=(p_data->>'project_id')::uuid;
   if not found or not exists(select 1 from public.canvas_profiles where id=p.user_id and role='client') then raise exception 'Choose a customer project';end if;
@@ -94,13 +101,17 @@ update canvas_private.settings set value=jsonb_set(value,'{accepting}','false'::
 create extension if not exists pg_cron;
 create extension if not exists pg_net with schema extensions;
 create or replace function canvas_private.schedule_drive_cleanup() returns bigint language plpgsql security definer set search_path='' as $$
-declare secret_value text;request_id bigint;
+declare secret_value text;request_id bigint;cleanup_id uuid;expires_ms bigint;signature text;
 begin
  select value->>'secret' into secret_value from canvas_private.settings where key='worker_secret';
  if secret_value is null or not exists(select 1 from canvas_private.settings where key='drive_refresh_token') then return null;end if;
+ delete from canvas_private.drive_cleanup_requests where expires_at<now();
+ cleanup_id:=gen_random_uuid();expires_ms:=floor(extract(epoch from now())*1000)::bigint+120000;
+ insert into canvas_private.drive_cleanup_requests(id,expires_at) values(cleanup_id,now()+interval '2 minutes');
+ signature:=encode(extensions.hmac('drive_cleanup|'||cleanup_id::text||'|'||expires_ms::text,secret_value,'sha256'),'hex');
  select net.http_post(url:='https://sulaibnjkdipikqvgixe.supabase.co/functions/v1/canvas-api',
-  headers:=jsonb_build_object('Content-Type','application/json','apikey','sb_publishable_8_oYJRVQLXhV1eUm6zl83A_F7K9nDkR','x-canvas-worker',secret_value),
-  body:='{"action":"drive_cleanup"}'::jsonb,timeout_milliseconds:=60000) into request_id;return request_id;
+  headers:=jsonb_build_object('Content-Type','application/json','apikey','sb_publishable_8_oYJRVQLXhV1eUm6zl83A_F7K9nDkR','x-canvas-cleanup',signature),
+  body:=jsonb_build_object('action','drive_cleanup','cleanup_id',cleanup_id,'cleanup_expires_ms',expires_ms),timeout_milliseconds:=60000) into request_id;return request_id;
 end $$;
 revoke all on function canvas_private.schedule_drive_cleanup() from public,anon,authenticated;
 select cron.schedule('canvas-temporary-drive-cleanup','*/30 * * * *','select canvas_private.schedule_drive_cleanup();');
