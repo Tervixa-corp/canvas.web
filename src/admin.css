@@ -1,0 +1,47 @@
+.admin-workspace .sidebar{padding-top:25px;padding-bottom:24px;overflow-y:auto}
+.admin-workspace .sidebar>.eyebrow{margin-top:28px}
+.admin-workspace .sidebar nav{gap:5px}
+.admin-workspace .sidebar nav a{font-size:14px;padding:10px 11px}
+.admin-workspace .sidebar-bottom{padding-top:20px}
+.admin-role-badge{border:1px solid #81b49c;background:#d9f4e5;color:#164931;border-radius:999px;padding:10px 16px;font-size:13px;font-weight:700;white-space:nowrap}
+.admin-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:22px 0}
+.admin-metrics>a{background:#fff;border:1px solid var(--field-line);border-radius:14px;padding:22px;display:grid;gap:6px}
+.admin-metrics>a:hover{border-color:var(--green);background:var(--pale)}
+.admin-metrics strong{font-size:32px;color:var(--green-hover)}
+.admin-metrics span{font-size:14px;color:var(--ink);line-height:1.5}
+.admin-overview-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:start}
+.admin-queue{display:grid;margin-bottom:20px}
+.admin-queue>a{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding:15px 0}
+.admin-queue>a:last-child{border:0}
+.admin-queue b,.admin-queue small{display:block}
+.admin-queue small{color:var(--muted);margin-top:5px;line-height:1.6}
+.admin-section-heading{display:flex;justify-content:space-between;align-items:center;gap:20px;margin:16px 0 22px}
+.admin-section-heading h2{font-size:32px;margin:8px 0}
+.admin-section-heading p{color:var(--muted);font-size:15px}
+.admin-project-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px}
+.admin-table-scroll{width:100%;overflow:auto;border:1px solid var(--field-line);border-radius:14px;background:#fff;margin-bottom:20px}
+.admin-table{width:100%;border-collapse:collapse;min-width:670px;text-align:left;font-size:14px}
+.admin-table th{background:#e9f4ee;color:#143c2d;font-size:12px;padding:16px;font-weight:700}
+.admin-table td{padding:17px 16px;border-top:1px solid var(--line);vertical-align:top}
+.admin-table td b,.admin-table td small{display:block}
+.admin-table td small{color:var(--muted);margin-top:7px;line-height:1.6}
+.admin-table .status-chip{white-space:normal;line-height:1.5}
+.admin-brief-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.admin-project-state{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.admin-delivery-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);gap:24px;align-items:start}
+.admin-delivery-grid .preview-toolbar{align-items:center;gap:15px}
+.admin-delivery-grid .preview-toolbar button{color:var(--green-hover);font-size:12px}
+.admin-delivery-grid .editor-side>a.button{margin-bottom:20px;width:100%}
+.admin-delivery-grid .version-list>p{padding:25px}
+.admin-quote-summary{display:flex;justify-content:space-between;gap:20px;padding:18px 0;border-bottom:1px solid var(--line)}
+.admin-quote-summary p{white-space:pre-wrap;overflow-wrap:anywhere}
+.admin-create-project{max-width:920px}
+.admin-scope-summary{background:#eff8f2;border-left:3px solid var(--green);padding:16px;line-height:1.8}
+.admin-launch-update{display:grid;gap:18px;margin-top:22px}
+.admin-domain-result{padding:13px 0;border-bottom:1px solid var(--line);display:grid;gap:5px}
+.admin-domain-result small{color:var(--muted)}
+.admin-launch-list>h2{font-size:29px;margin:20px 0}
+.admin-finance-record .actions{margin-top:20px}
+@media(max-width:1200px){.admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-delivery-grid{grid-template-columns:minmax(0,1fr)}.admin-delivery-grid .editor-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}.admin-delivery-grid .editor-side>.panel{margin:0}.admin-delivery-grid .editor-side>.project-files{grid-column:1/-1}}
+@media(max-width:950px){.admin-overview-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.admin-workspace .sidebar{overflow:visible}.admin-workspace .sidebar>.eyebrow{margin-top:0}.admin-workspace .sidebar nav a{padding:10px;font-size:13px}.admin-section-heading{flex-direction:column;align-items:flex-start}.admin-metrics{gap:10px}.admin-metrics>a{padding:17px}.admin-metrics span{font-size:13px}.admin-queue>a{align-items:flex-start;flex-wrap:wrap}.admin-project-filters{grid-template-columns:1fr}.admin-delivery-grid .editor-side{grid-template-columns:1fr}.admin-project-state .status-chip{white-space:normal}.admin-role-badge{padding:8px 12px}.admin-quote-summary{flex-direction:column}.admin-quote-summary .status-chip{align-self:flex-start}}

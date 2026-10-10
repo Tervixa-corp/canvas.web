@@ -93,7 +93,10 @@ export async function handlePilot({db,action,data,user,admin,config,respond,requ
   if(action==='publish_preview') {
     const slug=String(data.slug||'');
     if(!/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(slug))return respond({error:'Choose a 3–40 character link name using lowercase letters, numbers and hyphens.'},400);
-    const published=await pilotRpc(db,user.id,'publish_preview',{project_id:data.project_id,slug,request_id:data.request_id});
+    let q=db.from('canvas_projects').select('id,user_id').eq('id',data.project_id);if(!admin)q=q.eq('user_id',user.id);
+     const p=await q.maybeSingle();if(p.error||!p.data)return respond({error:'This project is not available.'},404);
+     // Use the customer's transaction so approval and human-build payment remain mandatory for an owner launch.
+     const published=await pilotRpc(db,p.data.user_id,'publish_preview',{project_id:p.data.id,slug,request_id:data.request_id});
     await pilotRpc(db,user.id,'event',{action:'canvas_link_published',project_id:data.project_id});return respond(published);
   }
   return null;
