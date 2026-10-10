@@ -2,7 +2,7 @@
 
 ## Where the files live
 
-Customer file contents are received directly into `Documents/Canvas Client Files` on the owner's Windows laptop. Cloudflare Tunnel provides the HTTPS connection. Supabase keeps accounts, chat, projects, payment records and file metadata; it does not hold new uploaded file bytes. The old permanent Storage upload endpoint is closed.
+Customer file contents are received directly into `Documents/Websites/tervixa/File Transfer Inbox` on the owner's Windows laptop. Cloudflare Tunnel provides the HTTPS connection. Supabase keeps accounts, chat, projects, payment records and file metadata; it does not hold new uploaded file bytes. The old permanent Storage upload endpoint is closed.
 
 The receiver runs from `%LOCALAPPDATA%/Tervixa Canvas Companion`, binds only to `127.0.0.1:50187`, and starts hidden when this Windows account signs in. The public connection is `https://canvas-files.tervixa.in`. It is not a public file directory: every file transfer and download needs a short-lived permission issued to its signed-in project customer or the owner. Two-step sign-in, when enabled, also applies before those permissions are issued.
 
@@ -36,7 +36,7 @@ Removing a project file requests removal of its laptop copy. The companion perfo
 
 ## Recovery key and restoring
 
-Credentials in `config.dpapi` are protected for the owner's Windows account and are outside the source repository. The portable backup recovery key is saved privately in `Documents/Canvas Recovery/canvas-backup-recovery-key.txt`. Copy that key to a separate device or a private password manager; a copy on the same laptop alone does not survive laptop loss. Never add it to GitHub or send it in customer chat.
+Credentials in `config.dpapi` are protected for the owner's Windows account and are outside the source repository. The portable backup recovery key is saved privately in `Documents/Websites/tervixa/Canvas Recovery/canvas-backup-recovery-key.txt`. Copy that key to a separate device or a private password manager; a copy on the same laptop alone does not survive laptop loss. Never add it to GitHub or send it in customer chat.
 
 `tools/recover-canvas.cjs` can decrypt each `.canvasenc` file offline:
 

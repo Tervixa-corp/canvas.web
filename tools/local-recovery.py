@@ -34,7 +34,7 @@ def protect(data, decrypt=False):
 parser = argparse.ArgumentParser()
 parser.add_argument('mode', choices=['protect', 'recover'])
 parser.add_argument('source', type=Path)
-parser.add_argument('destination', type=Path, nargs='?', default=Path.home() / 'Documents' / 'Canvas Recovery' / '2026-10-10-before-free-pilot.dpapi')
+parser.add_argument('destination', type=Path, nargs='?', default=Path.home() / 'Documents' / 'Websites' / 'tervixa' / 'Canvas Recovery' / '2026-10-10-before-free-pilot.dpapi')
 args = parser.parse_args()
 data = args.source.read_bytes()
 result = protect(data, args.mode == 'recover')

@@ -1,7 +1,7 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.117.3';
 import {humanPlans,creditPlans,domainExtensions,productScope} from '../shared/catalog.js';
 import {needsSecondStep,pilotRpc,uploadAsset,handlePilot,boundedText} from './free-pilot.ts';
-import {handleBridge,handleTransfers,transferStatus} from './laptop-transfers.ts';
+import {handleBridge,handleTransfers,transferStatus,withChatFiles} from './laptop-transfers.ts';
 const SB_URL=Deno.env.get('SUPABASE_URL')!;
 const SERVICE=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const db=createClient(SB_URL,SERVICE,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -82,7 +82,8 @@ Deno.serve(async req=>{const origin=req.headers.get('Origin');const headers={'Co
   if(data.project_id){const p=await projectFor(data.project_id,user.id,admin);owner=p.user_id;projectId=p.id;}else{const c=await customerFor(data.user_id||user.id,user.id,admin);owner=c.id;}
   const page=Math.max(0,Math.min(Number(data.page)||0,10000));let q=db.from('canvas_messages').select('*',{count:'exact'}).eq('user_id',owner);q=projectId?q.eq('project_id',projectId):q.is('project_id',null);
   const r=await q.order('created_at',{ascending:false}).order('id',{ascending:false}).range(page*50,page*50+49);
-  return respond({messages:check(r).reverse(),total:r.count||0,page,user_id:owner});
+   const projects=projectId?[]:check(await db.from('canvas_projects').select('id,title').eq('user_id',owner).order('created_at',{ascending:false}).limit(500));
+   return respond({messages:await withChatFiles(db,check(r).reverse()),total:r.count||0,page,user_id:owner,attachment_projects:projects});
  }
  if(action==='workspace'){
   const cutoff=new Date(Date.now()-5*60*1000).toISOString();const old=check(await db.from('canvas_jobs').select('*').eq('user_id',user.id).eq('state','pending').lt('created_at',cutoff));for(const j of old)await tx(user.id,'finish_job',{job_id:j.id,outcome:'failed'});

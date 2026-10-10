@@ -19,6 +19,7 @@ function readConfig(){
 const config=readConfig();const ROOT=path.resolve(config.root),MANIFEST=path.join(APP,'manifest.json');
 fs.mkdirSync(ROOT,{recursive:true});
 let manifest=fs.existsSync(MANIFEST)?JSON.parse(fs.readFileSync(MANIFEST,'utf8')):{};
+const workspaces=require('./client-workspaces.cjs')({root:ROOT,app:APP,config,record:record=>api('bridge_workspace_record',record)});
 let backupState={state:'pending'},backupBusy=false,requestBackup=false,tunnel;
 const locks=new Set(),cache=new Map();
 function log(kind){fs.appendFileSync(path.join(APP,'companion.log'),new Date().toISOString()+' '+kind+'\n');}
@@ -26,9 +27,11 @@ function persist(){const p=MANIFEST+'.new';fs.writeFileSync(p,JSON.stringify(man
 function uuid(s){if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s||''))throw Object.assign(new Error('File reference is invalid.'),{status:400});return s;}
 function safeName(s){return String(s||'file').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,160)||'file';}
 function paths(file){
- const dir=path.resolve(ROOT,'customers',uuid(file.user_id),'projects',uuid(file.project_id),file.direction==='to_customer'?'outgoing':'incoming',uuid(file.id));
+ const dir=path.resolve(ROOT,config.inbox||'tervixa/File Transfer Inbox','customers',uuid(file.user_id),'projects',uuid(file.project_id),file.direction==='to_customer'?'outgoing':'incoming',uuid(file.id));
  if(!dir.startsWith(ROOT+path.sep))throw new Error('Invalid storage path.');
- return {dir,partial:path.join(dir,'transfer.partial'),saved:path.join(dir,'file-'+safeName(file.name))};
+ const entry=manifest[file.id];const saved=entry?.complete&&entry.relative?path.resolve(ROOT,entry.relative):path.join(dir,'file-'+safeName(file.name));
+ if(!saved.startsWith(ROOT+path.sep))throw new Error('Invalid saved file path.');
+ return {dir,partial:path.join(dir,'transfer.partial'),saved};
 }
 function free(){const s=fs.statfsSync(ROOT);return Number(s.bavail)*Number(s.bsize);}
 function stored(){return Object.values(manifest).filter(f=>f.complete&&!f.removed).reduce((a,f)=>a+Number(f.size_bytes),0);}
@@ -36,7 +39,7 @@ async function api(action,data={}){
  const r=await fetch(config.api,{method:'POST',signal:AbortSignal.timeout(30000),headers:{apikey:config.publishable_key,'Content-Type':'application/json','x-canvas-transfer':config.bridge_key},body:JSON.stringify({action,...data})});
  const d=await r.json();if(!r.ok||d.error)throw Object.assign(new Error(d.error||'Canvas connection unavailable.'),{status:r.status===401||r.status===403?403:503});return d;
 }
-function headers(req){const o=req.headers.origin;return {'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; sandbox",...(o&&ALLOWED.has(o)?{'Access-Control-Allow-Origin':o,'Vary':'Origin'}:{}),'Access-Control-Allow-Methods':'GET,POST,PUT,OPTIONS','Access-Control-Allow-Headers':'content-type, x-canvas-ticket, x-canvas-offset','Access-Control-Expose-Headers':'Content-Disposition'};}
+function headers(req){const o=req.headers.origin;return {'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; sandbox",...(o&&ALLOWED.has(o)?{'Access-Control-Allow-Origin':o,'Vary':'Origin'}:{}),'Access-Control-Allow-Methods':'GET,POST,PUT,OPTIONS','Access-Control-Allow-Headers':'content-type, x-canvas-ticket, x-canvas-offset, range','Access-Control-Expose-Headers':'Content-Disposition, Content-Range, Accept-Ranges'};}
 function json(req,res,data,status=200){res.writeHead(status,{...headers(req),'Content-Type':'application/json'});res.end(JSON.stringify(data));}
 async function body(req,limit){let n=0,list=[];for await(const c of req){n+=c.length;if(n>limit)throw Object.assign(new Error('Send one small transfer chunk at a time.'),{status:413});list.push(c);}return Buffer.concat(list);}
 async function permission(req,id,purpose){
@@ -51,7 +54,7 @@ async function sha(file){const h=crypto.createHash('sha256');for await(const chu
 async function acknowledge(file,saved){
  const size=fs.statSync(saved).size;if(size!==Number(file.size_bytes))throw new Error('The received length differs from the selected file.');
  const hash=await sha(saved);
- manifest[file.id]={...file,complete:true,sha256:hash,relative:path.relative(ROOT,saved),received_at:new Date().toISOString()};persist();
+ manifest[file.id]={...manifest[file.id],...file,complete:true,sha256:hash,relative:path.relative(ROOT,saved),received_at:new Date().toISOString()};persist();
  await api('bridge_received',{id:file.id,size_bytes:size,sha256:hash});requestBackup=true;return hash;
 }
 async function handle(req,res){
@@ -60,13 +63,30 @@ async function handle(req,res){
   if(req.method==='OPTIONS'){res.writeHead(204,headers(req));res.end();return;}
   const u=new URL(req.url,'http://localhost');
   if(u.pathname==='/health'&&req.method==='GET'){json(req,res,{available:true});return;}
-  const m=/^\/(upload|finish|download)\/([a-f0-9-]{36})$/.exec(u.pathname);if(!m){json(req,res,{error:'Not found.'},404);return;}
-  const [,action,id]=m;uuid(id);const file=await permission(req,id,action==='download'?'download':'upload'),p=paths(file);
-  if(action==='download'&&req.method==='GET'){
+   const workspace=/^\/workspace\/([a-f0-9-]{36})$/.exec(u.pathname);
+   if(workspace&&req.method==='POST'){
+    uuid(workspace[1]);const ticket=req.headers['x-canvas-ticket'];if(typeof ticket!=='string'||ticket.length<40||ticket.length>200)throw Object.assign(new Error('Owner permission required.'),{status:403});
+    const context=await api('bridge_workspace_ticket',{project_id:workspace[1],ticket});
+    try{json(req,res,await workspaces.prepare(context));}catch(e){json(req,res,{error:e.message},503);}return;
+   }
+   const m=/^\/(upload|finish|download|preview|save)\/([a-f0-9-]{36})$/.exec(u.pathname);if(!m){json(req,res,{error:'Not found.'},404);return;}
+   const [,action,id]=m;uuid(id);const file=await permission(req,id,action==='save'?'admin_save':['download','preview'].includes(action)?action:'upload'),p=paths(file);
+   if(action==='save'&&req.method==='POST'){
+    if(!manifest[id]?.complete||manifest[id].removed||!fs.existsSync(p.saved)){json(req,res,{error:'This file is not available on your laptop.'},404);return;}
+    try{const result=await workspaces.save(file.studio_context,file,p.saved,manifest);persist();json(req,res,result);}catch(e){persist();json(req,res,{error:e.message},503);}return;
+   }
+   if(['download','preview'].includes(action)&&req.method==='GET'){
    const local=manifest[id];if(!local?.complete||local.removed||!fs.existsSync(p.saved)){json(req,res,{error:'This file is not available on the laptop.'},404);return;}
    const size=fs.statSync(p.saved).size;
-   res.writeHead(200,{...headers(req),'Content-Type':'application/octet-stream','Content-Length':size,'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(file.name)});
-   await pipeline(fs.createReadStream(p.saved),res);return;
+    const type=action==='preview'?await previewType(p.saved):'application/octet-stream';if(!type){json(req,res,{error:'This file can be downloaded; an inline preview is not available.'},415);return;}
+    const h={...headers(req),'Content-Type':type,'Content-Disposition':(action==='preview'?'inline':'attachment')+"; filename*=UTF-8''"+encodeURIComponent(file.name),'Accept-Ranges':'bytes'};
+    let start=0,end=size-1,code=200;
+    if(req.headers.range){const match=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);if(!match||(!match[1]&&!match[2])){res.writeHead(416,{...h,'Content-Range':'bytes */'+size});res.end();return;}
+     if(match[1]){start=Number(match[1]);end=match[2]?Math.min(Number(match[2]),size-1):size-1;}else start=Math.max(0,size-Number(match[2]));
+     if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||start>=size){res.writeHead(416,{...h,'Content-Range':'bytes */'+size});res.end();return;}code=206;h['Content-Range']='bytes '+start+'-'+end+'/'+size;
+    }
+    h['Content-Length']=Math.max(0,end-start+1);res.writeHead(code,h);
+    if(size===0){res.end();return;}await pipeline(fs.createReadStream(p.saved,{start,end}),res);return;
   }
   if(action==='upload'&&req.method==='GET'){
    if(manifest[id]?.complete&&!manifest[id]?.removed){await acknowledge(file,p.saved);json(req,res,{offset:Number(file.size_bytes),received:true});return;}
@@ -97,6 +117,17 @@ async function handle(req,res){
    json(req,res,{error:'Method unavailable.'},405);
   }finally{locks.delete(id);}
  }catch(e){if(!res.headersSent)json(req,res,{error:e.status?e.message:'The transfer could not finish. Retry or contact Hritvik.'},e.status||503);else res.destroy();log('transfer action failed');}
+}
+async function previewType(file){
+ const handle=await fsp.open(file,'r'),b=Buffer.alloc(64);let n;try{n=(await handle.read(b,0,64,0)).bytesRead;}finally{await handle.close();}
+ if(n>=8&&b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))return 'image/png';
+ if(n>=3&&b[0]===255&&b[1]===216&&b[2]===255)return 'image/jpeg';
+ if(n>=6&&/^GIF8[79]a$/.test(b.toString('ascii',0,6)))return 'image/gif';
+ if(n>=12&&b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP')return 'image/webp';
+ if(n>=26&&b.toString('ascii',0,2)==='BM')return 'image/bmp';
+ if(n>=16&&b.toString('ascii',4,8)==='ftyp'){const brands=b.toString('ascii',8,n);if(/avif|avis/.test(brands))return 'image/avif';if(/qt  /.test(brands))return 'video/quicktime';if(/isom|iso[2-9]|mp4[12]|M4V |avc1|dash/.test(brands))return 'video/mp4';}
+ if(n>=4&&b.subarray(0,4).equals(Buffer.from([26,69,223,163])))return 'video/webm';
+ return null;
 }
 async function git(args){try{const helper=path.join(APP,'canvas-credential.cjs').replace(/\\/g,'/');const node=process.execPath.replace(/\\/g,'/');const r=await execFile('git',['-C',config.repo_root,...args],{windowsHide:true,encoding:'utf8',timeout:90000,env:{...process.env,GIT_TERMINAL_PROMPT:'0',GCM_INTERACTIVE:'never',CANVAS_GITHUB_TOKEN:config.github_token||'',CANVAS_GITHUB_USERNAME:config.github_username||'Tervixa-corp',GIT_CONFIG_COUNT:'2',GIT_CONFIG_KEY_0:'credential.helper',GIT_CONFIG_VALUE_0:'',GIT_CONFIG_KEY_1:'credential.helper',GIT_CONFIG_VALUE_1:'!"'+node+'" "'+helper+'"'}});return r.stdout.trim();}catch{throw new Error('Private GitHub backup could not finish. Check the laptop GitHub connection.');}}
 async function privateRepo(){
@@ -157,7 +188,7 @@ async function migrate(){
 async function heartbeat(){
  let accepting=false;try{const r=await fetch(config.endpoint+'/health',{signal:AbortSignal.timeout(8000)});accepting=r.ok&&(await r.json()).available===true;}catch{}
  const d=await api('bridge_heartbeat',{accepting,free_bytes:free(),stored_bytes:stored(),backup:backupState});requestBackup=requestBackup||d.backup_requested;
- for(const f of d.deletions||[]){if(locks.has(f.id))continue;const entry=manifest[f.id];if(entry){const p=paths(entry);if(fs.existsSync(p.partial))fs.unlinkSync(p.partial);if(fs.existsSync(p.saved))fs.unlinkSync(p.saved);manifest[f.id]={...entry,removed:true};persist();requestBackup=true;}await api('bridge_removed',{id:f.id});}
+  for(const f of d.deletions||[]){if(locks.has(f.id))continue;const entry=manifest[f.id];if(entry){const p=paths(entry);if(fs.existsSync(p.partial))fs.unlinkSync(p.partial);if(fs.existsSync(p.saved))fs.unlinkSync(p.saved);if(entry.asset_relative){const saved=workspaces.within(entry.asset_relative);if(fs.existsSync(saved))fs.unlinkSync(saved);}manifest[f.id]={...entry,removed:true};persist();requestBackup=true;}await api('bridge_removed',{id:f.id});}
 }
 function startTunnel(){
  if(!config.tunnel_token)return;const exe=path.join(APP,'cloudflared.exe');if(!fs.existsSync(exe)){log('tunnel executable missing');return;}

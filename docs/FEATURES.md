@@ -50,3 +50,16 @@ The customer workspace and owner studio are separate interfaces. An owner sessio
 Studio overview · Projects · Customers · Conversations · Payments & invoices · Domains & launches · Operations & recovery · Owner security · Connections.
 
 Customer-specific account closure, personal plan shopping, personal AI editing, credit purchases, quote acceptance and demo approval do not mount in the owner workspace.
+
+## Chat files and local project workspaces
+
+| Feature | Customer | Studio owner |
+| --- | --- | --- |
+| Chat attachments | Left-side + button, any file type, multiple selections, progress and pause/resume | Same chat attachment tools to send deliverables |
+| Media groups | Square image/video groups, more-images control, central download button | Same groups; download saves a named project asset copy |
+| Documents | Click a file to use the browser download settings | Save into Documents/Websites/clients/client name/project name/assets |
+| Private file storage | File bytes transfer directly to the connected studio laptop | Named project folders plus a private transfer inbox |
+| Build preparation | Continue the project conversation and review shared demos | Prepare folders/private source repo; copy client brief, plan, scope and payment state |
+| Website source | Receive agreed website deliverables | Separate website folder and private repository per project; assistant pushes source after the requested build/update |
+
+See [CLIENT-WORKFLOW.md](CLIENT-WORKFLOW.md) for the folder mapping, source helper, browser download behaviour and laptop availability requirements.

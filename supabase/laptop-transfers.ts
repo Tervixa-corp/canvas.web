@@ -7,6 +7,20 @@ async function digest(value:string){return Array.from(new Uint8Array(await crypt
 function equal(a:string,b:string){if(a.length!==b.length)return false;let n=0;for(let i=0;i<a.length;i++)n|=a.charCodeAt(i)^b.charCodeAt(i);return n===0;}
 export function transferStatus(config:any){const s=config.laptop_status||{};return {configured:!!config.laptop_bridge?.key_hash,online:s.accepting===true&&Date.now()-Date.parse(s.last_seen||'')<90000,last_seen:s.last_seen||null,chunk_size:CHUNK,free_bytes:s.free_bytes||0,stored_bytes:s.stored_bytes||0,backup:s.backup||{},endpoint:ENDPOINT};}
 async function ticket(db:any,file:any,actor:string,purpose:string){const key=crypto.randomUUID()+crypto.randomUUID();checked(await db.rpc('canvas_transfer_ticket',{p_action:'issue',p_data:{id:file.id,actor,purpose,token_hash:await digest(key)}}));return {id:file.id,ticket:key,endpoint:ENDPOINT,chunk_size:CHUNK};}
+async function workspaceContext(db:any,id:string){
+ const project=checked(await db.from('canvas_projects').select('*').eq('id',id).single());
+ const client=checked(await db.from('canvas_profiles').select('full_name,email,role').eq('id',project.user_id).single());
+ if(client.role!=='client')fail('Choose a customer project.');
+ return {...project,client_name:client.full_name||client.email};
+}
+export async function withChatFiles(db:any,messages:any[]){
+ if(!messages.length)return messages;
+ const links:any[]=[];
+ for(let offset=0;offset<messages.length*100;offset+=1000){const page=checked(await db.from('canvas_message_files').select('message_id,position,project_id,canvas_transfers(*)').in('message_id',messages.map(m=>m.id)).order('message_id').order('position').range(offset,offset+999));links.push(...page);if(page.length<1000)break;}
+ const projectIds=[...new Set(links.map((a:any)=>a.project_id))];
+ const projects=projectIds.length?checked(await db.from('canvas_projects').select('id,title').in('id',projectIds)):[];
+ return messages.map(m=>{const refs=links.filter((a:any)=>a.message_id===m.id);return {...m,attachments:refs.map((a:any)=>a.canvas_transfers),attachment_project_title:projects.find((p:any)=>p.id===refs[0]?.project_id)?.title||null};});
+}
 export async function handleBridge({db,req,action,data,config,respond,tx,pilotRpc}:any){
  if(!action.startsWith('bridge_'))return null;
  const hash=config.laptop_bridge?.key_hash;const key=req.headers.get('x-canvas-transfer')||'';
@@ -16,7 +30,20 @@ export async function handleBridge({db,req,action,data,config,respond,tx,pilotRp
   await tx(null,'runtime_set',{key:'laptop_status',value:status});
   return respond({deletions:checked(await db.from('canvas_transfers').select('id,user_id,project_id').eq('state','delete_requested').limit(200)),backup_requested:!!config.laptop_backup_requested});
  }
- if(action==='bridge_ticket')return respond(checked(await db.rpc('canvas_transfer_ticket',{p_action:'check',p_data:{id:data.id,purpose:data.purpose,token_hash:await digest(String(data.ticket||''))}})));
+ if(action==='bridge_ticket'){
+  const file=checked(await db.rpc('canvas_transfer_ticket',{p_action:'check',p_data:{id:data.id,purpose:data.purpose,token_hash:await digest(String(data.ticket||''))}}));
+  return respond(data.purpose==='admin_save'?{...file,studio_context:await workspaceContext(db,file.project_id)}:file);
+ }
+ if(action==='bridge_workspace_ticket')return respond(checked(await db.rpc('canvas_workspace_ticket',{p_action:'check',p_data:{project_id:data.project_id,token_hash:await digest(String(data.ticket||''))}})));
+ if(action==='bridge_workspace_context')return respond(await workspaceContext(db,data.project_id));
+ if(action==='bridge_workspace_record'){
+  const project=await workspaceContext(db,data.project_id);
+  const f=(s:any)=>{const p=String(s||'');if(!p.startsWith('clients/')||p.includes('..')||p.length>500)fail('Invalid workspace folder.');return p;};
+  const repo=data.repo_url?String(data.repo_url):null;if(repo&&!/^https:\/\/github\.com\/Tervixa-corp\/client-[a-z0-9-]{1,93}$/.test(repo))fail('Invalid private source repository.');
+  if(!['folder_ready','private_repo_ready','repo_failed'].includes(data.state))fail('Invalid workspace state.');
+  const saved=checked(await db.from('canvas_project_workspaces').upsert({project_id:project.id,user_id:project.user_id,project_folder:f(data.project_folder),source_folder:f(data.source_folder),assets_folder:f(data.assets_folder),repo_url:repo,state:data.state,source_commit:/^[a-f0-9]{40}$/.test(data.source_commit||'')?data.source_commit:null,updated_at:new Date().toISOString()},{onConflict:'project_id'}).select('*').single());
+  return respond(saved);
+ }
  if(action==='bridge_received'){
   const file=checked(await db.from('canvas_transfers').select('*').eq('id',data.id).single());
   if(!['pending','ready'].includes(file.state)||Number(data.size_bytes)!==Number(file.size_bytes)||!/^[a-f0-9]{64}$/.test(data.sha256||''))fail('The received file does not match.');
@@ -60,7 +87,19 @@ export async function handleBridge({db,req,action,data,config,respond,tx,pilotRp
 export async function handleTransfers({db,action,data,user,admin,config,respond,requireAdmin,tx}:any){
  if(action==='transfer_status')return respond(transferStatus(config));
  if(action==='admin_backup_now'){requireAdmin();await tx(null,'runtime_set',{key:'laptop_backup_requested',value:true});return respond({queued:true,...transferStatus(config)});}
- if(!['files','file_prepare','file_resume','file_link','delete_file'].includes(action))return null;
+ if(action==='send_file_message'){
+  if(!Array.isArray(data.files)||!data.files.length||data.files.length>100)fail('Select received attachments.');
+  return respond(checked(await db.rpc('canvas_chat_files',{p_actor:user.id,p_data:{id:data.id,user_id:data.user_id||user.id,project_id:data.project_id||null,file_project_id:data.file_project_id,body:String(data.body||'').slice(0,4000),files:data.files}})));
+ }
+ if(action==='admin_workspace'||action==='admin_prepare_workspace'){
+  requireAdmin();await workspaceContext(db,data.project_id);
+  const saved=checked(await db.from('canvas_project_workspaces').select('*').eq('project_id',data.project_id).maybeSingle());
+  if(action==='admin_workspace')return respond({workspace:saved,...transferStatus(config)});
+  if(!transferStatus(config).online)fail('Your laptop is offline. Reconnect it to prepare this workspace.',503);
+  const key=crypto.randomUUID()+crypto.randomUUID();checked(await db.rpc('canvas_workspace_ticket',{p_action:'issue',p_data:{project_id:data.project_id,actor:user.id,token_hash:await digest(key)}}));
+  return respond({endpoint:ENDPOINT,ticket:key,project_id:data.project_id});
+ }
+ if(!['files','file_prepare','file_resume','file_link','file_preview','file_admin_save','delete_file'].includes(action))return null;
  if(action==='files'){
   let p=db.from('canvas_projects').select('id').eq('id',data.project_id);if(!admin)p=p.eq('user_id',user.id);checked(await p.single());
   const page=Math.max(0,Math.min(Number(data.page)||0,100000));const r=await db.from('canvas_transfers').select('*',{count:'exact'}).eq('project_id',data.project_id).neq('state','removed').order('created_at',{ascending:false}).order('id').range(page*100,page*100+99);
@@ -81,6 +120,14 @@ export async function handleTransfers({db,action,data,user,admin,config,respond,
  let q=db.from('canvas_transfers').select('*').eq('id',data.id);if(!admin)q=q.eq('user_id',user.id);const file=checked(await q.single());
  if(action==='file_resume')return respond(await ticket(db,file,user.id,'upload'));
  if(action==='file_link'){if(!transferStatus(config).online)fail('The laptop is offline. Downloads resume when it is available.',503);const t=await ticket(db,file,user.id,'download');return respond({url:ENDPOINT+'/download/'+file.id+'?ticket='+encodeURIComponent(t.ticket)});}
+ if(action==='file_preview'){
+  if(!transferStatus(config).online)fail('Previews return when the studio laptop is online.',503);
+  const t=await ticket(db,file,user.id,'preview');return respond({url:ENDPOINT+'/preview/'+file.id+'?ticket='+encodeURIComponent(t.ticket),expires_at:new Date(Date.now()+9*60000).toISOString()});
+ }
+ if(action==='file_admin_save'){
+  requireAdmin();if(!transferStatus(config).online)fail('Your laptop is offline. Reconnect it to save this file.',503);
+  return respond(await ticket(db,file,user.id,'admin_save'));
+ }
  if(action==='delete_file'){
   checked(await db.from('canvas_transfers').update({state:'delete_requested'}).eq('id',file.id).in('state',['pending','ready','failed']));return respond({queued:true});
  }
