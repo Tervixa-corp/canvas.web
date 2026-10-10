@@ -51,10 +51,10 @@ A first AI trial lasts 30 days, receives 100 welcome credits once, and supports 
 - Actual Canvas subdomains and customer domains use the separate Cloudflare publishing connection and verified DNS/HTTPS. They remain pending until that connection is supplied. AI subdomain publishing costs 20 credits initially and 5 to republish; connecting an owned domain costs zero publishing credits. Domain registration and renewal are separate money costs.
 - Static starter HTML is isolated by a sandbox Content Security Policy. It cannot use Canvas account privileges or pretend to provide a working backend. Larger custom applications use an agreed external deployment.
 - HTML demos are limited to 500 KB; larger demos use an HTTPS URL.
-- Private project references support JPEG, PNG, WebP and PDF. Photos are resized to at most 1600 pixels on the long edge and compressed to WebP in the browser.
-- Saved files are limited to 5 MB each and 25 MB per project. A server-side atomic reservation stops uploads at an 800 MB studio safeguard, taking other buckets into account. References are not automatically published.
-- Signed downloads expire after 10 minutes. File ownership and verified owner access are checked on the backend.
-- No bulk/video/unlimited storage package is promised.
+- Project files use the owner's Windows laptop. Select any number together; send originals in 4 MB parts with progress, pause and retry. The laptop must be online and have enough disk space.
+- New file contents are not stored in Supabase Storage or Cloudflare storage. Supabase keeps ownership and transfer metadata; Cloudflare Tunnel transports HTTPS to the loopback receiver. References are not automatically published.
+- Signed download permissions expire after 10 minutes. Ownership and verified owner access are checked on the backend. Downloads need the laptop to be online.
+- The companion encrypts project records, saved website versions and supported file bytes, then pushes to the private `canvas.customer-backups` repository. Large media remains local. See [LAPTOP-FILES.md](docs/LAPTOP-FILES.md) for backup bounds and recovery-key handling.
 
 ## Infrastructure
 
@@ -72,11 +72,12 @@ See [FREE-PILOT.md](docs/FREE-PILOT.md) for the limits and daily routine.
 
 ## Backend and security
 
-Apply migrations in order: schema.sql, customer-commerce.sql, project-plans.sql, free-pilot.sql. Keep already-applied production migrations intact.
+Apply migrations in order: schema.sql, customer-commerce.sql, project-plans.sql, free-pilot.sql, laptop-transfers.sql. Keep already-applied production migrations intact.
 
 Deploy canvas-api with:
 - supabase/canvas-api.ts
 - supabase/free-pilot.ts
+- supabase/laptop-transfers.ts
 - shared/catalog.js
 
 The function preserves verify_jwt=false because it performs its own Supabase getUser token validation, worker authentication and signed Razorpay webhook authentication. Do not expose service-role or runtime keys. Secrets saved by the owner are sealed by the backend and never returned to the browser.
@@ -89,7 +90,7 @@ The audit trail records action types, times and project IDs; it does not duplica
 
 Payment verification creates the paid invoice, entitlement and account-chat notification in the same order transaction. Existing locking/idempotency protections remain in place.
 
-Authentication passwords, OAuth applications, SMTP credentials, sealed runtime settings and customer file bytes are not contained in a records export. GitHub history covers source only.
+Authentication passwords, OAuth applications, SMTP credentials, sealed runtime settings and customer file bytes are not contained in a records export. The separate private backup repository includes encrypted record exports and supported received file bytes. Its recovery key is held separately, outside GitHub.
 
 ## Local build and changes
 

@@ -1,0 +1,88 @@
+// No file bytes pass through this function for new uploads. Tickets and metadata only.
+const ENDPOINT='https://canvas-files.tervixa.in';
+const CHUNK=4194304;
+function fail(message:string,status=400):never {throw Object.assign(new Error(message),{status});}
+function checked(r:any){if(r.error)fail(r.error.message);return r.data;}
+async function digest(value:string){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(x=>x.toString(16).padStart(2,'0')).join('');}
+function equal(a:string,b:string){if(a.length!==b.length)return false;let n=0;for(let i=0;i<a.length;i++)n|=a.charCodeAt(i)^b.charCodeAt(i);return n===0;}
+export function transferStatus(config:any){const s=config.laptop_status||{};return {configured:!!config.laptop_bridge?.key_hash,online:s.accepting===true&&Date.now()-Date.parse(s.last_seen||'')<90000,last_seen:s.last_seen||null,chunk_size:CHUNK,free_bytes:s.free_bytes||0,stored_bytes:s.stored_bytes||0,backup:s.backup||{},endpoint:ENDPOINT};}
+async function ticket(db:any,file:any,actor:string,purpose:string){const key=crypto.randomUUID()+crypto.randomUUID();checked(await db.rpc('canvas_transfer_ticket',{p_action:'issue',p_data:{id:file.id,actor,purpose,token_hash:await digest(key)}}));return {id:file.id,ticket:key,endpoint:ENDPOINT,chunk_size:CHUNK};}
+export async function handleBridge({db,req,action,data,config,respond,tx,pilotRpc}:any){
+ if(!action.startsWith('bridge_'))return null;
+ const hash=config.laptop_bridge?.key_hash;const key=req.headers.get('x-canvas-transfer')||'';
+ if(!hash||!key||!equal(await digest(key),hash))fail('Laptop authentication required.',403);
+ if(action==='bridge_heartbeat'){
+  const status={last_seen:new Date().toISOString(),accepting:data.accepting===true,free_bytes:Math.max(0,Number(data.free_bytes)||0),stored_bytes:Math.max(0,Number(data.stored_bytes)||0),backup:{last_success:data.backup?.last_success||null,last_attempt:data.backup?.last_attempt||null,state:['ready','pending','failed','local_only'].includes(data.backup?.state)?data.backup.state:'pending',files:Number(data.backup?.files)||0,local_only:Number(data.backup?.local_only)||0,repo:'https://github.com/Tervixa-corp/canvas.customer-backups',message:String(data.backup?.message||'').slice(0,500)}};
+  await tx(null,'runtime_set',{key:'laptop_status',value:status});
+  return respond({deletions:checked(await db.from('canvas_transfers').select('id,user_id,project_id').eq('state','delete_requested').limit(200)),backup_requested:!!config.laptop_backup_requested});
+ }
+ if(action==='bridge_ticket')return respond(checked(await db.rpc('canvas_transfer_ticket',{p_action:'check',p_data:{id:data.id,purpose:data.purpose,token_hash:await digest(String(data.ticket||''))}})));
+ if(action==='bridge_received'){
+  const file=checked(await db.from('canvas_transfers').select('*').eq('id',data.id).single());
+  if(!['pending','ready'].includes(file.state)||Number(data.size_bytes)!==Number(file.size_bytes)||!/^[a-f0-9]{64}$/.test(data.sha256||''))fail('The received file does not match.');
+  if(file.state==='ready'&&file.sha256!==data.sha256)fail('The existing received file differs.');
+  checked(await db.from('canvas_transfers').update({state:'ready',sha256:data.sha256,received_at:new Date().toISOString()}).eq('id',file.id).in('state',['pending','ready']));
+  return respond({received:true});
+ }
+ if(action==='bridge_removed'){
+  checked(await db.from('canvas_transfers').update({state:'removed',backup_state:'removed'}).eq('id',data.id).eq('state','delete_requested'));return respond({removed:true});
+ }
+ if(action==='bridge_backup'){
+  const owner=checked(await db.from('canvas_profiles').select('id').eq('role','admin').eq('email','hritvikkrishnansajeev@gmail.com').single());
+  const snapshot=await pilotRpc(db,owner.id,'backup');
+  if(JSON.stringify(snapshot).length>24000000)fail('Records exceed the automatic export limit. Use a database export.',413);
+  return respond(snapshot);
+ }
+ if(action==='bridge_backed_up'){
+  const github=(Array.isArray(data.github)?data.github:[]).slice(0,1000),local=(Array.isArray(data.local_only)?data.local_only:[]).slice(0,1000);
+  if(github.length)checked(await db.from('canvas_transfers').update({backup_state:'github'}).in('id',github).eq('state','ready'));
+  if(local.length)checked(await db.from('canvas_transfers').update({backup_state:'local_only'}).in('id',local).eq('state','ready'));
+  await tx(null,'runtime_delete',{key:'laptop_backup_requested'});return respond({recorded:true});
+ }
+ if(action==='bridge_legacy_files'){
+  const files=checked(await db.from('canvas_assets').select('*').eq('state','ready'));
+  const result=[];
+  for(const file of files){let transfer=checked(await db.from('canvas_transfers').select('*').eq('source_asset_id',file.id).maybeSingle());
+   if(!transfer)transfer=checked(await db.from('canvas_transfers').insert({id:crypto.randomUUID(),project_id:file.project_id,user_id:file.user_id,uploader_id:file.user_id,name:file.name,size_bytes:file.size_bytes,mime_type:file.mime_type,direction:'to_studio',source_asset_id:file.id}).select('*').single());
+   const url=checked(await db.storage.from('canvas-files').createSignedUrl(file.object_path,300));result.push({file,transfer,url:url.signedUrl});
+  }return respond({files:result});
+ }
+ if(action==='bridge_legacy_removed'){
+  const asset=checked(await db.from('canvas_assets').select('*').eq('id',data.id).single());
+  const file=checked(await db.from('canvas_transfers').select('*').eq('source_asset_id',asset.id).eq('state','ready').single());
+  if(!file.sha256)fail('Receive and acknowledge this file on the laptop first.');
+  checked(await db.storage.from('canvas-files').remove([asset.object_path]));
+  checked(await db.from('canvas_assets').delete().eq('id',asset.id));return respond({removed:true});
+ }
+ fail('This laptop action is unavailable.',404);
+}
+
+export async function handleTransfers({db,action,data,user,admin,config,respond,requireAdmin,tx}:any){
+ if(action==='transfer_status')return respond(transferStatus(config));
+ if(action==='admin_backup_now'){requireAdmin();await tx(null,'runtime_set',{key:'laptop_backup_requested',value:true});return respond({queued:true,...transferStatus(config)});}
+ if(!['files','file_prepare','file_resume','file_link','delete_file'].includes(action))return null;
+ if(action==='files'){
+  let p=db.from('canvas_projects').select('id').eq('id',data.project_id);if(!admin)p=p.eq('user_id',user.id);checked(await p.single());
+  const page=Math.max(0,Math.min(Number(data.page)||0,100000));const r=await db.from('canvas_transfers').select('*',{count:'exact'}).eq('project_id',data.project_id).neq('state','removed').order('created_at',{ascending:false}).order('id').range(page*100,page*100+99);
+  return respond({files:checked(r),total:r.count||0,page,page_size:100,...transferStatus(config)});
+ }
+ if(action==='file_prepare'){
+  const status=transferStatus(config);if(!status.online)fail('Hritvik’s laptop is offline. Keep your files and retry when it is available.',503);
+  let p=db.from('canvas_projects').select('id,user_id').eq('id',data.project_id);if(!admin)p=p.eq('user_id',user.id);const project=checked(await p.single());
+  const length=Number(data.size_bytes);if(!Number.isSafeInteger(length)||length<0)fail('Choose a valid file.');
+  if(length+536870912>status.free_bytes)fail('This file exceeds the available laptop space. Contact Hritvik.');
+  const name=String(data.name||'').replace(/[\x00-\x1f\x7f]/g,'').slice(0,240);if(!name)fail('A file name is required.');
+  if(!/^[a-f0-9-]{36}$/i.test(data.id||''))fail('File reference missing.');
+  const existing=checked(await db.from('canvas_transfers').select('*').eq('id',data.id).maybeSingle());
+  if(existing){if(existing.uploader_id!==user.id||existing.project_id!==project.id||existing.name!==name||Number(existing.size_bytes)!==length)fail('This transfer reference belongs to another file.',403);if(existing.state==='ready')return respond({received:true,id:existing.id});if(existing.state!=='pending')fail('Start a new transfer for this file.');return respond(await ticket(db,existing,user.id,'upload'));}
+  const file=checked(await db.from('canvas_transfers').insert({id:data.id,project_id:project.id,user_id:project.user_id,uploader_id:user.id,name,size_bytes:length,mime_type:String(data.mime_type||'application/octet-stream').slice(0,150),direction:admin?'to_customer':'to_studio'}).select('*').single());
+  return respond(await ticket(db,file,user.id,'upload'));
+ }
+ let q=db.from('canvas_transfers').select('*').eq('id',data.id);if(!admin)q=q.eq('user_id',user.id);const file=checked(await q.single());
+ if(action==='file_resume')return respond(await ticket(db,file,user.id,'upload'));
+ if(action==='file_link'){if(!transferStatus(config).online)fail('The laptop is offline. Downloads resume when it is available.',503);const t=await ticket(db,file,user.id,'download');return respond({url:ENDPOINT+'/download/'+file.id+'?ticket='+encodeURIComponent(t.ticket)});}
+ if(action==='delete_file'){
+  checked(await db.from('canvas_transfers').update({state:'delete_requested'}).eq('id',file.id).in('state',['pending','ready','failed']));return respond({queued:true});
+ }
+ return null;
+}

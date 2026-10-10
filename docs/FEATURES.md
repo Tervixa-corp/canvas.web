@@ -24,14 +24,14 @@ The customer workspace and owner studio are separate interfaces. An owner sessio
 | Orders & payments | Buy now, accepted-quote checkout and plan activation after verification | Paginated customer checkout orders and quotes, customer filter, payment references and paid scope |
 | Invoices | Verified paid invoice and PDF download | View/download verified customer invoices; payment notices with invoice links are added to account conversations automatically |
 | Customer records | Access to the customer's own workspace and records | Searchable, paginated directory; account/sign-in details, projects, plans, credits, care, payments, domains and chats |
-| Private files | Upload JPEG, PNG, WebP and PDF references; private signed downloads and removal | Review and organise the selected customer's files; role-correct labels, no self-directed sharing instructions |
-| Storage controls | 25 MB per project, 5 MB per saved file; browser photo compression | Shared upload/database safeguards and usage visibility; substantial libraries need a separate arrangement |
+| Private files | Select any number of files together; send originals in small parts, progress, pause/retry and private downloads | Receive files directly on the laptop; send deliverables privately to the selected customer |
+| File availability | Online/offline notice, receipt confirmation; no permanent cloud-file bucket | Laptop disk-space and receiver status; file-byte storage uses the owner's disk |
 | Free publishing | Publish the approved version at `canvas.tervixa.in/s/name` with no publishing-credit cost | Prepare an approved customer launch using the customer's transaction; human payment and customer approval remain mandatory |
 | Custom addresses | Request a Canvas subdomain or connect an owned domain without domain-connection publishing credits | Manage publishing, DNS/HTTPS states and customer updates; verification is required to claim a live custom domain |
 | Domain purchase | Search, submit registrant details, receive an INR quote and pay after acceptance | Search availability, review submitted details, issue a 24-hour quote and verify registration after the agreed purchase; no personal registrant form |
 | Security & privacy | Authenticator setup, password change, own-record export and account-closure request | Owner authenticator, password change and recovery guidance; customer requests are surfaced in Operations |
-| Operations | Public periodic service-status page | Storage/database usage, AI jobs, pending work, care expiry, account requests, recent studio actions and incident reports |
-| Recovery | Separate encrypted project-file archive | Encrypted studio-record export, separate file archives and offline recovery reader; this is not an automated full database/authentication backup |
+| Operations | Public periodic service-status page | Laptop availability, free space, private backup status, database usage, AI jobs, pending work, care expiry, account requests, recent actions and incidents |
+| Recovery | Received originals available while the laptop is online | Automatic encrypted private GitHub copies of records, website versions and supported files; manual backup request and offline key-based recovery; large-file exceptions shown |
 | Connections | Clear availability messages when payment or publishing setup is incomplete | Private Razorpay, Cloudflare publishing and Registrar connection forms; stored secrets are not returned to the browser |
 | Source & releases | Customer view receives published app changes | Private GitHub source, preview branch, Cloudflare production deployment history and frontend rollback |
 

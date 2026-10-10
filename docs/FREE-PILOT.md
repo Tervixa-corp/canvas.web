@@ -22,15 +22,15 @@ There is no need to buy a server or data centre for this stage.
 
 | Resource | Guard |
 | --- | --- |
-| Private reference uploads | 25 MB per project |
-| Single saved file | 5 MB |
-| Photos | Browser WebP compression; max 1600 pixels on long edge |
-| Shared uploaded files | 800 MB safeguard, accounting for other buckets |
+| File selection | No file-count quota; originals transfer sequentially in 4 MB parts |
+| Received files | Owner laptop disk; keep 512 MB free for Windows |
+| Transfer availability | Laptop awake, connected and companion running; no permanent cloud queue |
+| Private GitHub file backup | 50 MB per file, 200 MB total current content; 500 MB history safeguard |
 | Database | Operations footprint estimate; new content paused above 450 MiB |
 | AI | 8 jobs/studio/day; 6/user/day; provider allowance may end sooner |
 | Messages | 12 per user per minute |
 | New projects | 10 per user per hour |
-| Upload requests | 20 per user per hour |
+| Downloads | Signed-in ownership checked; permissions expire after 10 minutes; laptop must be online |
 | Checkout preparations | 10 per user per hour |
 | Domain searches / requests | 20 / 5 per user per hour |
 | Encrypted admin record exports | 4 per hour |
@@ -44,7 +44,7 @@ Provider dashboards remain authoritative for billing usage and provider-specific
 - Protect Cloudflare, GitHub, Supabase, email and OAuth-provider accounts using their own two-step settings.
 - Rotate credentials that were pasted into messages in the respective provider dashboard, then re-enter replacement credentials privately where needed.
 - Confirm custom SMTP and account-email delivery. Do not confuse verified sending DNS with a completed password-reset journey.
-- Keep a weekly encrypted records copy, separate project file archives, a recovery reader and separate recovery information.
+- Review the automatic private GitHub backup in Operations. Keep another copy of large local-only files and a separate recovery-key copy. A key only on the laptop does not survive its loss.
 - Review Operations when you open the studio. Its alerts are in the interface; email alerts are not yet connected.
 - Use a written scope, realistic delivery and response expectations, care dates and extra-cost agreement for every human project.
 - Keep domain ownership and renewal responsibilities clear. No domain is bought by a quote or a pending payment.
@@ -64,6 +64,9 @@ A later paid stage may need paid database reliability, offsite automated backups
 - [Supabase backups](https://supabase.com/docs/guides/platform/backups)
 - [Supabase MFA](https://supabase.com/docs/guides/auth/auth-mfa)
 - [Supabase Storage access controls](https://supabase.com/docs/guides/storage/security/access-control)
+- [Laptop files and private backups](LAPTOP-FILES.md)
+- [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)
+- [GitHub large-file limits](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)
 - [Razorpay account eligibility](https://razorpay.com/terms/)
 
 Provider limits and terms can change. Recheck them before expanding what customers can purchase.
