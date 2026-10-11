@@ -1,18 +1,38 @@
 # Canvas free AI research
 
-Checked 11 October 2026. No new paid subscriptions, billing upgrades or plugins enabled.
+Updated 12 October 2026. Cloudflare models, pricing, Gemini terms and Google AI Pro benefits were checked again. The broader provider/plugin comparisons below were researched on 11 October. No new paid subscriptions, billing upgrades or plugins enabled.
 
 ## Implemented
 
-Cloudflare Workers AI remains the generation provider. Default: Qwen2.5-Coder-32B-Instruct, chosen for its coding focus within the existing free pilot. Fallbacks: GLM-4.7-Flash, then Llama-3.1-8B-Instruct-FP8. Qwen3-30B-A3B-FP8 is also available as a manual model choice. Selected models are tried first with the existing bounded fallback route, and requested/actual model keys are saved in request history. All IDs appear in the active model API. The old unqualified Llama model is absent and its documentation redirects to an unavailable-model page. This is the identified configuration defect; the old generic error did not retain provider diagnostics.
+Cloudflare Workers AI remains the generation provider. Automatic mode now starts with **GPT-OSS 120B**, followed by **Qwen3.8 27B**, then **GLM 4.7 Flash**. All nine choices appear in the account's active model catalogue. This is Canvas's recommended order for website work, inferred from model size, coding focus and published capabilities; it is not a universal benchmark ranking or a claim from a generation test.
 
-Only complete HTML is saved. Both response-text and chat-completion formats are supported. Model/capacity errors and incomplete pages can trigger fallback, capped at three attempts with a shared 105-second deadline. Daily allowance exhaustion stops immediately. A timed-out model does not start another in parallel. Fallbacks share the same Cloudflare allowance and do not add customer credit charges.
+| Order | Model | Canvas use |
+| --- | --- | --- |
+| 1 | GPT-OSS 120B | Default for complex briefs and reasoning |
+| 2 | Qwen3.8 27B | Detailed coding and large context |
+| 3 | GLM 4.7 Flash | Coding and instruction following |
+| 4 | Qwen2.5 Coder 32B | Focused code changes |
+| 5 | Llama 3.3 70B | General instructions and page copy |
+| 6 | Mistral Small 3.1 | Balanced layout, copy and coding |
+| 7 | Qwen3 30B | Multilingual briefs and general coding |
+| 8 | GPT-OSS 20B | Smaller reasoning option |
+| 9 | Llama 3.1 8B | Lightweight, simple pages |
+
+Selecting a model tries it first, then the highest-priority alternatives, with at most three attempts total. Requested/actual models are saved. GPT-OSS is an open-weight OpenAI model served by Cloudflare, not a connection to a ChatGPT subscription. Paid-only Cloudflare models are excluded.
+
+Generation instructions now specify genuinely responsive desktop/phone layouts, stronger visual hierarchy, accessible navigation, honest feature limitations and preservation during edits. Output budgets were expanded. Generation remains a single HTML/CSS website starter; it cannot provision a working backend or payment service. Public replies and concrete change lists are requested alongside the HTML. The chat streams actual operation stages and model/fallback attempts, then saves the reply, changes and activity. Private reasoning fields are neither exposed nor stored.
+
+Only complete HTML is saved. Response-text, chat-completion and final Responses API message formats are supported. Model/capacity errors and incomplete pages can trigger fallback, capped at three attempts with a shared 105-second deadline. Daily allowance exhaustion stops immediately. A timed-out model does not start another in parallel. Fallbacks share the same Cloudflare allowance and do not add customer credit charges.
 
 Failed jobs use the existing idempotent refund transaction. A committed completion is reconciled before claiming a refund. Lost browser responses check request history rather than generate again. At inspection, the three historical failed jobs all had refund records and none were pending. No customer generation was run in this update. Production builds and deployment checks are handled separately.
 
 The existing safeguards remain 8 jobs/day for Canvas and 6/customer, resetting at 00:00 UTC / 5:30 AM IST. Failed attempts also count toward these anti-abuse limits. Provider allowance may be exhausted earlier.
 
 ## APIs
+
+### Google AI Pro subscription
+
+Google's current Developer Program documentation says AI Pro includes **$10 in monthly Google Cloud credits**. The benefit must be redeemed against an eligible billing account; it is not an unlimited public API allowance. No benefit redemption, billing activation or key was performed here. Gemini API terms require the API user to be at least 18 and prohibit API clients directed toward or likely to be accessed by under-18s. The owner's age and unrestricted customer access therefore prevent treating a personal Pro subscription as a ready Canvas Gemini connection. Gemini 3.8 Flash has a limited free API tier; Gemini 3.1 Pro Preview is paid. Provider privacy, eligibility and costs must be resolved before integrating either.
 
 | Provider | Verified offering | Decision |
 | --- | --- | --- |
@@ -31,7 +51,7 @@ The existing safeguards remain 8 jobs/day for Canvas and 6/customer, resetting a
 
 ## Plugins
 
-Reviewed the callable installed tool inventory and two broad catalogue searches, which returned 63 distinct matches. Search is explicitly non-exhaustive; this does not mean every plugin that exists was inspected. Installed status does not prove a paid account or full provider permissions.
+The 11 October review covered the callable installed tool inventory and two broad catalogue searches, which returned 63 distinct matches. On 12 October, a further broad builder/inference search and an exact Gemini/Groq/OpenRouter/Mistral search found no directly connected inference plugin for those providers. Search is explicitly non-exhaustive; this does not mean every plugin that exists was inspected. Installed status does not prove a paid account or full provider permissions. Owner-operated builder plugins are not automatically callable by customers on Canvas.
 
 | Plugin / group | Available role and limits |
 | --- | --- |
@@ -59,6 +79,7 @@ Keep the repaired Cloudflare route for the small free pilot and human website wo
 ## Primary sources
 
 - [Cloudflare models](https://developers.cloudflare.com/workers-ai/models/), [pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) and [errors](https://developers.cloudflare.com/workers-ai/platform/errors/)
+- [GPT-OSS 120B](https://developers.cloudflare.com/workers-ai/models/gpt-oss-120b/), [Qwen3.8 27B](https://developers.cloudflare.com/workers-ai/models/qwen3.8-27b/) and [Google Developer Program benefits](https://developers.google.com/profile/help/benefits)
 - [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) and [terms](https://ai.google.dev/gemini-api/terms)
 - [Groq limits](https://console.groq.com/docs/rate-limits) and [agreement](https://console.groq.com/docs/legal/services-agreement)
 - [OpenRouter pricing](https://openrouter.ai/pricing) and [terms](https://openrouter.ai/terms)

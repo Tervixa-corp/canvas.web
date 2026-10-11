@@ -100,17 +100,19 @@ Use normal Git commits and Cloudflare deployment history for code rollback. Reve
 
 ## AI provider routing
 
-The free pilot uses the Cloudflare Workers AI binding. Default: `@cf/qwen/qwen2.5-coder-32b-instruct`; fallback: `@cf/zai-org/glm-4.7-flash`, then `@cf/meta/llama-3.1-8b-instruct-fp8`. The retired unqualified Llama model is not used. All models share the account allowance. No external paid API or billing upgrade is enabled.
+The free pilot uses the Cloudflare Workers AI binding. Automatic priority starts with GPT-OSS 120B, Qwen3.8 27B and GLM 4.7 Flash. Nine free-allowance model choices are defined in `shared/ai-models.js`, with task-oriented descriptions and a recommended order. All share the account allowance. No external paid API or billing upgrade is enabled. See [free AI research](docs/free-ai-research.md) for provider and Google AI Pro findings.
 
 Model or capacity errors and incomplete output can move to the next model, with at most three attempts per job and a shared 105-second deadline. Daily allowance exhaustion and account connection errors stop immediately; a timed-out call does not start another in parallel. Only complete documents are saved. Failed jobs use the existing idempotent refund transaction; uncertain database outcomes ask the customer to check request history. Logs contain model IDs and safe reason codes, never prompts or private code.
 
 
 ## AI project workspace
 
-New AI projects use the light prompt page at `#/ai`. Existing AI project links use `#/ai?project=<id>` and open the dark workspace directly, with the standard customer sidebar. The left pane shows saved build/edit requests and outcomes; the right pane contains Preview, Code, Web, Versions and Project tabs. On phones, switch between conversation and tools. Project holds plans, credits and the existing human handoff.
+New AI projects use the light prompt page at `#/ai`. Existing AI project links use `#/ai?project=<id>` and open the navy/violet/cyan workspace with coloured branding and the standard customer sidebar. The left pane shows saved requests, actual operation updates, model attempts, public replies and change summaries. The right pane contains Preview, Code, Web, Versions and Project tabs. On phones, switch between conversation and tools. Project holds plans, credits and the existing human handoff.
 
-Model choices are Automatic, Qwen Coder, GLM 4.7 Flash, Llama 3.1 FP8 and the additional Qwen3 30B. `shared/ai-models.js` is the single allowlist shared by the interface, Cloudflare worker and authenticated backend. Manual choices are tried first, with at most three attempts including fallbacks. The database records requested and used model keys. Credit rates, refund handling and the shared free quota are unchanged. Paid providers are not configured.
+The selector and expandable model guide show all nine models in recommended order. Manual choices are tried first, with at most three attempts including fallbacks. The database records requested/used models and public replies/activity. Raw private reasoning is never read from provider reasoning fields or shown in chat. Credit rates, refund handling and the shared free quota are unchanged. Paid providers are not configured.
+
+AI desktop previews use a real 1440 × 900 iframe viewport; mobile previews use 390 × 844. A ResizeObserver scales the selected viewport to fit the pane or fullscreen without changing its internal responsive breakpoint. Human demo previews retain their existing sizing.
 
 Code is read-only and can be copied or downloaded after an explicit click. Web browsing uses a sandboxed external iframe; websites that deny framing must be opened in a new tab. Browsing is manual and is not an AI research tool. No customer source, prompt or file is forwarded to a browsed website.
 
-Apply `supabase/ai-model-selection.sql` before deploying the updated `canvas-api` with its relative `shared/ai-models.js` dependency. The Pages build copies the worker and model module into the output. This update was built and deployed; no customer generation or browser interaction test was run.
+For this upgrade, apply `supabase/ai-workspace-upgrade.sql` before deploying the updated `canvas-api` and its relative dependencies, then deploy Pages. The worker streams bounded public activity events; the backend accepts progress only from an authenticated worker for the request owner. The Pages build copies the worker and model module into the output. No customer generation or automated tests were run in this update.

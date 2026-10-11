@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {api,uploadDemoFile} from './client';
 import './folder-demos.css';
 
@@ -33,10 +33,19 @@ function BrowserIcon({name}){
  const paths={back:<path d="m14 6-6 6 6 6M8 12h12"/>,forward:<path d="m10 6 6 6-6 6M16 12H4"/>,reload:<><path d="M20 7v5h-5M20 12a8 8 0 1 0-2.4 5.7"/></>,home:<><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></>,fullscreen:<path d="M9 3H3v6M15 3h6v6M21 15v6h-6M3 15v6h6"/>,desktop:<><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></>,mobile:<><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></>,open:<><path d="M14 3h7v7M21 3 10 14M10 3H3v18h18v-7"/></>};
  return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
-function DemoBrowser({source,address='',openAddress=address,title,html,interactive=false}){
+function DemoBrowser({source,address='',openAddress=address,title,html,interactive=false,fitViewport=false}){
  const frame=useRef(null),container=useRef(null),history=useRef({entries:[],at:-1,pending:null}),bridge=useRef(null);
  const [navigation,setNavigation]=useState({url:'',back:false,forward:false}),[device,setDevice]=useState('desktop'),[revision,setRevision]=useState(0),[loading,setLoading]=useState(true),[notice,setNotice]=useState('');
  const frameOrigin=source?new URL(source).origin:null;
+ const viewport=useRef(null),[scale,setScale]=useState(.4);
+ const dimensions=device==='desktop'?{width:1440,height:900}:{width:390,height:844};
+ useLayoutEffect(()=>{
+  if(!fitViewport||!viewport.current)return;
+  const element=viewport.current;
+  const measure=()=>{const width=element.clientWidth-24,height=element.clientHeight-24;if(width>0&&height>0)setScale(Math.min(1,width/dimensions.width,height/dimensions.height));};
+  measure();const observer=new ResizeObserver(measure);observer.observe(element);return()=>observer.disconnect();
+ },[fitViewport,dimensions.width,dimensions.height]);
+ const frameStyle=fitViewport?{position:'absolute',left:'50%',top:'50%',width:dimensions.width,height:dimensions.height,maxWidth:'none',flex:'none',transform:'translate(-50%, -50%) scale('+scale+')',transformOrigin:'center',borderRadius:device==='mobile'?18:6}:undefined;
  function command(action,url){if(!bridge.current||!frame.current?.contentWindow)return false;frame.current.contentWindow.postMessage({type:'canvas-demo-command',action,...(url?{url}:{})},frameOrigin);return true;}
  useEffect(()=>{
   if(!interactive||!frameOrigin)return;
@@ -66,20 +75,20 @@ function DemoBrowser({source,address='',openAddress=address,title,html,interacti
    <div className="demo-browser-display"><button type="button" aria-label="Desktop preview" title="Desktop" aria-pressed={device==='desktop'} onClick={()=>setDevice('desktop')}><BrowserIcon name="desktop"/></button><button type="button" aria-label="Mobile preview" title="Mobile" aria-pressed={device==='mobile'} onClick={()=>setDevice('mobile')}><BrowserIcon name="mobile"/></button><button type="button" aria-label="Toggle fullscreen preview" title="Fullscreen" onClick={fullscreen}><BrowserIcon name="fullscreen"/></button>{openLink&&<a href={openLink} target="_blank" rel="noreferrer" aria-label="Open preview in a new tab" title="Open in a new tab"><BrowserIcon name="open"/></a>}</div>
   </div>
   {notice&&<p className="demo-browser-notice" role="status">{notice}</p>}
-  <div className="demo-browser-viewport">{loading&&<div className="demo-browser-loading" role="status"><span className="demo-loading-dot"/>Opening preview…</div>}<iframe ref={frame} key={revision} title={title} {...(html?{srcDoc:html}:{src:source})} sandbox={html?'':interactive?'allow-scripts allow-forms allow-same-origin':'allow-scripts allow-forms'} referrerPolicy="no-referrer" onLoad={()=>{setLoading(false);if(interactive)frame.current?.contentWindow?.postMessage({type:'canvas-demo-command',action:'connect'},frameOrigin);}}/></div>
-  <div className="demo-browser-footer"><span>Browse the website’s links and pages here.</span><span>{device==='mobile'?'Mobile · 390 px':'Desktop preview'}</span></div>
+  <div ref={viewport} className={'demo-browser-viewport'+(fitViewport?' demo-browser-fitted':'')}>{loading&&<div className="demo-browser-loading" role="status"><span className="demo-loading-dot"/>Opening preview…</div>}<iframe ref={frame} style={frameStyle} key={revision} title={title} {...(html?{srcDoc:html}:{src:source})} sandbox={html?'':interactive?'allow-scripts allow-forms allow-same-origin':'allow-scripts allow-forms'} referrerPolicy="no-referrer" onLoad={()=>{setLoading(false);if(interactive)frame.current?.contentWindow?.postMessage({type:'canvas-demo-command',action:'connect'},frameOrigin);}}/></div>
+  <div className="demo-browser-footer"><span>Browse the website’s links and pages here.</span><span>{fitViewport?(device==='mobile'?'Mobile':'Desktop')+' · '+dimensions.width+' × '+dimensions.height+' · '+Math.round(scale*100)+'% fit':device==='mobile'?'Mobile · 390 px':'Desktop preview'}</span></div>
  </div>;
 }
-export function DemoPreview({project,safeHtml,admin=false}){
+export function DemoPreview({project,safeHtml,admin=false,fitViewport=false}){
  const review=admin?project.demo_review:null;
  const active=review?{demo_upload_id:review.id,demo_expires_at:review.expires_at,demo_url:review.preview_url}:project;
  const expired=useDemoExpiry(active);
  if(active.demo_upload_id){
   if(expired)return <div className="preview-empty demo-expired"><span className="demo-clock" aria-hidden="true">◷</span><h3>This demo has expired.</h3><p>{admin?'Create a fresh 24-hour demo from the website folder.':'Ask Hritvik for a fresh demo to continue your review.'}</p>{!admin&&<a className="button secondary" href={'#/chat?user='+project.user_id+'&project='+project.id}>Ask for a fresh demo ↗</a>}</div>;
-  return <><div className={'demo-expiry-note'+(review?' demo-owner-review':'')}><span className="demo-clock" aria-hidden="true">◷</span><span>{review?<><b>Ready for your review · not sent yet.</b><br/></>:null}Preview expires <b>{displayDate(active.demo_expires_at)}</b></span></div><DemoBrowser key={review?.id||project.latest_version_id} title={project.title+' website demo'} source={active.demo_url} address={review?.url||project.demo_url} openAddress={review?review.review_url:project.demo_url} interactive/></>;
+  return <><div className={'demo-expiry-note'+(review?' demo-owner-review':'')}><span className="demo-clock" aria-hidden="true">◷</span><span>{review?<><b>Ready for your review · not sent yet.</b><br/></>:null}Preview expires <b>{displayDate(active.demo_expires_at)}</b></span></div><DemoBrowser key={review?.id||project.latest_version_id} title={project.title+' website demo'} source={active.demo_url} address={review?.url||project.demo_url} openAddress={review?review.review_url:project.demo_url} interactive fitViewport={fitViewport}/></>;
  }
- if(project.latest_html)return <DemoBrowser key={project.latest_version_id} title={project.title+' preview'} html={safeHtml}/>;
- if(project.demo_url)return <DemoBrowser key={project.latest_version_id||project.demo_url} title={project.title+' demo'} source={project.demo_url} address={project.demo_url}/>;
+ if(project.latest_html)return <DemoBrowser key={project.latest_version_id} title={project.title+' preview'} html={safeHtml} fitViewport={fitViewport}/>;
+ if(project.demo_url)return <DemoBrowser key={project.latest_version_id||project.demo_url} title={project.title+' demo'} source={project.demo_url} address={project.demo_url} fitViewport={fitViewport}/>;
  return <div className="preview-empty"><img src="/canvas-mark.png" alt=""/><h3>{admin?'No demo shared yet.':project.kind==='ai'?'Describe your first draft.':'Your first demo will appear here.'}</h3><p>{admin?'Select a finished website folder, review the preview, then approve sending it to the customer.':project.kind==='ai'?'A clear description gives the assistant a good place to begin.':'Hritvik will share your demo here after reviewing it.'}</p></div>;
 }
 const bytesText=value=>value<1024?value+' B':value<1024*1024?(value/1024).toFixed(1)+' KB':(value/1024/1024).toFixed(1)+' MB';

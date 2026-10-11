@@ -5,7 +5,7 @@ import {creditPlans,humanPlans,money} from './plans';
 import {checkout,date} from './commerce';
 import {DemoPreview} from './folder-demos';
 import './ai-studio.css';
-import {AiWorkbench,AiModelSelector} from './ai-workbench';
+import {AiWorkbench,AiModelSelector,AiModelGuide} from './ai-workbench';
 import {validAiModel} from '../shared/ai-models';
 
 const Link=({to,children,secondary=false})=><a className={'button '+(secondary?'secondary':'')} href={'#'+to}>{children}</a>;
@@ -74,7 +74,8 @@ export function AiStudio({project,data,refresh,planId}){
     if(selected!=='trial'){if(!data.payment_ready){await sync(target.id);route('/ai?project='+target.id);return 'Your AI project is saved. Payment must be connected before this plan can generate.';}const paid=await checkout(selected,annual?'yearly':'monthly',()=>Promise.resolve(),undefined,target.id);if(paid?.cancelled){await sync(target.id);route('/ai?project='+target.id);return 'Your project is saved; payment is pending.';}}
    }
    const requestId=crypto.randomUUID();setOptimistic({id:requestId,ai_prompt:instructions,state:'pending',cost,first_generation:!target.latest_version_id,created_at:new Date().toISOString(),ai_requested_model:model});
-   try{const result=await generate({project_id:target.id,prompt:instructions,model,request_id:requestId});await sync(target.id);setPrompt('');return result.pending?(result.message||'Your request is still being prepared. Its status will update in the conversation.'):'Draft saved'+(result.model?' · '+result.model:'')+'. Review the result in Preview.';}
+   if(!project)setCreated(target);
+   try{const result=await generate({project_id:target.id,prompt:instructions,model,request_id:requestId},update=>setOptimistic(current=>current?.id===requestId?{...current,ai_activity:[...(current.ai_activity||[]),update].slice(-20)}:current));await sync(target.id);setPrompt('');return result.pending?(result.message||'Your request is still being prepared. Its status will update in the conversation.'):'Draft saved'+(result.model?' · '+result.model:'')+'. Review the result in Preview.';}
    finally{setOptimistic(null);if(!project){await sync(target.id).catch(()=>{});route('/ai?project='+target.id);}}
   });
  }
@@ -91,7 +92,7 @@ export function AiStudio({project,data,refresh,planId}){
    <form className="ai-idea-form" onSubmit={submit} aria-busy={busy}><label className="ai-project-name">Project name<input value={title} onChange={event=>setTitle(event.target.value)} maxLength="100" required disabled={busy} placeholder="My bakery, Asha’s portfolio…" autoComplete="off"/></label>
     <div className="ai-composer"><label htmlFor="canvas-ai-new-prompt" className="sr-only">Describe your website</label><textarea ref={composer} id="canvas-ai-new-prompt" value={prompt} onChange={event=>setPrompt(event.target.value)} required maxLength="3000" disabled={busy} rows={4} placeholder="Describe your website: the idea, the pages and the style…" onKeyDown={event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();event.currentTarget.form?.requestSubmit();}}}/><div className="ai-composer-tools"><AiModelSelector id="ai-new-model" value={model} onChange={setModel} disabled={busy}/><div><span className="ai-prompt-length">{prompt.length}/3000</span><button className="ai-generate-button" type="submit" disabled={busy||!canGenerate||!prompt.trim()}>{busy?'Preparing your draft…':'Create my website'} <span aria-hidden="true">↑</span></button></div></div></div>
     <div className="ai-composer-help"><span>20 credits on success · failed generations refunded</span><span>Ctrl / ⌘ + Enter to send</span></div>
-   </form>{busy&&<div className="ai-working" role="status"><i/><span>Preparing your first website draft…</span></div>}
+   </form><AiModelGuide/>{busy&&<div className="ai-working" role="status"><i/><span>Preparing your first website draft…</span></div>}
    <div className="ai-idea-chips" aria-label="Prompt ideas">{ideas.slice(0,3).map(([label,text])=><button type="button" key={label} disabled={busy} onClick={()=>chooseIdea(text)}>✧ {label}</button>)}</div>
   </section>
   <section className="ai-tools-section"><div className="ai-tools-summary"><article><span>✦</span><div><b>{selected==='trial'?'100 welcome credits':creditPlans.find(plan=>plan.id===selected)?.name}</b><p>{selected==='trial'?'First-project trial · 30 days':'One project · '+(annual?'yearly':'monthly')+' billing'}</p></div></article><button className="button secondary" disabled={busy} aria-expanded={showPlans} onClick={()=>setShowPlans(value=>!value)}>{showPlans?'Hide AI plans':'Change AI plan'} ↗</button></div>{showPlans&&options}</section>{handoff}
