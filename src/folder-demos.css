@@ -1,5 +1,10 @@
 .folder-demo-panel .button { width: 100%; justify-content: center; }
 .folder-demo-panel .small { line-height: 1.65; }
+.demo-current-status { margin: 16px 0; padding: 14px; background: #f0f6f4; border: 1px solid #bfd2ca; border-radius: 12px; color: #27473d; }
+.demo-current-status > b { display: block; font-size: 13px; }
+.demo-current-status > a { display: block; margin-top: 8px; overflow-wrap: anywhere; color: #215b4a; font-size: 13px; line-height: 1.6; }
+.demo-current-status > p { margin: 8px 0 0; font-size: 12px; line-height: 1.65; }
+.demo-pending-actions { margin-top: 12px; }
 .demo-error { color: #9d2b27; font-weight: 600; }
 .demo-progress { margin-top: 18px; padding: 18px; background: #f0f6f4; border: 1px solid #a7c7b7; border-radius: 12px; }
 .demo-progress-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; color: #183e31; }

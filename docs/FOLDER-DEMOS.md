@@ -13,6 +13,30 @@ The new demo waits for **Approve and send to customer**. Pending previews persis
 the private backend so the owner can resume reviewing from another computer.
 Uploading alone does not send a message or change the customer's active version.
 
+## Replacing an existing demo
+
+Open **Projects**, choose the customer project and use **Replace demo** in the
+demo panel. This action is available for shared demos, existing website drafts,
+pending owner reviews and expired demos. Select the updated finished website folder;
+the same folder can be selected again after changing its files.
+
+The panel shows the current customer link and its expiry, upload progress and the
+new preview. While a preview is being prepared, finish checking that upload before
+starting another. Once ready, click **Approve replacement and send** to switch the
+customer to the updated version. The existing shared preview stays active until its
+own expiry while the replacement is uploaded and reviewed.
+
+For an existing folder demo, the Canvas address stays the same. Approval updates
+that address, records a new version, resets customer approval and posts the new demo
+to the project conversation. The replacement has its own 24-hour preview deadline,
+starting when it is created. A failed upload leaves the shared demo unchanged.
+
+The replacement control appears only in the administrator's project delivery view.
+It uses the existing authenticated folder-demo API; no new storage service, cloud
+plan or customer credit charge is added.
+
+## Website folders and demo links
+
 For a bundled application, select its built `dist`, `build` or `out` folder. When
 one of these folders exists inside the selected source folder, Canvas uses that
 output. Canvas does not run package scripts or build arbitrary uploaded source.
