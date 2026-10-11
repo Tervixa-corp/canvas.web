@@ -1,9 +1,11 @@
 import React,{createContext,useContext,useEffect,useRef,useState} from 'react';
 import './canvas-motion.css';
 
-const MotionContext=createContext({enabled:true,reduced:false,toggle(){}});
+const MotionContext=createContext({enabled:true,reduced:false});
+export const useCanvasMotion=()=>useContext(MotionContext);
 const revealSelector=[
  '.hero-copy > *','.hero-art','.hero-bottom','.intro-grid > *','.section-title',
+ '.cinema-section-heading','.cinema-service','.cinema-plan','.cinema-work-copy','.cinema-work-window','.cinema-trial-copy','.cinema-credit-card','.cinema-outro-copy',
  '.service-grid > article','.plan-card','.process-grid > article','.case-art','.case-copy',
  '.trial-grid > div','.closing > *','.auth-story > *','.auth-card','.prose > h1','.prose > h2',
  '.workspace-main .panel','.workspace-main .preview-panel','.workspace-main .project-card',
@@ -135,12 +137,11 @@ function installMotion(enabled,seen){
   if(document.hidden){cancelAnimationFrame(frame);frame=0;animations.forEach((_,animation)=>animation.cancel());}
   else{needsScan=true;needsLayout=true;schedule();}
  }
- const storage=event=>{if(event.key==='tervixa-motion')window.dispatchEvent(new Event('canvas-motion-preference'));};
  window.addEventListener('scroll',scroll,{passive:true});window.addEventListener('resize',resize,{passive:true});
  wide.addEventListener('change',resize);fine.addEventListener('change',resize);
  app.addEventListener('pointermove',pointer,{passive:true});app.addEventListener('pointerout',leave,{passive:true});
  app.addEventListener('click',feedback);app.addEventListener('focusin',focus);
- document.addEventListener('visibilitychange',visibility);window.addEventListener('storage',storage);
+ document.addEventListener('visibilitychange',visibility);
  root.dataset.canvasVisible=document.hidden?'false':'true';schedule();
  return()=>{
   disposed=true;cancelAnimationFrame(frame);mutation.disconnect();observer?.disconnect();resizeObserver?.disconnect();resetPointer();
@@ -150,26 +151,18 @@ function installMotion(enabled,seen){
   app.querySelectorAll('.canvas-ripple').forEach(element=>element.remove());
   window.removeEventListener('scroll',scroll);window.removeEventListener('resize',resize);wide.removeEventListener('change',resize);fine.removeEventListener('change',resize);
   app.removeEventListener('pointermove',pointer);app.removeEventListener('pointerout',leave);app.removeEventListener('click',feedback);app.removeEventListener('focusin',focus);
-  document.removeEventListener('visibilitychange',visibility);window.removeEventListener('storage',storage);
+  document.removeEventListener('visibilitychange',visibility);
  };
 }
 
-function readPaused(){try{return localStorage.getItem('tervixa-motion')==='paused';}catch{return false;}}
 export function CanvasMotion({children}){
- const [paused,setPaused]=useState(readPaused),[reduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
- const seen=useRef(new WeakSet()),enabled=!paused&&!reduced;
+ const [reduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+ const seen=useRef(new WeakSet()),enabled=!reduced;
  useEffect(()=>{
-  const media=matchMedia('(prefers-reduced-motion: reduce)'),change=()=>setReduced(media.matches),saved=()=>setPaused(readPaused());
-  media.addEventListener('change',change);window.addEventListener('canvas-motion-preference',saved);
-  return()=>{media.removeEventListener('change',change);window.removeEventListener('canvas-motion-preference',saved);};
+  const media=matchMedia('(prefers-reduced-motion: reduce)'),change=()=>setReduced(media.matches);
+  media.addEventListener('change',change);
+  return()=>media.removeEventListener('change',change);
  },[]);
  useEffect(()=>installMotion(enabled,seen.current),[enabled]);
- function toggle(){setPaused(value=>{const next=!value;try{localStorage.setItem('tervixa-motion',next?'paused':'enabled');}catch{}return next;});}
- return <MotionContext.Provider value={{enabled,reduced,toggle}}><div className="canvas-atmosphere" aria-hidden="true"/><div className="canvas-scroll-progress" aria-hidden="true"/>{children}</MotionContext.Provider>;
-}
-
-export function MotionToggle(){
- const {enabled,reduced,toggle}=useContext(MotionContext);
- const label=reduced?'Reduced motion enabled':enabled?'Pause animations':'Enable animations';
- return <button className="canvas-motion-toggle" type="button" onClick={toggle} disabled={reduced} aria-label={label} aria-pressed={!enabled} title={label}><span aria-hidden="true">{enabled?'Ⅱ':'▷'}</span><span className="canvas-motion-label">{label}</span></button>;
+ return <MotionContext.Provider value={{enabled,reduced}}><div className="canvas-atmosphere" aria-hidden="true"/><div className="canvas-scroll-progress" aria-hidden="true"/>{children}</MotionContext.Provider>;
 }

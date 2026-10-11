@@ -2,6 +2,8 @@
 
 ## October 11, 2026
 
+This note records the earlier motion pass. The current [cinematic design](CINEMATIC-CANVAS.md) uses a light theme, a fixed glass public header and a scroll-controlled 3D scene. The owner subsequently requested removal of all manual play/pause controls. System reduced motion remains supported.
+
 The public website and the customer and owner workspaces share the Canvas motion provider. It adapts to dynamically mounted routes, plan cards, panels and the lazy owner workspace without adding animation libraries or cloud services.
 
 ### Navigation
