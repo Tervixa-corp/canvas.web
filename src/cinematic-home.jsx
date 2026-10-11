@@ -3,7 +3,7 @@ import {useCanvasMotion} from './canvas-motion';
 import {humanPlans,money} from './plans';
 
 const chapters=[
-  {label:'Imagine',eyebrow:'A PERSONAL WEB STUDIO BY HRITVIK',title:<>Your idea.<br/><em>Made real.</em></>,
+  {label:'Imagine',eyebrow:'WEBSITE DESIGN & DEVELOPMENT BY HRITVIK',title:<>Your idea.<br/><em>Made real.</em></>,
     body:'A website that feels like you. Thoughtful design, useful features and one person to bring it all together.',tags:['Human made','Built around you']},
   {label:'Design',eyebrow:'01 / GIVE IT A PERSONALITY',title:<>Made to make<br/><em>you feel.</em></>,
     body:'Quiet and considered, or bold and full of movement. We shape the style together, with a great experience on every screen.',tags:['Your own style','Every screen']},
