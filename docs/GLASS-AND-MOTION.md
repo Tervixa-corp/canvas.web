@@ -13,6 +13,10 @@ The public website and the customer and owner workspaces share the Canvas motion
 - The authenticator sign-in step also keeps the public navigation visible. Verification still requires the enrolled factor.
 - Scroll and keyboard focus offsets use the current bar height, including expanded menus.
 
+### Glass refinement
+
+The owner's follow-up reduces the public bar's pale tint from roughly 85–91% opacity to 18–25%, and the workspace bar to 22–30%. Desktop blur increases from 20px to 36px; phone blur increases from 14px to 28px. Border and inset highlights are softer, and the public animation-control button uses a lighter transparent fill.
+
 ### Motion
 
 - Short, staggered fades and upward entrances for hero copy, sections, plans, process cards, workspace panels, metrics and conversations.
