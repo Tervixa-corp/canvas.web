@@ -1,14 +1,25 @@
-import React,{createContext,useContext,useEffect,useState} from 'react';
+import React,{createContext,useContext,useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {installReveals} from './reveals.js';
 import './canvas-motion.css';
 
 const MotionContext=createContext({enabled:true,reduced:false});
 export const useCanvasMotion=()=>useContext(MotionContext);
+const revealSelector=[
+ '.hero-copy > *','.hero-art','.hero-bottom','.intro-grid > *','.section-title',
+ '.cinema-section-heading','.cinema-service','.cinema-plan','.cinema-work-copy','.cinema-work-window','.cinema-trial-copy','.cinema-credit-card','.cinema-outro-copy',
+ '.service-grid > article','.plan-card','.process-grid > article','.case-art','.case-copy',
+ '.trial-grid > div','.closing > *','.auth-story > *','.auth-card','.prose > h1','.prose > h2',
+ '.workspace-main .panel','.workspace-main .preview-panel','.workspace-main .project-card',
+ '.dashboard-summary','.project-heading','.admin-section-heading','.empty-state',
+ '.admin-metrics > a','.operations-metrics > article','.domain-search-results > button',
+ '.invoice-list > article','.paid-invoice-list > article','.conversation'
+].join(',');
 const parallaxSelector='.hero-art,.case-art';
 const tiltSelector='.browser-card,.case-art';
 const feedbackSelector='.button,.mobile-menu-toggle,.project-tabs button,.customer-tabs button,.admin-detail-tabs button';
 const clamp=(value,limit=1)=>Math.max(-limit,Math.min(limit,value));
 
-function installMotion(enabled){
+function installMotion(enabled,seen){
  const root=document.documentElement,app=document.getElementById('root');
  if(!app)return()=>{};
  const wide=matchMedia('(min-width: 901px)'),fine=matchMedia('(hover: hover) and (pointer: fine)');
@@ -26,6 +37,12 @@ function installMotion(enabled){
    return animation;
   }catch{return null;}
  }
+ const stopReveals=installReveals({
+  container:app,selector:revealSelector,seen,isEnabled:()=>enabled,beforePaint:true,dynamic:true,
+  duration:element=>element.closest('.workspace')?440:720,distance:22,stagger:65,
+  fadeOnly:element=>element.matches(parallaxSelector),
+  skip:element=>element.parentElement?.closest('.panel,.auth-card,.conversation,.preview-panel')
+ });
  const resizeObserver='ResizeObserver' in window?new ResizeObserver(()=>{needsLayout=true;schedule();}):null;
 
  function scan(){
@@ -99,6 +116,10 @@ function installMotion(enabled){
   const animation=animate(ripple,[{transform:'scale(0)',opacity:.2},{transform:'scale(1)',opacity:0}],{duration:550,easing:'cubic-bezier(.2,.7,.3,1)'});
   if(animation)animation.finished.then(()=>ripple.remove(),()=>ripple.remove());else ripple.remove();
  }
+ function focus(event){
+  // A keyboard user never has to wait for a field or its containing panel to appear.
+  animations.forEach((element,animation)=>{if(element.contains(event.target)){try{animation.finish();}catch{animation.cancel();}}});
+ }
  function visibility(){
   root.dataset.canvasVisible=document.hidden?'false':'true';resetPointer();
   if(document.hidden){cancelAnimationFrame(frame);frame=0;animations.forEach((_,animation)=>animation.cancel());}
@@ -107,29 +128,29 @@ function installMotion(enabled){
  window.addEventListener('scroll',scroll,{passive:true});window.addEventListener('resize',resize,{passive:true});
  wide.addEventListener('change',resize);fine.addEventListener('change',resize);
  app.addEventListener('pointermove',pointer,{passive:true});app.addEventListener('pointerout',leave,{passive:true});
- app.addEventListener('click',feedback);
+ app.addEventListener('click',feedback);app.addEventListener('focusin',focus);
  document.addEventListener('visibilitychange',visibility);
  root.dataset.canvasVisible=document.hidden?'false':'true';schedule();
  return()=>{
-  disposed=true;cancelAnimationFrame(frame);mutation.disconnect();resizeObserver?.disconnect();resetPointer();
+  disposed=true;cancelAnimationFrame(frame);mutation.disconnect();stopReveals();resizeObserver?.disconnect();resetPointer();
   animations.forEach((_,animation)=>animation.cancel());
   scenes.forEach(element=>element.style.removeProperty('--canvas-parallax-y'));
   surfaces.forEach(element=>{delete element.dataset.canvasTilt;element.style.removeProperty('--canvas-tilt');});
   app.querySelectorAll('.canvas-ripple').forEach(element=>element.remove());
   window.removeEventListener('scroll',scroll);window.removeEventListener('resize',resize);wide.removeEventListener('change',resize);fine.removeEventListener('change',resize);
-  app.removeEventListener('pointermove',pointer);app.removeEventListener('pointerout',leave);app.removeEventListener('click',feedback);
+  app.removeEventListener('pointermove',pointer);app.removeEventListener('pointerout',leave);app.removeEventListener('click',feedback);app.removeEventListener('focusin',focus);
   document.removeEventListener('visibilitychange',visibility);
  };
 }
 
 export function CanvasMotion({children}){
  const [reduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
- const enabled=!reduced;
+ const seen=useRef(new WeakSet()),enabled=!reduced;
  useEffect(()=>{
   const media=matchMedia('(prefers-reduced-motion: reduce)'),change=()=>setReduced(media.matches);
   media.addEventListener('change',change);
   return()=>media.removeEventListener('change',change);
  },[]);
- useEffect(()=>installMotion(enabled),[enabled]);
+ useLayoutEffect(()=>installMotion(enabled,seen.current),[enabled]);
  return <MotionContext.Provider value={{enabled,reduced}}><div className="canvas-atmosphere" aria-hidden="true"/><div className="canvas-scroll-progress" aria-hidden="true"/>{children}</MotionContext.Provider>;
 }

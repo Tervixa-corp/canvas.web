@@ -27,6 +27,6 @@ Canvas uses a bright porcelain, green and mint palette, with glass navigation, l
 - `src/cinematic-home.jsx`: scroll progress, accessible chapters and public sections.
 - `src/studio-scene.js`: procedural 3D scene and resource lifecycle.
 - `src/canvas-modern.css`: shared theme, cinematic layout and responsive variants.
-- `src/canvas-motion.jsx`: shared motion preference, decorative parallax and pointer feedback. Content reveal animations are removed.
+- `src/canvas-motion.jsx`: shared motion preference and optional section reveals.
 
 This change does not enable a paid cloud service. Three.js is an open-source frontend dependency.

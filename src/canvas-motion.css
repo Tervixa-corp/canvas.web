@@ -2,6 +2,9 @@
 :root { --canvas-ease:cubic-bezier(.16,1,.3,1);--canvas-header-offset:128px; }
 html { scroll-padding-top:var(--canvas-header-offset); }
 #root { position:relative;isolation:isolate; }
+/* Layout effects prepare content before paint; animation completion releases this state. */
+[data-reveal-state=pending] { opacity:0; }
+html[data-canvas-motion=off] [data-reveal-state] { opacity:1; }
 .canvas-atmosphere { position:fixed;inset:-120px 0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 10% 14%,#d5eddfbb,transparent 42%),radial-gradient(ellipse at 94% 38%,#ffe2cc8c,transparent 38%),radial-gradient(ellipse at 50% 92%,#d6eae777,transparent 45%);translate:0 var(--canvas-ambient-y,0px); }
 .canvas-scroll-progress { position:fixed;z-index:120;top:0;left:0;width:100%;height:3px;pointer-events:none;background:linear-gradient(90deg,#006b50,#31a378,#d8825c);transform:scaleX(var(--canvas-reading,0));transform-origin:left; }
 
@@ -111,6 +114,7 @@ html[data-canvas-motion=off] { scroll-behavior:auto; }
 html[data-canvas-motion=off] #root * { animation:none!important;transition:none!important; }
 html[data-canvas-motion=off] :is(.hero-art,.case-art,[data-canvas-tilt]) { translate:none;rotate:none; }
 @media(prefers-reduced-motion:reduce) {
+ [data-reveal-state] { opacity:1!important; }
  html { scroll-behavior:auto; }
  #root * { animation:none!important;transition:none!important; }
  .hero-art,.case-art,[data-canvas-tilt] { translate:none!important;rotate:none!important; }

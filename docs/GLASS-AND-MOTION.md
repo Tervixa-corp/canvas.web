@@ -21,7 +21,7 @@ The owner's follow-up reduces the public bar's pale tint from roughly 85–91% o
 
 ### Motion
 
-- Scroll-triggered content fades and upward entrances are removed across public pages and customer and owner workspaces. Newly mounted sections, cards, panels, metrics and conversations stay visible.
+- Short, staggered fades and upward entrances for hero copy, sections, plans, process cards, workspace panels, metrics and conversations. Layout effects and mutation callbacks prepare each entrance before paint; each element runs once, without replaying or double-animating nested panels.
 - Gentle scroll parallax for the hero composition and showcase card; the original showcase image remains uncropped by the effect.
 - Fine-pointer tilt on decorative browser and showcase cards.
 - Floating hero decorations, a slow decorative rotation, and a brief introductory dot pulse.
@@ -30,12 +30,12 @@ The owner's follow-up reduces the public bar's pale tint from roughly 85–91% o
 
 ### Controls and constraints
 
-- The owner requested removal of manual play/pause controls. Decorative motion follows the operating system preference.
+- Pause animations is available in public and workspace navigation. The preference is stored locally under the same `tervixa-motion` key used by the other Tervixa sites.
 - The operating system's reduced-motion preference overrides decorative motion.
-- Parallax and pointer tilt are disabled on small screens and touch pointers.
+- Parallax and pointer tilt are disabled on small screens and touch pointers. Entrance animations are shorter in the workspace.
 - Animations run with native browser APIs. Scroll and pointer work is batched in requestAnimationFrame; no perpetual JavaScript animation loop is used.
 - Decorative animation pauses while the page is hidden. Effects and observers are cleaned up when the preference changes, and removed route elements are released.
-- Content has no reveal observer or hidden reveal class; scrolling never starts an entrance effect on a field or panel.
+- A focused field's containing entrance is finished immediately. Temporary pending states are released on completion, cancellation, reduced motion or cleanup. Unsupported animation APIs leave content visible. Entrance translation is separate from parallax and pointer transforms.
 - Forms, chat attachments, private demo iframes, account verification and provider operations retain their existing behavior. No paid plan or new cloud connection is required.
 
 References: [Element.animate](https://developer.mozilla.org/en-US/docs/Web/API/Element/animate) and [prefers-reduced-motion](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion).
