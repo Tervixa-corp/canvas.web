@@ -33,7 +33,7 @@ function BrowserIcon({name}){
  const paths={back:<path d="m14 6-6 6 6 6M8 12h12"/>,forward:<path d="m10 6 6 6-6 6M16 12H4"/>,reload:<><path d="M20 7v5h-5M20 12a8 8 0 1 0-2.4 5.7"/></>,home:<><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></>,fullscreen:<path d="M9 3H3v6M15 3h6v6M21 15v6h-6M3 15v6h6"/>,desktop:<><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></>,mobile:<><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></>,open:<><path d="M14 3h7v7M21 3 10 14M10 3H3v18h18v-7"/></>};
  return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
-function DemoBrowser({source,address,openAddress=address,title,html,interactive=false}){
+function DemoBrowser({source,address='',openAddress=address,title,html,interactive=false}){
  const frame=useRef(null),container=useRef(null),history=useRef({entries:[],at:-1,pending:null}),bridge=useRef(null);
  const [navigation,setNavigation]=useState({url:'',back:false,forward:false}),[device,setDevice]=useState('desktop'),[revision,setRevision]=useState(0),[loading,setLoading]=useState(true),[notice,setNotice]=useState('');
  const frameOrigin=source?new URL(source).origin:null;
