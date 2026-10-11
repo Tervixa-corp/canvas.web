@@ -17,7 +17,10 @@ function qrImage(value) {
       try { svg = decodeURIComponent(svg); } catch { return ''; }
     }
   }
-  if (!/^(?:<\?xml[\s\S]*?\?>\s*)?<svg(?:\s|>)/i.test(svg.trimStart())) return '';
+  // Supabase's SVG generator includes an XML declaration followed by a comment.
+  // Neither is part of the QR drawing; accept and remove them before checking the SVG root.
+  svg = svg.trim().replace(/^(?:(?:<\?xml[\s\S]*?\?>|<!--[\s\S]*?-->)\s*)+/i, '');
+  if (!/^<svg(?:\s|>)/i.test(svg)) return '';
   // Supabase's browser SDK already adds a data URL prefix. Encode only the SVG.
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }

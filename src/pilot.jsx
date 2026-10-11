@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {api,connect,visiblePoll} from './client';
 import './pilot.css';
 import {LaptopOperations,DriveOperations} from './transfers';
@@ -22,8 +22,26 @@ async function protectedBackup(records,phrase){
 
 export function SecondStep({onReady,admin=false}){
   const [factors,setFactors]=useState([]),[selected,setSelected]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+  const [code,setCode]=useState('');
+  const verifying=useRef(false);
   useEffect(()=>{connect().then(async s=>{const r=await s.auth.mfa.listFactors();if(r.error)throw r.error;setFactors(r.data.totp);setSelected(r.data.totp[0]?.id||'');}).catch(e=>setError(e.message));},[]);
-  return <section className="section wrap"><div className="auth-card"><p className="eyebrow">A SECOND SIGN-IN STEP</p><h2>Confirm it’s you.</h2><p>Enter the six-digit code from your authenticator app to open your private workspace.</p><Note error>{error}</Note><form onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');try{const s=await connect();const r=await s.auth.mfa.challengeAndVerify({factorId:selected,code:new FormData(e.currentTarget).get('code')});if(r.error)throw r.error;await onReady();}catch(e){setError(e.message);}finally{setBusy(false);}}}>{factors.length>1&&<label>Authenticator<select value={selected} onChange={e=>setSelected(e.target.value)}>{factors.map(f=><option key={f.id} value={f.id}>{f.friendly_name||'Authenticator'}</option>)}</select></label>}<label>Verification code<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength="6" required/></label><button className="button" disabled={busy||!selected}>{busy?'Confirming…':admin?'Open the studio ↗':'Open my workspace ↗'}</button></form><p className="small">{admin?'Lost the owner authenticator? Recover access through the protected Supabase project account.':'Lost your authenticator? Contact Hritvik to discuss account recovery.'}</p><button className="text-link" onClick={async()=>{const s=await connect();await s.auth.signOut();location.hash='/login';}}>Sign out</button></div></section>;
+  async function confirm(e){
+    e.preventDefault();
+    if(verifying.current||!selected||code.length!==6)return;
+    // Snapshot the input before awaiting; React's event.currentTarget is cleared afterward.
+    const verificationCode=code,factorId=selected;
+    verifying.current=true;setBusy(true);setError('');
+    try{
+      const s=await connect();
+      const r=await s.auth.mfa.challengeAndVerify({factorId,code:verificationCode});
+      if(r.error){
+        if(r.error.code==='mfa_verification_failed')throw new Error('That code did not match. Use the newest six-digit code from your Canvas authenticator, and set your phone’s date and time to automatic.');
+        throw r.error;
+      }
+      setCode('');await onReady();
+    }catch(e){setError(e.message);}finally{verifying.current=false;setBusy(false);}
+  }
+  return <section className="section wrap"><div className="auth-card"><p className="eyebrow">A SECOND SIGN-IN STEP</p><h2>Confirm it’s you.</h2><p>Enter the six-digit code from your authenticator app to open your private workspace.</p><Note error>{error}</Note><form onSubmit={confirm} aria-busy={busy}>{factors.length>1&&<label>Authenticator<select value={selected} disabled={busy} onChange={e=>{setSelected(e.target.value);setCode('');setError('');}}>{factors.map(f=><option key={f.id} value={f.id}>{f.friendly_name||'Authenticator'}</option>)}</select></label>}<label>Verification code<input name="code" value={code} onChange={e=>setCode(normalizeVerificationCode(e.target.value))} disabled={busy} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength="12" required/></label><button className="button" disabled={busy||!selected||code.length!==6}>{busy?'Confirming…':admin?'Open the studio ↗':'Open my workspace ↗'}</button></form><p className="small">{admin?'Lost the owner authenticator? Recover access through the protected Supabase project account.':'Lost your authenticator? Contact Hritvik to discuss account recovery.'}</p><button className="text-link" disabled={busy} onClick={async()=>{const s=await connect();await s.auth.signOut();location.hash='/login';}}>Sign out</button></div></section>;
 }
 
 export function Security({refresh,admin=false}){
