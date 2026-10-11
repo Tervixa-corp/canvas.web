@@ -1,5 +1,7 @@
 -- Saved AI requests and an owner-authorised handoff on the same project.
 alter table public.canvas_jobs
+ add column if not exists ai_requested_model text not null default 'auto',
+ add column if not exists ai_used_model text not null default '',
  add column if not exists ai_prompt text not null default '' check(char_length(ai_prompt)<=3000),
  add column if not exists ai_version_id uuid references public.canvas_versions(id) on delete set null;
 alter table public.canvas_projects add column if not exists ai_handoff jsonb not null default '{}';
@@ -7,7 +9,7 @@ alter table public.canvas_projects add column if not exists ai_handoff jsonb not
 create or replace function public.canvas_ai_workspace(p_actor uuid,p_action text,p_data jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare p public.canvas_projects; profile public.canvas_profiles; j public.canvas_jobs; result jsonb;
- prompt_value text; plan_value text; mode_value text;
+ prompt_value text; plan_value text; mode_value text; model_value text;
 begin
  -- The Edge Function validates the session. Only service_role can execute this RPC.
  select * into profile from public.canvas_profiles where id=p_actor for update;
@@ -17,7 +19,7 @@ begin
   if not found then raise exception 'AI request not found';end if;
   result:=public.canvas_transaction(p_actor,'finish_job',p_data);
   if p_data->>'outcome'='completed' and result->>'version_id' is not null then
-   update public.canvas_jobs set ai_version_id=(result->>'version_id')::uuid where id=j.id;
+   update public.canvas_jobs set ai_version_id=(result->>'version_id')::uuid,ai_used_model=case when p_data->>'model' in ('qwen-coder','glm-flash','llama-fp8','qwen3') then p_data->>'model' else ai_used_model end where id=j.id;
   end if;
   return result;
  end if;
@@ -26,15 +28,17 @@ begin
  if p_action='start' then
   if p.kind<>'ai' then raise exception 'Open an AI project to use the assistant';end if;
   prompt_value:=coalesce(p_data->>'prompt','');
+  model_value:=coalesce(p_data->>'model','auto');
+  if model_value not in ('auto','qwen-coder','glm-flash','llama-fp8','qwen3') then raise exception 'Choose an available AI model';end if;
   if char_length(prompt_value)>3000 then raise exception 'Keep the instructions within 3,000 characters';end if;
   result:=public.canvas_transaction(p_actor,'start_job',p_data);
   select * into j from public.canvas_jobs where id=(result->>'id')::uuid;
   if j.project_id is distinct from p.id then raise exception 'This request belongs to another project';end if;
-  if j.ai_prompt<>'' and j.ai_prompt<>prompt_value then raise exception 'Start a fresh request for changed instructions';end if;
+  if j.ai_prompt<>'' and (j.ai_prompt<>prompt_value or j.ai_requested_model<>model_value) then raise exception 'Start a fresh request for changed instructions';end if;
   if j.state='pending' and j.ai_prompt='' then
-   update public.canvas_jobs set ai_prompt=prompt_value where id=j.id;
+   update public.canvas_jobs set ai_prompt=prompt_value,ai_requested_model=model_value where id=j.id;
   end if;
-  return result;
+  return result||jsonb_build_object('ai_requested_model',model_value);
  end if;
  if p_action<>'handoff' then raise exception 'Unknown AI workspace action';end if;
  if profile.role<>'client' then raise exception 'This action belongs to the customer workspace';end if;

@@ -1,5 +1,7 @@
-import {copyFile,writeFile} from 'node:fs/promises';
-await copyFile('functions/worker.js','dist/_worker.js');
+import {copyFile,writeFile,readFile,mkdir} from 'node:fs/promises';
+await mkdir('dist/shared',{recursive:true});
+await copyFile('shared/ai-models.js','dist/shared/ai-models.js');
+await writeFile('dist/_worker.js',(await readFile('functions/worker.js','utf8')).replace('../shared/ai-models.js','./shared/ai-models.js'));
 await writeFile('dist/_routes.json',JSON.stringify({version:1,include:['/*'],exclude:['/assets/*','/canvas-mark.png','/lumiix-preview.png','/favicon.ico','/robots.txt','/sitemap.xml']}));
 await writeFile('dist/_headers','/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n');
 console.log('Canvas app and Cloudflare runtime built.');

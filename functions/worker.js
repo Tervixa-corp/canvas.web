@@ -1,3 +1,4 @@
+import {validAiModel,aiModelRoute} from '../shared/ai-models.js';
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 async function backend(env,action,body={},token,timeout=15000){
   const r=await fetch(env.SUPABASE_URL+'/functions/v1/canvas-api',{method:'POST',headers:{'Content-Type':'application/json',apikey:env.SUPABASE_PUBLISHABLE_KEY,...(token?{Authorization:token}:{}),'x-canvas-worker':env.CANVAS_WORKER_SECRET||''},body:JSON.stringify({action,...body}),signal:AbortSignal.timeout(timeout)});
@@ -55,11 +56,6 @@ function demoPage(data){
  return new Response(html,{status:ready?200:expired?410:404,headers});
 }
 
-const AI_MODELS=[
- {id:'@cf/qwen/qwen2.5-coder-32b-instruct',name:'Qwen Coder',parameters:{max_tokens:6500,temperature:0.55}},
- {id:'@cf/zai-org/glm-4.7-flash',name:'GLM 4.7 Flash',parameters:{max_completion_tokens:6500,temperature:0.55,chat_template_kwargs:{enable_thinking:false}}},
- {id:'@cf/meta/llama-3.1-8b-instruct-fp8',name:'Llama 3.1 FP8',parameters:{max_tokens:6500,temperature:0.55}}
-];
 const AI_INSTRUCTIONS='You are the Canvas website starter assistant. Return ONLY a complete HTML document, beginning <!doctype html> and ending </html>. Use inline CSS, modern responsive design, accessible semantic elements and relevant placeholder copy. Use CSS animations only and respect prefers-reduced-motion. Never include scripts, event handlers, iframes, credential forms or pretend backend/payment features work. Use honest contact links. Preserve existing content except requested edits. Keep the finished document under 18000 characters. Close every element. No markdown, reasoning or explanations.';
 function aiFailure(error){
  const message=String(error?.message||'').toLowerCase();
@@ -83,16 +79,16 @@ function generatedPage(result){
   throw Object.assign(new Error('Incomplete generated page'),{code:'incomplete_html'});
  return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'').replace(/<base\b[^>]*>/gi,'');
 }
-async function createAiDraft(env,start,prompt){
+async function createAiDraft(env,start,prompt,preference='auto'){
  const messages=[{role:'system',content:AI_INSTRUCTIONS},{role:'user',content:'Project brief: '+String(start.brief||'').slice(0,6000)+'\n'+(start.html?'Existing HTML:\n'+start.html.slice(0,40000)+'\nRequested edit: ':'Create a starter for: ')+prompt}];
  const deadline=Date.now()+105000;let last;
- for(const model of AI_MODELS){
+ for(const model of aiModelRoute(preference)){
   const remaining=deadline-Date.now();if(remaining<5000)throw Object.assign(new Error('Generation deadline'),{code:'generation_timeout'});
   let timer;
   try{
    const result=await Promise.race([env.AI.run(model.id,{messages,...model.parameters,stream:false}),
     new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(new Error('Generation deadline'),{code:'generation_timeout'})),remaining);})]);
-   return {html:generatedPage(result),model:model.name};
+   return {html:generatedPage(result),model:model.name,modelKey:model.key};
   }catch(error){
    const failure=aiFailure(error);
    // Diagnostics contain no prompts, generated code, account identifiers or credentials.
@@ -169,14 +165,16 @@ export default {async fetch(request,env,context){
  if(u.pathname==='/api/generate'){
  if(request.method!=='POST')return json({error:'Use POST'},405);if(!configured||!env.CANVAS_WORKER_SECRET)return json({error:'The AI workspace is being connected. No credits have been used.'},503);const origin=request.headers.get('Origin');if(origin&&origin!==u.origin)return json({error:'Origin not permitted'},403);const raw=await limitedText(request,14000);const body=JSON.parse(raw);if(typeof body.prompt!=='string'||!body.prompt.trim()||body.prompt.length>3000)return json({error:'Describe the website or edit in 3,000 characters or fewer.'},400);const token=request.headers.get('Authorization');if(!token)return json({error:'Please sign in.'},401);
 
+ const preference=body.model??'auto';
+ if(!validAiModel(preference))return json({error:'Choose a model from the Canvas model selector.'},400);
  if(!env.AI)return json({error:'The AI connection needs attention. No credits have been used.'},503);
- const start=await backend(env,'start_generation',{project_id:body.project_id,request_id:body.request_id,prompt:body.prompt},token);
+ const start=await backend(env,'start_generation',{project_id:body.project_id,request_id:body.request_id,prompt:body.prompt,model:preference},token);
  if(start.job.state==='completed')return json({saved:true});
  if(start.job.already_exists&&start.job.state==='pending')return json({pending:true},202);
  if(start.job.state==='failed')return json({error:'This attempt has been refunded. Please start a fresh request.'},400);
  try{
-  const draft=await createAiDraft(env,start,body.prompt);
-  await backend(env,'complete_generation',{job_id:start.job.id,html:draft.html},token,25000);
+  const draft=await createAiDraft(env,start,body.prompt,start.job.ai_requested_model||preference);
+  await backend(env,'complete_generation',{job_id:start.job.id,html:draft.html,model:draft.modelKey},token,25000);
   return json({saved:true,model:draft.model});
  }catch(error){
   let resolution;

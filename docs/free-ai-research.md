@@ -4,7 +4,7 @@ Checked 11 October 2026. No new paid subscriptions, billing upgrades or plugins 
 
 ## Implemented
 
-Cloudflare Workers AI remains the generation provider. Default: Qwen2.5-Coder-32B-Instruct, chosen for its coding focus within the existing free pilot. Fallbacks: GLM-4.7-Flash, then Llama-3.1-8B-Instruct-FP8. All IDs appear in the active model API. The old unqualified Llama model is absent and its documentation redirects to an unavailable-model page. This is the identified configuration defect; the old generic error did not retain provider diagnostics.
+Cloudflare Workers AI remains the generation provider. Default: Qwen2.5-Coder-32B-Instruct, chosen for its coding focus within the existing free pilot. Fallbacks: GLM-4.7-Flash, then Llama-3.1-8B-Instruct-FP8. Qwen3-30B-A3B-FP8 is also available as a manual model choice. Selected models are tried first with the existing bounded fallback route, and requested/actual model keys are saved in request history. All IDs appear in the active model API. The old unqualified Llama model is absent and its documentation redirects to an unavailable-model page. This is the identified configuration defect; the old generic error did not retain provider diagnostics.
 
 Only complete HTML is saved. Both response-text and chat-completion formats are supported. Model/capacity errors and incomplete pages can trigger fallback, capped at three attempts with a shared 105-second deadline. Daily allowance exhaustion stops immediately. A timed-out model does not start another in parallel. Fallbacks share the same Cloudflare allowance and do not add customer credit charges.
 

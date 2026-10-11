@@ -103,3 +103,14 @@ Use normal Git commits and Cloudflare deployment history for code rollback. Reve
 The free pilot uses the Cloudflare Workers AI binding. Default: `@cf/qwen/qwen2.5-coder-32b-instruct`; fallback: `@cf/zai-org/glm-4.7-flash`, then `@cf/meta/llama-3.1-8b-instruct-fp8`. The retired unqualified Llama model is not used. All models share the account allowance. No external paid API or billing upgrade is enabled.
 
 Model or capacity errors and incomplete output can move to the next model, with at most three attempts per job and a shared 105-second deadline. Daily allowance exhaustion and account connection errors stop immediately; a timed-out call does not start another in parallel. Only complete documents are saved. Failed jobs use the existing idempotent refund transaction; uncertain database outcomes ask the customer to check request history. Logs contain model IDs and safe reason codes, never prompts or private code.
+
+
+## AI project workspace
+
+New AI projects use the light prompt page at `#/ai`. Existing AI project links use `#/ai?project=<id>` and open the dark workspace directly, with the standard customer sidebar. The left pane shows saved build/edit requests and outcomes; the right pane contains Preview, Code, Web, Versions and Project tabs. On phones, switch between conversation and tools. Project holds plans, credits and the existing human handoff.
+
+Model choices are Automatic, Qwen Coder, GLM 4.7 Flash, Llama 3.1 FP8 and the additional Qwen3 30B. `shared/ai-models.js` is the single allowlist shared by the interface, Cloudflare worker and authenticated backend. Manual choices are tried first, with at most three attempts including fallbacks. The database records requested and used model keys. Credit rates, refund handling and the shared free quota are unchanged. Paid providers are not configured.
+
+Code is read-only and can be copied or downloaded after an explicit click. Web browsing uses a sandboxed external iframe; websites that deny framing must be opened in a new tab. Browsing is manual and is not an AI research tool. No customer source, prompt or file is forwarded to a browsed website.
+
+Apply `supabase/ai-model-selection.sql` before deploying the updated `canvas-api` with its relative `shared/ai-models.js` dependency. The Pages build copies the worker and model module into the output. This update was built and deployed; no customer generation or browser interaction test was run.
