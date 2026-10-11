@@ -3,6 +3,16 @@ import {blake3} from 'npm:@noble/hashes@2.0.1/blake3.js';
 const HOST='https://canvas.tervixa.in', DEMOS='tervixa-canvas-demos';
 const FILE_LIMIT=10*1024*1024, TOTAL_LIMIT=100*1024*1024;
 const encoder=new TextEncoder();
+async function reviewAddress(secret:string,actor:string,d:any){
+ if(!secret||!d?.id||!d?.url)return null;
+ const expiry=Math.min(new Date(d.expires_at).getTime(),Date.now()+30*60000);
+ if(!Number.isFinite(expiry)||expiry<=Date.now())return null;
+ const path=new URL(d.url).pathname;
+ const body=[d.id,actor,expiry].join('.');
+ const key=await crypto.subtle.importKey('raw',encoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const signature=Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',key,encoder.encode('demo_review|'+path+'|'+body)))).map(x=>x.toString(16).padStart(2,'0')).join('');
+ return d.url+'?review='+body+'.'+signature;
+}
 function fail(message:string,status=400):never{throw Object.assign(new Error(message),{status});}
 export async function demoData(db:any,actor:string|null,action:string,data:any={}){
  const r=await db.rpc('canvas_demo_data',{p_actor:actor,p_action:action,p_data:data});
@@ -91,7 +101,7 @@ async function createDeployment(c:any,d:any){
 }
 async function status(c:any,d:any){
  if(d.expires_at&&new Date(d.expires_at).getTime()<=Date.now())return {state:'expired',error:'This 24-hour demo has expired. Select the website folder to create a fresh preview.'};
- if(['review','ready'].includes(d.state))return {id:d.id,state:d.state,shared:d.state==='ready',url:HOST+d.path,preview_url:d.preview_url,expires_at:d.expires_at,version_id:d.version_id};
+ if(['review','ready'].includes(d.state))return {id:d.id,state:d.state,shared:d.state==='ready',url:HOST+d.path,review_url:d.state==='review'?await reviewAddress(c.config.worker_secret?.secret,c.user.id,{...d,url:HOST+d.path}):null,preview_url:d.preview_url,expires_at:d.expires_at,version_id:d.version_id};
  if(d.state!=='deploying')return {state:d.state,error:d.error||'Select the website folder again to create a new demo.'};
  const token=await c.secret(c.config,'cloudflare_token');if(!token)fail('The publishing connection is unavailable.');
  let deployment;
@@ -104,16 +114,19 @@ async function status(c:any,d:any){
  }
  if(!deployment){if(Date.now()>new Date(d.expires_at).getTime()-24*3600000+10*60000){await demoData(c.db,c.user.id,'fail',{id:d.id,error:'Cloudflare did not return a deployment. Select the folder again.'});return {state:'failed',error:'Cloudflare did not return a deployment. Select the folder again.'};}return {state:'deploying'};}
  if(deployment.environment!=='preview'||deployment.deployment_trigger?.metadata?.branch!==branch(d.id))fail('The deployment does not belong to this demo.',502);
- if(deployment.latest_stage?.name==='deploy'&&deployment.latest_stage?.status==='success')return await demoData(c.db,c.user.id,'ready',{id:d.id});
+ if(deployment.latest_stage?.name==='deploy'&&deployment.latest_stage?.status==='success'){
+  const prepared=await demoData(c.db,c.user.id,'ready',{id:d.id});
+  return {...prepared,review_url:prepared.state==='review'?await reviewAddress(c.config.worker_secret?.secret,c.user.id,prepared):null};
+ }
  if(['failure','canceled'].includes(deployment.latest_stage?.status)){const message='Cloudflare could not prepare this demo. Your previous demo has been kept. Select the folder and try again.';await demoData(c.db,c.user.id,'fail',{id:d.id,error:message});return {state:'failed',error:message};}
  return {state:'deploying'};
 }
-export async function decorateDemos(db:any,projects:any[],versions:any[],adminActor:string|null=null){
+export async function decorateDemos(db:any,projects:any[],versions:any[],adminActor:string|null=null,reviewSecret:string=''){
  const ids=[...new Set(versions.map(v=>v.demo_upload_id).filter(Boolean))];
  const metadata=ids.length?await demoData(db,null,'metadata',{ids}):[];
  for(const version of versions){const d=metadata.find((x:any)=>x.id===version.demo_upload_id);if(d){version.demo_expires_at=d.expires_at;version.demo_expired=d.state!=='ready'||new Date(d.expires_at).getTime()<=Date.now();}}
  for(const project of projects){const v=versions.find(v=>v.id===project.latest_version_id);if(v?.demo_upload_id){project.demo_upload_id=v.demo_upload_id;project.demo_expires_at=v.demo_expires_at;project.demo_expired=v.demo_expired;}}
- if(adminActor&&projects.length){const reviews=await demoData(db,adminActor,'reviews',{project_ids:projects.map(p=>p.id)});for(const project of projects){const pending=reviews.find((x:any)=>x.project_id===project.id);project.demo_review=pending?.review||null;project.demo_preparing=pending?.preparing||null;}}
+ if(adminActor&&projects.length){const reviews=await demoData(db,adminActor,'reviews',{project_ids:projects.map(p=>p.id)});for(const project of projects){const pending=reviews.find((x:any)=>x.project_id===project.id);project.demo_review=pending?.review?{...pending.review,review_url:await reviewAddress(reviewSecret,adminActor,pending.review)}:null;project.demo_preparing=pending?.preparing||null;}}
 }
 export async function currentDemo(db:any,id:string){
  const r=await db.from('canvas_versions').select('demo_upload_id').eq('id',id).single();if(r.error)fail('The demo version is unavailable.');
@@ -177,6 +190,17 @@ export async function handleFolderDemos(c:any){
 export async function handleDemoInternal(c:any){
  if(c.action==='demo_lookup'){
   if(!c.config.worker_secret?.secret||!c.same(c.req.headers.get('x-canvas-worker')||'',c.config.worker_secret.secret))fail('Worker authentication required',403);
+  if(c.data.review){
+   const ticket=String(c.data.review),path=String(c.data.path||'');
+   const parts=/^([a-f0-9-]{36})\.([a-f0-9-]{36})\.(\d{13})\.([a-f0-9]{64})$/.exec(ticket);
+   if(!parts)fail('Open the owner review from your project workspace.',403);
+   const [,id,actor,expiry,signature]=parts;
+   if(Number(expiry)<=Date.now()||Number(expiry)>Date.now()+31*60000||!c.same(signature,await c.mac(c.config.worker_secret.secret,'demo_review|'+path+'|'+[id,actor,expiry].join('.'))))fail('This owner review link has expired. Open a fresh link from your project workspace.',403);
+   const d=await demoData(c.db,actor,'get',{id});
+   if(d.path!==path||!['review','ready'].includes(d.state)||new Date(d.expires_at).getTime()<=Date.now())return c.respond({status:'expired'});
+   const p=await c.projectFor(d.project_id,actor,true);
+   return c.respond({status:'ready',title:p.title,url:previewURL(d.preview_url),expires_at:d.expires_at});
+  }
   return c.respond(await demoData(c.db,null,'lookup',{path:String(c.data.path||'').slice(0,180)}));
  }
  if(c.action!=='demo_cleanup')return null;

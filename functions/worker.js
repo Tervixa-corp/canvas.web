@@ -63,7 +63,13 @@ export default {async fetch(request,env,context){
    if(!configured)return demoPage({status:'missing'});
    const path=u.pathname.replace(/\/$/,'');
    if(!/^\/demo\/[a-z0-9][a-z0-9-]{0,79}\/[a-z0-9][a-z0-9-]{0,79}$/.test(path))return demoPage({status:'missing'});
-   const page=demoPage(await backend(env,'demo_lookup',{path}));
+   const data=await backend(env,'demo_lookup',{path,review:u.searchParams.get('review')||''});
+   if(data.status==='ready'&&u.searchParams.has('page')){
+    const source=new URL(data.url),relative=u.searchParams.get('page');
+    const selected=new URL(relative,source);
+    if(selected.origin===source.origin&&!selected.username&&!selected.password)data.url=selected.href;
+   }
+   const page=demoPage(data);
    return request.method==='HEAD'?new Response(null,{status:page.status,headers:page.headers}):page;
   }
   if(!platform||u.pathname.startsWith('/s/')){
