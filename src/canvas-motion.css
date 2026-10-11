@@ -6,7 +6,7 @@ html { scroll-padding-top:var(--canvas-header-offset); }
 .canvas-scroll-progress { position:fixed;z-index:120;top:0;left:0;width:100%;height:3px;pointer-events:none;background:linear-gradient(90deg,#006b50,#31a378,#d8825c);transform:scaleX(var(--canvas-reading,0));transform-origin:left; }
 
 /* The bar stays on screen. No scroll direction changes its position or visibility. */
-.public-header-shell { position:sticky;top:12px;z-index:80;width:min(1360px,calc(100% - 32px));margin:12px auto 0;border:1px solid #ffffff73;border-radius:18px;background:linear-gradient(135deg,#f8fdf940,#f5f9f72e);box-shadow:0 8px 32px #12372e12,inset 0 1px 0 #fff6;backdrop-filter:blur(36px) saturate(165%);-webkit-backdrop-filter:blur(36px) saturate(165%);transition:box-shadow .35s ease,border-color .35s ease; }
+.public-header-shell { position:sticky;top:12px;z-index:80;width:min(1360px,calc(100% - 32px));margin:12px auto 0;border:1px solid #ffffff73;border-radius:18px;background:linear-gradient(135deg,#f8fdf940,#f5f9f72e);box-shadow:0 8px 32px #12372e12,inset 0 1px 0 #fff6;-webkit-backdrop-filter:blur(36px) saturate(165%);backdrop-filter:blur(36px) saturate(165%);transition:box-shadow .35s ease,border-color .35s ease; }
 .public-header-shell .public-header { width:calc(100% - 44px);min-height:88px;border:0;padding-block:12px;gap:20px; }
 .public-header-shell .public-header nav { gap:17px; }
 html[data-canvas-scrolled=true] .public-header-shell { box-shadow:0 12px 38px #12372e1c;border-color:#b3d3c1aa; }
@@ -15,8 +15,8 @@ html[data-canvas-scrolled=true] .public-header-shell { box-shadow:0 12px 38px #1
 .public-header-shell .public-header nav>a:not(.button)::after { content:'';position:absolute;left:0;right:0;bottom:3px;height:2px;border-radius:4px;background:var(--green);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--canvas-ease); }
 .public-header-shell .public-header nav>a:is(:hover,[aria-current=page])::after { transform:scaleX(1); }
 
-.workspace .sidebar { z-index:65;align-self:start;height:100dvh;overflow-y:auto;border-right:1px solid #5f92745e;background:linear-gradient(155deg,#153e34ed,#0e3028f5);box-shadow:8px 0 28px #102e2410;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%); }
-.workspace .workspace-top { position:sticky;top:12px;z-index:40;padding:18px 22px;margin-bottom:28px;border:1px solid #ffffff7a;border-radius:16px;background:linear-gradient(135deg,#f9fdfb4d,#f2f8f438);box-shadow:0 8px 28px #153a2b12,inset 0 1px 0 #fff6;backdrop-filter:blur(36px) saturate(165%);-webkit-backdrop-filter:blur(36px) saturate(165%); }
+.workspace .sidebar { z-index:65;align-self:start;height:100dvh;overflow-y:auto;border-right:1px solid #5f92745e;background:linear-gradient(155deg,#153e34ed,#0e3028f5);box-shadow:8px 0 28px #102e2410;-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%); }
+.workspace .workspace-top { position:sticky;top:12px;z-index:40;padding:18px 22px;margin-bottom:28px;border:1px solid #ffffff7a;border-radius:16px;background:linear-gradient(135deg,#f9fdfb4d,#f2f8f438);box-shadow:0 8px 28px #153a2b12,inset 0 1px 0 #fff6;-webkit-backdrop-filter:blur(36px) saturate(165%);backdrop-filter:blur(36px) saturate(165%); }
 .workspace .workspace-top h1 { font-size:clamp(27px,2.65vw,37px); }
 .workspace .workspace-top .credits-badge { background:#fffffff2;box-shadow:0 3px 12px #153a2b08; }
 .workspace-main :where(input,select,textarea,button,[id]) { scroll-margin-top:var(--canvas-header-offset); }
@@ -101,7 +101,7 @@ html[data-canvas-motion=on] .busy-line { background-size:200% 100%;background-im
  .workspace .workspace-top .eyebrow { font-size:10px; }
  .workspace .workspace-top .credits-badge { padding:9px 12px;min-width:140px;font-size:14px; }
  .canvas-atmosphere { inset:-70px 0; }
- .public-header-shell,.workspace .workspace-top { backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px); }
+ .public-header-shell,.workspace .workspace-top { -webkit-backdrop-filter:blur(28px);backdrop-filter:blur(28px); }
 }
 @supports not (backdrop-filter:blur(1px)) {
  .public-header-shell,.workspace .workspace-top { background:#f6faf7; }

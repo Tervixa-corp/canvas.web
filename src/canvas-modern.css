@@ -19,7 +19,7 @@ body { background:var(--canvas-night); }
 #root>main .text-link { color:var(--canvas-mint);border-color:#a9f6d83d; }
 
 /* Fixed sibling of the scene: moving content can actually pass behind the glass. */
-.public-header-shell { position:fixed;top:16px;left:50%;translate:-50% 0;width:min(1400px,calc(100% - 40px));margin:0;z-index:80;border-radius:24px;border:1px solid #52797d33;background:linear-gradient(120deg,#ffffff09,#e3f3ee26);color:#1b333c;box-shadow:0 12px 48px #23465212,inset 0 1px 0 #ffffff55;backdrop-filter:blur(44px) saturate(170%);-webkit-backdrop-filter:blur(44px) saturate(170%); }
+.public-header-shell { position:fixed;top:16px;left:50%;translate:-50% 0;width:min(1400px,calc(100% - 40px));margin:0;z-index:80;border-radius:24px;border:1px solid #52797d33;background:linear-gradient(120deg,#ffffff09,#e3f3ee26);color:#1b333c;box-shadow:0 12px 48px #23465212,inset 0 1px 0 #ffffff55;-webkit-backdrop-filter:blur(44px) saturate(170%);backdrop-filter:blur(44px) saturate(170%); }
 html[data-canvas-scrolled=true] .public-header-shell { border-color:#52797d3b;background:linear-gradient(120deg,#ffffff09,#d7eae733);box-shadow:0 14px 48px #23465214; }
 .public-header-shell .public-header { min-height:80px;width:calc(100% - 44px);padding-block:12px; }
 .public-header-shell .brand:hover { color:#006b50; }
@@ -88,7 +88,7 @@ html[data-canvas-scrolled=true] .public-header-shell { border-color:#52797d3b;ba
 .workspace .sidebar nav a.active>span { color:#0b674b; }
 .workspace .sidebar nav .canvas-motion-toggle { border-radius:14px;background:#ffffff07;border-color:#82a5a137; }
 .workspace .workspace-main { background:radial-gradient(ellipse at 93% 0,#d6ecfa,transparent 42%),radial-gradient(ellipse at 8% 66%,#d8f1e822,transparent 35%); }
-.workspace .workspace-top { border-radius:24px;background:linear-gradient(130deg,#eaf5fade,#ddecf2d6);color:#213b49;border-color:#ffffffc5;box-shadow:0 12px 32px #16374b20,inset 0 1px 0 #ffffff88;backdrop-filter:blur(36px) saturate(160%);-webkit-backdrop-filter:blur(36px) saturate(160%); }
+.workspace .workspace-top { border-radius:24px;background:linear-gradient(130deg,#eaf5fade,#ddecf2d6);color:#213b49;border-color:#ffffffc5;box-shadow:0 12px 32px #16374b20,inset 0 1px 0 #ffffff88;-webkit-backdrop-filter:blur(36px) saturate(160%);backdrop-filter:blur(36px) saturate(160%); }
 .workspace .workspace-top h1 { letter-spacing:-.055em; }
 .workspace .workspace-top .eyebrow { color:#006b50; }
 .workspace .workspace-top .credits-badge { border-radius:16px;color:#124332;background:#effff6; }
@@ -362,7 +362,7 @@ html[data-canvas-scrolled=true] .public-header-shell { border-color:#52797d3b;ba
  .public-header-shell .brand img { width:35px;height:35px; }
  .public-header-shell .brand small { font-size:7px;letter-spacing:.09em; }
  .public-header-shell .mobile-menu-toggle { min-height:44px; }
- .public-header-shell { backdrop-filter:blur(32px) saturate(160%);-webkit-backdrop-filter:blur(32px) saturate(160%); }
+ .public-header-shell { -webkit-backdrop-filter:blur(32px) saturate(160%);backdrop-filter:blur(32px) saturate(160%); }
  .cinema-track { height:350svh; }
  .cinema-copy { top:117px; }
  .cinema-copy-stack { width:100%;height:236px; }

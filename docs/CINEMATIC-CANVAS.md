@@ -17,6 +17,7 @@ Canvas uses a bright porcelain, green and mint palette, with glass navigation, l
 
 - The public header is fixed above its sibling page content. The new scene starts behind it, giving the transparent glass an actual backdrop to blur.
 - Desktop glass uses 44px blur; phone glass uses 32px. Tint and white edge highlights remain subtle. Browsers without backdrop filtering receive an opaque fallback.
+- The standard `backdrop-filter` declaration follows the WebKit version. The CSS optimizer otherwise retained only the prefix, leaving the production bar unblurred in a browser that supports only the standard property.
 - Pricing, process, portfolio and authentication screens share the bright public visual language. Authentication forms retain high-contrast surfaces.
 - Admin and customer workspaces use light glass navigation and bright work surfaces. Forms, conversations, previews, customer permissions and backend behavior remain intact.
 - Scope, prices, care periods, first-project eligibility and pilot availability continue to follow the existing catalogue and policies.
