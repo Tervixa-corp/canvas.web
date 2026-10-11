@@ -4,7 +4,14 @@
 
 Open a customer project in the studio and click **Create demo link**. Select the
 finished website folder containing `index.html`, images, styles and scripts. The
-folder is uploaded and shared automatically; no URL or single HTML input is needed.
+folder is uploaded with a visible progress bar; no URL or single HTML input is needed.
+The bar shows the percentage, bytes sent and files confirmed, followed by a separate
+preview preparation stage. Two files upload at a time, with transient failure retries.
+
+When preparation finishes, the owner sees the preview and generated friendly link.
+The new demo waits for **Approve and send to customer**. Pending previews persist in
+the private backend so the owner can resume reviewing from another computer.
+Uploading alone does not send a message or change the customer's active version.
 
 For a bundled application, select its built `dist`, `build` or `out` folder. When
 one of these folders exists inside the selected source folder, Canvas uses that
@@ -12,17 +19,34 @@ output. Canvas does not run package scripts or build arbitrary uploaded source.
 
 The link is `https://canvas.tervixa.in/demo/<customer>/<project>`, using lowercase
 names and hyphens. A short project identifier is appended if names collide. The
-friendly address is stable for the project; creating a new demo updates that
-address and clears previous customer approval.
+friendly address is stable for the project. Approving and sending a new demo updates
+that address and clears previous customer approval. Until then, the address still
+opens the previously shared version, if one exists. The owner reviews the new
+unlisted Cloudflare preview inside the studio before activating its friendly link.
 
-The customer sees the demo directly in their existing project preview and receives
-a project conversation update. The owner can open or copy the link. It is an
+After the owner's approval, the customer sees the demo directly in their existing
+project preview and receives a project conversation update with both the demo link
+and a link to their workspace. Sending is transactional and safe to retry: it creates
+one shared version and one customer message. An open customer workspace checks for
+updates every 15 seconds while visible and selects the preview when its version changes.
+
+Both owner and customer get browser controls: Back, Forward, Reload, Home,
+desktop/mobile widths, fullscreen and Open in a new tab. The address display follows
+navigation and the history is restricted to the demo, rather than navigating the
+outer Canvas app. Back and Forward become available as pages are visited. A trusted
+navigation bridge runs in new folder demos and relays through the friendly wrapper.
+Older previews without that bridge retain reload, home and display controls; browser
+navigation buttons stay disabled. Website-specific embedding or script policies may
+prevent navigation reporting; Open in a new tab remains available.
+
+The owner can open or copy the link. It is an
 unlisted, shareable preview: anyone with the address can view its website files.
 Select only material approved for the customer website.
 
 ## Expiry and limits
 
 - The deadline is set by the backend for 24 hours from the deployment request.
+  Time spent on owner review is included; sending does not restart the clock.
 - Both the friendly address and the actual Cloudflare preview deny access at the
   deadline. An open Canvas preview is removed when the deadline arrives.
 - A cleanup job runs every 30 minutes and deletes expired preview deployments.
@@ -70,7 +94,7 @@ expiring demo as a permanent customer website.
 
 ## Backend deployment
 
-Apply `supabase/folder-demos.sql` once, then include `supabase/folder-demos.ts` in
+Apply `supabase/folder-demos.sql` once, then `supabase/demo-review.sql` once. Include `supabase/folder-demos.ts` in
 the `canvas-api` deployment along with its existing relative dependencies. Deploy
 the frontend and Pages Worker from the normal private `canvas.web` repository.
 

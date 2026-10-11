@@ -45,7 +45,21 @@ async function assetRequest(token:string,path:string,body:any){
  return result.result;
 }
 // Runs before ASSETS on every path, including images and scripts. No Canvas secrets are bound here.
-function expiryWorker(expires:number){return `const deadline=${expires};
+function expiryWorker(expires:number){
+ const bridge=`(()=>{
+  if(window.parent===window)return;
+  const allowed=value=>{try{const u=new URL(value);return (u.protocol==='https:'&&(u.hostname==='canvas.tervixa.in'||u.hostname==='tervixa-canvas.pages.dev'||u.hostname.endsWith('.tervixa-canvas.pages.dev')))||(['localhost','127.0.0.1'].includes(u.hostname)&&u.port==='4196'&&u.protocol==='http:');}catch{return false;}};
+  let target='https://canvas.tervixa.in';
+  const report=()=>window.parent.postMessage({type:'canvas-demo-navigation',url:location.href,title:document.title,home:location.origin+'/'},target);
+  window.addEventListener('message',event=>{if(event.source!==window.parent||!allowed(event.origin)||event.data?.type!=='canvas-demo-command')return;target=event.origin;const action=event.data.action;
+   if(action==='connect')report();
+   else if(action==='reload')location.reload();
+   else if(action==='navigate'){try{const u=new URL(event.data.url);if(u.origin===location.origin&&u.protocol==='https:')location.assign(u.href);}catch{}}
+  });
+  for(const method of ['pushState','replaceState']){const original=history[method];history[method]=function(...args){const result=original.apply(this,args);report();return result;};}
+  window.addEventListener('popstate',report);window.addEventListener('hashchange',report);window.addEventListener('DOMContentLoaded',report);report();
+ })();`;
+ return `const deadline=${expires};const bridge=${JSON.stringify('<script>'+bridge+'</script>')};
 export default {async fetch(request,env){
  const headers={'Cache-Control':'no-store, max-age=0','CDN-Cache-Control':'no-store','Cloudflare-CDN-Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow, noarchive','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"frame-ancestors 'self' https://canvas.tervixa.in https://tervixa-canvas.pages.dev https://*.tervixa-canvas.pages.dev http://127.0.0.1:4196 http://localhost:4196; object-src 'none'; base-uri 'self'; worker-src 'none'",'Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=()'};
  if(Date.now()>=deadline)return new Response('This 24-hour demo has expired. Ask Hritvik for a fresh preview.',{status:410,headers:{...headers,'Content-Type':'text/plain; charset=utf-8'}});
@@ -54,7 +68,11 @@ export default {async fetch(request,env){
  const response=new Response(source.body,{status:source.status,headers:source.headers});
  response.headers.delete('X-Frame-Options');response.headers.delete('ETag');response.headers.delete('Last-Modified');
  for(const [name,value] of Object.entries(headers))response.headers.set(name,value);
- return response;
+  if(request.method==='GET'&&response.ok&&response.headers.get('Content-Type')?.includes('text/html')){
+   response.headers.delete('Content-Length');
+   return new HTMLRewriter().on('head',{element(element){element.prepend(bridge,{html:true});}}).transform(response);
+  }
+  return response;
 }};`;}
 async function createDeployment(c:any,d:any){
  const token=await c.secret(c.config,'cloudflare_token');if(!token)fail('Save the Cloudflare publishing connection first.');
@@ -73,7 +91,7 @@ async function createDeployment(c:any,d:any){
 }
 async function status(c:any,d:any){
  if(d.expires_at&&new Date(d.expires_at).getTime()<=Date.now())return {state:'expired',error:'This 24-hour demo has expired. Select the website folder to create a fresh preview.'};
- if(d.state==='ready')return {state:'ready',url:HOST+d.path,expires_at:d.expires_at,version_id:d.version_id};
+ if(['review','ready'].includes(d.state))return {id:d.id,state:d.state,shared:d.state==='ready',url:HOST+d.path,preview_url:d.preview_url,expires_at:d.expires_at,version_id:d.version_id};
  if(d.state!=='deploying')return {state:d.state,error:d.error||'Select the website folder again to create a new demo.'};
  const token=await c.secret(c.config,'cloudflare_token');if(!token)fail('The publishing connection is unavailable.');
  let deployment;
@@ -86,16 +104,16 @@ async function status(c:any,d:any){
  }
  if(!deployment){if(Date.now()>new Date(d.expires_at).getTime()-24*3600000+10*60000){await demoData(c.db,c.user.id,'fail',{id:d.id,error:'Cloudflare did not return a deployment. Select the folder again.'});return {state:'failed',error:'Cloudflare did not return a deployment. Select the folder again.'};}return {state:'deploying'};}
  if(deployment.environment!=='preview'||deployment.deployment_trigger?.metadata?.branch!==branch(d.id))fail('The deployment does not belong to this demo.',502);
- if(deployment.latest_stage?.name==='deploy'&&deployment.latest_stage?.status==='success')return {state:'ready',...await demoData(c.db,c.user.id,'ready',{id:d.id})};
+ if(deployment.latest_stage?.name==='deploy'&&deployment.latest_stage?.status==='success')return await demoData(c.db,c.user.id,'ready',{id:d.id});
  if(['failure','canceled'].includes(deployment.latest_stage?.status)){const message='Cloudflare could not prepare this demo. Your previous demo has been kept. Select the folder and try again.';await demoData(c.db,c.user.id,'fail',{id:d.id,error:message});return {state:'failed',error:message};}
  return {state:'deploying'};
 }
-export async function decorateDemos(db:any,projects:any[],versions:any[]){
+export async function decorateDemos(db:any,projects:any[],versions:any[],adminActor:string|null=null){
  const ids=[...new Set(versions.map(v=>v.demo_upload_id).filter(Boolean))];
- if(!ids.length)return;
- const metadata=await demoData(db,null,'metadata',{ids});
+ const metadata=ids.length?await demoData(db,null,'metadata',{ids}):[];
  for(const version of versions){const d=metadata.find((x:any)=>x.id===version.demo_upload_id);if(d){version.demo_expires_at=d.expires_at;version.demo_expired=d.state!=='ready'||new Date(d.expires_at).getTime()<=Date.now();}}
  for(const project of projects){const v=versions.find(v=>v.id===project.latest_version_id);if(v?.demo_upload_id){project.demo_upload_id=v.demo_upload_id;project.demo_expires_at=v.demo_expires_at;project.demo_expired=v.demo_expired;}}
+ if(adminActor&&projects.length){const reviews=await demoData(db,adminActor,'reviews',{project_ids:projects.map(p=>p.id)});for(const project of projects){const pending=reviews.find((x:any)=>x.project_id===project.id);project.demo_review=pending?.review||null;project.demo_preparing=pending?.preparing||null;}}
 }
 export async function currentDemo(db:any,id:string){
  const r=await db.from('canvas_versions').select('demo_upload_id').eq('id',id).single();if(r.error)fail('The demo version is unavailable.');
@@ -106,7 +124,7 @@ export async function currentDemo(db:any,id:string){
 }
 export async function handleFolderDemos(c:any){
  const {action,data,db,user,respond}=c;
- if(!['demo_begin','demo_file','demo_finish','demo_status','demo_cancel'].includes(action))return null;
+ if(!['demo_begin','demo_file','demo_finish','demo_status','demo_cancel','demo_share'].includes(action))return null;
  c.requireAdmin();
  if(action==='demo_begin'){
   const p=await c.projectFor(data.project_id,user.id,true);
@@ -122,6 +140,7 @@ export async function handleFolderDemos(c:any){
   return respond({id:d.id,state:d.state,files:entries.length,bytes});
  }
  const d=await demoData(db,user.id,'get',{id:data.id});
+ if(action==='demo_share')return respond(await demoData(db,user.id,'share',{id:d.id}));
  if(action==='demo_cancel'){await demoData(db,user.id,'cancel',{id:d.id});return respond({cancelled:true});}
  if(action==='demo_status')return respond(await status(c,d));
  if(action==='demo_file'){

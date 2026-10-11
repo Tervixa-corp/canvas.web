@@ -32,7 +32,7 @@ function Workspace({user,data,refresh,page,params,flow,invoice}){const initialPr
  const demoExpired=useDemoExpiry(project);
  useEffect(()=>setTab('preview'),[project?.id,project?.latest_version_id]);
  useEffect(()=>{if(initialProject)setActive(initialProject);},[initialProject]);
- useEffect(()=>{return visiblePoll(refresh,60000);},[refresh]);
+ useEffect(()=>{return visiblePoll(refresh,page==='workspace'?15000:60000);},[refresh,page]);
  async function task(fn){setError('');setBusy(true);try{await fn();await refresh();}catch(e){setError(e.message);}finally{setBusy(false);}}
 
  async function aiEdit(e){e.preventDefault();const prompt=new FormData(e.currentTarget).get('prompt');const first=!project.latest_html;const cost=first?20:10;if(!project.published_at&&credits-cost<20&&!window.confirm('This edit will leave fewer than 20 credits for first publishing. Continue? You can use the free Canvas link at no publishing credit cost.'))return;await task(()=>generate({project_id:project.id,prompt,request_id:crypto.randomUUID()}));e.target.reset();}
