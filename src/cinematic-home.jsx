@@ -158,21 +158,21 @@ function ScrollIntroduction(){
 
 function Services(){
   const services=[
-    {no:'01',title:'A style that’s yours.',body:'Portfolios, business websites and catalogues. Shaped around your story, with care in the little details.',icon:'layers',tags:'STYLE / STORY / CHARACTER'},
-    {no:'02',title:'More than the surface.',body:'Backends, accounts, bookings and payment flows for projects that need them. Each feature belongs in an agreed scope.',icon:'connect',tags:'SYSTEMS / CONNECTION / CLARITY'},
-    {no:'03',title:'A person in your corner.',body:'Talk directly with me, review demos in your workspace and launch together. Care is included with every human website.',icon:'orbit',tags:'CONVERSATION / DEMOS / CARE'}
+    {no:'01',title:'Design for your brand',body:'Business websites, portfolios and catalogues built around your brief.',icon:'layers',tags:'STYLE / STORY / CHARACTER'},
+    {no:'02',title:'The features you need',body:'Accounts, bookings, backends and payments when included in your quote.',icon:'connect',tags:'SYSTEMS / CONNECTION / CLARITY'},
+    {no:'03',title:'Direct support',body:'Talk with Hritvik, review demos and launch with included care.',icon:'orbit',tags:'CONVERSATION / DEMOS / CARE'}
   ];
   return <section className="cinema-services cinema-section wrap">
-    <div className="cinema-section-heading"><p className="eyebrow">HUMAN MADE. FROM THE FIRST HELLO.</p><h2>A little imagination.<br/><em>A world of possibilities.</em></h2><p>I’m Hritvik, the person behind Tervixa. We talk, shape your brief and make something that belongs to you.</p></div>
-    <div className="cinema-services-grid">{services.map(service=><article className="cinema-service" key={service.no}><div className={'cinema-service-art '+service.icon} aria-hidden="true"><i/><i/><i/><span/></div><span className="cinema-service-number">{service.no} /</span><h3>{service.title}</h3><p>{service.body}</p><small>{service.tags}</small></article>)}</div>
+    <div className="cinema-section-heading"><h2>Websites made for you</h2><p>I’m Hritvik. I design, build and help you launch your website.</p></div>
+    <div className="cinema-services-grid">{services.map(service=><article className="cinema-service" key={service.no}><div className={'cinema-service-art '+service.icon} aria-hidden="true"><i/><i/><i/><span/></div><span className="cinema-service-number">{service.no} /</span><h3>{service.title}</h3><p>{service.body}</p></article>)}</div>
   </section>;
 }
 function Pricing(){
   return <section className="cinema-pricing cinema-section wrap" id="canvas-plans">
-    <div className="cinema-section-heading"><div><p className="eyebrow">CLEAR STARTING POINTS</p><h2>Your project.<br/><em>Your own plan.</em></h2></div><a className="text-link" href="#/plans">All plans & domain options <Arrow/></a></div>
+    <div className="cinema-section-heading"><h2>Website plans</h2><a className="text-link" href="#/plans">All plans & domain options <Arrow/></a></div>
     <div className="cinema-plans">{humanPlans.map((plan,index)=><article className={'cinema-plan'+(index===1?' spotlight':'')} key={plan.id}>
-      <div className="cinema-plan-top"><span>{String(index+1).padStart(2,'0')}</span>{index===1&&<b>A little more character</b>}</div>
-      <h3>{plan.name}</h3><p>{plan.description}</p><strong>{plan.quote_required?<>Let’s talk<br/>possibilities.</>:money(plan.price)}<small>{plan.quote_required?'Individually quoted by Hritvik':'One-time website build'}</small></strong>
+      <div className="cinema-plan-top"><span>{String(index+1).padStart(2,'0')}</span>{index===1&&<b>Custom style</b>}</div>
+      <h3>{plan.name}</h3><p>{plan.description}</p><strong>{plan.quote_required?'Quoted by Hritvik':money(plan.price)}<small>{plan.quote_required?'Price agreed before work':'One-time website build'}</small></strong>
       <ul>{plan.features.slice(0,3).map(feature=><li key={feature}><span aria-hidden="true">✓</span>{feature}</li>)}</ul>
       <div className="cinema-care"><span aria-hidden="true">◎</span><div><b>{plan.care_days} days of care</b><small>Included from your first launch</small></div></div>
       <LinkButton href={'#/new?plan='+plan.id+'&mode='+(plan.quote_required?'quote':'buy')} secondary={index!==1}>{plan.quote_required?'Discuss my project':'Choose '+plan.name}</LinkButton>
@@ -183,16 +183,16 @@ function Pricing(){
 }
 function Work(){
   return <section className="cinema-work cinema-section" aria-labelledby="cinema-work-title"><div className="wrap cinema-work-layout">
-    <div className="cinema-work-copy"><p className="eyebrow">A LITTLE OF WHAT WE MAKE</p><span className="cinema-case-index">01 / LUMIIX</span><h2 id="cinema-work-title">Thoughtful gifts.<br/><em>A home to match.</em></h2><p>A personal catalogue for bouquets, chocolate arrangements and photo keepsakes. Finding the right gift should feel as considered as the gift itself.</p><div className="cinema-tags"><span>Gift catalogue</span><span>Photo galleries</span><span>Mobile experience</span></div><a className="text-link" href="https://lumiix.tervixa.in/" target="_blank" rel="noreferrer">Explore LUMIIX <Arrow/></a></div>
+    <div className="cinema-work-copy"><p className="eyebrow">OUR WORK</p><h2 id="cinema-work-title">LUMIIX</h2><p>A gift catalogue for bouquets, chocolate arrangements and photo keepsakes.</p><div className="cinema-tags"><span>Gift catalogue</span><span>Photo galleries</span><span>Mobile experience</span></div><a className="text-link" href="https://lumiix.tervixa.in/" target="_blank" rel="noreferrer">Explore LUMIIX <Arrow/></a></div>
     <a className="cinema-work-window" href="https://lumiix.tervixa.in/" target="_blank" rel="noreferrer"><div className="cinema-window-toolbar"><span>● ● ●</span><span>lumiix.tervixa.in</span><Arrow/></div><img src="/lumiix-preview.png" alt="LUMIIX, a website made by Tervixa with a personal gift catalogue" loading="lazy"/><span className="cinema-work-label">HUMAN MADE / BY TERVIXA</span></a>
   </div></section>;
 }
 function Trial(){
-  return <section className="cinema-trial cinema-section wrap"><div className="cinema-trial-copy"><p className="eyebrow">A LITTLE ROOM TO EXPLORE</p><h2>Start with<br/><em>a possibility.</em></h2><p>The AI workspace is a place to try an idea. The heart of Canvas is a website made by a person, for you.</p><p>Your first project can use a 30-day AI trial or Try and pay for a human build. Create your account, then pick your project’s plan.</p><LinkButton href="#/signup">Try Canvas for free</LinkButton><small className="cinema-pilot-note"><span/> Open for a small free pilot. Paid AI subscriptions are paused.</small></div>
+  return <section className="cinema-trial cinema-section wrap"><div className="cinema-trial-copy"><h2>Try your first project</h2><p>Choose a human website plan with Try and pay, or explore a basic AI website with a 30-day trial and 100 welcome credits.</p><LinkButton href="#/signup">Try Canvas for free</LinkButton><small className="cinema-pilot-note"><span/> Open for a small free pilot. Paid AI subscriptions are paused.</small></div>
     <div className="cinema-credit-card"><div className="cinema-credit-top"><span>YOUR FIRST CANVAS</span><span aria-hidden="true">✦</span></div><strong>100<span>welcome credits</span></strong><div className="cinema-credit-meter" aria-hidden="true"><i/><i/><i/><i/></div><dl><div><dt>One website</dt><dd>20 credits</dd></div><div><dt>Five edits</dt><dd>50 credits</dd></div><div><dt>First subdomain publish</dt><dd>20 credits</dd></div><div><dt>A little room left</dt><dd>10 credits</dd></div></dl><p>First project only. Welcome credits are granted once. AI uses our shared free capacity; unsuccessful generations cost no credits.</p></div>
   </section>;
 }
 
 export function CinematicHome(){
-  return <div className="cinematic-home"><ScrollIntroduction/><Services/><Pricing/><Work/><Trial/><section className="cinema-outro wrap"><div className="cinema-outro-orbit" aria-hidden="true"/><div className="cinema-outro-copy"><p className="eyebrow">YOUR IDEA IS A GOOD PLACE TO START.</p><h2>Make your<br/>next <em>move.</em></h2><p>A first hello. A shared idea. Something made for you.</p><LinkButton href="#/signup">Start a conversation</LinkButton></div></section></div>;
+  return <div className="cinematic-home"><ScrollIntroduction/><Services/><Pricing/><Work/><Trial/><section className="cinema-outro wrap"><div className="cinema-outro-orbit" aria-hidden="true"/><div className="cinema-outro-copy"><h2>Start your project</h2><LinkButton href="#/signup">Start a conversation</LinkButton></div></section></div>;
 }
