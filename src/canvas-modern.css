@@ -277,10 +277,8 @@ html[data-canvas-scrolled=true] .public-header-shell { border-color:#52797d3b;ba
  html[data-canvas-motion=on] .cinema-work-window:hover { transform:rotateY(0deg) rotateX(0deg) translateY(-6px);box-shadow:0 40px 85px #00000060; }
 }
 @supports(animation-timeline:view()) {
- html[data-canvas-motion=on] .cinema-work-window { animation:cinema-window-open linear both;animation-timeline:view();animation-range:entry 0% cover 45%; }
  html[data-canvas-motion=on] .cinema-outro-orbit { animation:cinema-orbit-turn linear both;animation-timeline:view();animation-range:entry 0% cover 80%; }
 }
-@keyframes cinema-window-open { from{transform:perspective(1300px) rotateY(-24deg) rotateX(14deg) translateY(60px)}to{transform:perspective(1300px) rotateY(-4deg) rotateX(3deg) translateY(0)} }
 @keyframes cinema-orbit-turn { from{transform:perspective(1000px) rotateX(68deg) rotateZ(-42deg)}to{transform:perspective(1000px) rotateX(42deg) rotateZ(10deg)} }
 
 @media(min-width:901px) and (max-height:760px) {
