@@ -54,6 +54,63 @@ function demoPage(data){
  const headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store, max-age=0','CDN-Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow, noarchive','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=()','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+nonce+"'; frame-src "+(source?new URL(source).origin:"'none'")+"; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors https://canvas.tervixa.in https://tervixa-canvas.pages.dev https://*.tervixa-canvas.pages.dev http://localhost:4196 http://127.0.0.1:4196"};
  return new Response(html,{status:ready?200:expired?410:404,headers});
 }
+
+const AI_MODELS=[
+ {id:'@cf/qwen/qwen2.5-coder-32b-instruct',name:'Qwen Coder',parameters:{max_tokens:6500,temperature:0.55}},
+ {id:'@cf/zai-org/glm-4.7-flash',name:'GLM 4.7 Flash',parameters:{max_completion_tokens:6500,temperature:0.55,chat_template_kwargs:{enable_thinking:false}}},
+ {id:'@cf/meta/llama-3.1-8b-instruct-fp8',name:'Llama 3.1 FP8',parameters:{max_tokens:6500,temperature:0.55}}
+];
+const AI_INSTRUCTIONS='You are the Canvas website starter assistant. Return ONLY a complete HTML document, beginning <!doctype html> and ending </html>. Use inline CSS, modern responsive design, accessible semantic elements and relevant placeholder copy. Use CSS animations only and respect prefers-reduced-motion. Never include scripts, event handlers, iframes, credential forms or pretend backend/payment features work. Use honest contact links. Preserve existing content except requested edits. Keep the finished document under 18000 characters. Close every element. No markdown, reasoning or explanations.';
+function aiFailure(error){
+ const message=String(error?.message||'').toLowerCase();
+ if(/3036|daily free allocation|daily.*neuron|quota.*exceed/.test(message))return {code:'daily_allowance',terminal:true};
+ if(error?.code==='generation_timeout')return {code:'timeout',terminal:true};
+ if(/5035|paid plan/.test(message))return {code:'model_requires_payment',terminal:false};
+ if(/5007|3042|no such model|invalid model|not found/.test(message))return {code:'model_unavailable',terminal:false};
+ if(/3040|capacity|busy/.test(message))return {code:'capacity',terminal:false};
+ if(/3023|account blocked|unauthorized|authentication/.test(message))return {code:'connection',terminal:true};
+ if(error?.code==='incomplete_html')return {code:'incomplete_page',terminal:false};
+ return {code:'provider_error',terminal:false};
+}
+function generatedPage(result){
+ const content=result?.response??result?.choices?.[0]?.message?.content;
+ let html=(Array.isArray(content)?content.filter(x=>x.type==='text').map(x=>x.text).join(''):String(content||''))
+  .replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi,'').replace(/^\`\`\`(?:html)?\s*/i,'').replace(/\`\`\`\s*$/,'').trim();
+ const first=html.search(/<!doctype\s+html|<html[\s>]/i);if(first>=0)html=html.slice(first);
+ // Accept surrounding commentary, never manufacture missing closing markup.
+ const end=html.toLowerCase().lastIndexOf('</html>');if(end>=0)html=html.slice(0,end+7).trim();
+ if(!/<html[\s>]/i.test(html)||!/<body[\s>]/i.test(html)||!/<\/body>/i.test(html)||!/<\/html>$/i.test(html)||html.length<300||html.length>50000)
+  throw Object.assign(new Error('Incomplete generated page'),{code:'incomplete_html'});
+ return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'').replace(/<base\b[^>]*>/gi,'');
+}
+async function createAiDraft(env,start,prompt){
+ const messages=[{role:'system',content:AI_INSTRUCTIONS},{role:'user',content:'Project brief: '+String(start.brief||'').slice(0,6000)+'\n'+(start.html?'Existing HTML:\n'+start.html.slice(0,40000)+'\nRequested edit: ':'Create a starter for: ')+prompt}];
+ const deadline=Date.now()+105000;let last;
+ for(const model of AI_MODELS){
+  const remaining=deadline-Date.now();if(remaining<5000)throw Object.assign(new Error('Generation deadline'),{code:'generation_timeout'});
+  let timer;
+  try{
+   const result=await Promise.race([env.AI.run(model.id,{messages,...model.parameters,stream:false}),
+    new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(new Error('Generation deadline'),{code:'generation_timeout'})),remaining);})]);
+   return {html:generatedPage(result),model:model.name};
+  }catch(error){
+   const failure=aiFailure(error);
+   // Diagnostics contain no prompts, generated code, account identifiers or credentials.
+   console.warn(JSON.stringify({event:'canvas_ai_model_failure',model:model.id,reason:failure.code}));
+   last=Object.assign(new Error('AI generation unavailable'),{aiReason:failure.code});
+   if(failure.terminal)throw last;
+  }finally{clearTimeout(timer);}
+ }
+ throw last||Object.assign(new Error('AI generation unavailable'),{aiReason:'provider_error'});
+}
+function generationMessage(reason){
+ if(reason==='daily_allowance')return 'The shared free AI allowance is used for today. Try again after 5:30 AM IST.';
+ if(reason==='timeout')return 'The AI took too long to finish this draft. Please try again later.';
+ if(reason==='connection')return 'The AI connection needs attention. Please contact Hritvik.';
+ if(reason==='incomplete_page')return 'The AI could not finish a complete page. Try a simpler brief or contact Hritvik.';
+ return 'The free AI models are temporarily unavailable. Please try again later or contact Hritvik.';
+}
+
 export default {async fetch(request,env,context){
  const u=new URL(request.url);const platform=['canvas.tervixa.in','tervixa-canvas.pages.dev','127.0.0.1','localhost'].includes(u.hostname)||u.hostname.endsWith('.tervixa-canvas.pages.dev');
  const configured=env.SUPABASE_URL&&env.SUPABASE_PUBLISHABLE_KEY;
@@ -111,9 +168,27 @@ export default {async fetch(request,env,context){
    }
  if(u.pathname==='/api/generate'){
  if(request.method!=='POST')return json({error:'Use POST'},405);if(!configured||!env.CANVAS_WORKER_SECRET)return json({error:'The AI workspace is being connected. No credits have been used.'},503);const origin=request.headers.get('Origin');if(origin&&origin!==u.origin)return json({error:'Origin not permitted'},403);const raw=await limitedText(request,14000);const body=JSON.parse(raw);if(typeof body.prompt!=='string'||!body.prompt.trim()||body.prompt.length>3000)return json({error:'Describe the website or edit in 3,000 characters or fewer.'},400);const token=request.headers.get('Authorization');if(!token)return json({error:'Please sign in.'},401);
-  const start=await backend(env,'start_generation',{project_id:body.project_id,request_id:body.request_id,prompt:body.prompt},token);if(start.job.state==='completed')return json({saved:true});if(start.job.already_exists&&start.job.state==='pending')return json({pending:true},202);if(start.job.state==='failed')return json({error:'This attempt has been refunded. Please start a fresh request.'},400);
- try{if(!env.AI)throw new Error('The AI service is not connected. Your credits have been returned.');const result=await Promise.race([env.AI.run('@cf/meta/llama-3.1-8b-instruct',{messages:[{role:'system',content:'You are the Canvas starter website assistant. Return ONLY one complete valid HTML document, starting <!doctype html> and ending </html>. Use inline CSS, thoughtful modern responsive design, semantic accessible text, and real placeholder copy relevant to the brief. Never include JavaScript, event handlers, iframes, forms requesting credentials, external scripts or backend claims. Use mailto or clearly labelled contact links instead of pretending a form works. Preserve existing content except the requested changes. Keep it under 18000 characters. No markdown explanations.'},{role:'user',content:'Brief: '+start.brief+'\n'+(start.html?'Existing HTML:\n'+start.html.slice(0,40000)+'\nRequested edit: ':'Create a starter for: ')+body.prompt}],max_tokens:6500,temperature:0.65}),new Promise((_,reject)=>setTimeout(()=>reject(new Error('The AI took too long. Your credits have been returned.')),110000))]);let html=String(result.response||'').replace(/^```(?:html)?\s*/i,'').replace(/```\s*$/,'').trim();const first=html.search(/<!doctype|<html/i);if(first>=0)html=html.slice(first);if(!/<html[\s>]/i.test(html)||!/<\/html>\s*$/i.test(html)||html.length<300||html.length>200000)throw new Error('The AI returned an incomplete page. Your credits have been returned.');html=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'').replace(/<base\b[^>]*>/gi,'');await backend(env,'complete_generation',{job_id:start.job.id,html},token);return json({saved:true});
- }catch(error){await backend(env,'failed_generation',{job_id:start.job.id},token).catch(()=>{});return json({error:'The free AI service could not complete this request. Your credits are refunded. Please try again later or talk to Hritvik.'},503);}
+
+ if(!env.AI)return json({error:'The AI connection needs attention. No credits have been used.'},503);
+ const start=await backend(env,'start_generation',{project_id:body.project_id,request_id:body.request_id,prompt:body.prompt},token);
+ if(start.job.state==='completed')return json({saved:true});
+ if(start.job.already_exists&&start.job.state==='pending')return json({pending:true},202);
+ if(start.job.state==='failed')return json({error:'This attempt has been refunded. Please start a fresh request.'},400);
+ try{
+  const draft=await createAiDraft(env,start,body.prompt);
+  await backend(env,'complete_generation',{job_id:start.job.id,html:draft.html},token,25000);
+  return json({saved:true,model:draft.model});
+ }catch(error){
+  let resolution;
+  // An interrupted completion can have committed already. Reconcile that result before claiming a refund.
+  for(let attempt=0;attempt<2&&!resolution;attempt++){
+   try{resolution=await backend(env,'failed_generation',{job_id:start.job.id},token,20000);}catch{}
+  }
+  if(resolution?.state==='completed')return json({saved:true});
+  if(!resolution)return json({pending:true,message:'The request status is being reconciled. Refresh request history before starting another generation.'},202);
+  return json({error:generationMessage(error.aiReason||'provider_error')+' Your credits have been returned.',reason:error.aiReason||'provider_error'},503);
+ }
+
  }
 
   return securePage(await env.ASSETS.fetch(request),u.pathname);

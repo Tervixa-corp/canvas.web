@@ -97,3 +97,9 @@ Authentication passwords, OAuth applications, SMTP credentials, sealed runtime s
 Run npm run build to create the frontend and Pages runtime. tools/build.mjs adds the Worker and routes. No tests were added or run in this implementation pass.
 
 Use normal Git commits and Cloudflare deployment history for code rollback. Reverting frontend code does not roll back customer data or payment events. Keep database changes additive.
+
+## AI provider routing
+
+The free pilot uses the Cloudflare Workers AI binding. Default: `@cf/qwen/qwen2.5-coder-32b-instruct`; fallback: `@cf/zai-org/glm-4.7-flash`, then `@cf/meta/llama-3.1-8b-instruct-fp8`. The retired unqualified Llama model is not used. All models share the account allowance. No external paid API or billing upgrade is enabled.
+
+Model or capacity errors and incomplete output can move to the next model, with at most three attempts per job and a shared 105-second deadline. Daily allowance exhaustion and account connection errors stop immediately; a timed-out call does not start another in parallel. Only complete documents are saved. Failed jobs use the existing idempotent refund transaction; uncertain database outcomes ask the customer to check request history. Logs contain model IDs and safe reason codes, never prompts or private code.

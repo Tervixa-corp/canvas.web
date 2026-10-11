@@ -21,7 +21,22 @@ export async function uploadDemoFile(payload,onProgress){
  });
 }
 export async function api(action,payload={}){const s=await connect();const {data,error}=await s.functions.invoke('canvas-api',{body:{action,...payload},...(['demo_file','demo_begin'].includes(action)?{headers:{'x-canvas-demo-file':'1'}}:{})});if(error){let message=error.message;try{message=(await error.context.json()).error||message;}catch{}throw new Error(message);}if(data?.error)throw new Error(data.error);return data;}
-export async function generate(payload){const s=await connect();const {data:{session}}=await s.auth.getSession();if(!session)throw new Error('Please sign in first.');const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||'The draft could not be created.');return d;}
+export async function generate(payload){
+ const s=await connect();const {data:{session}}=await s.auth.getSession();if(!session)throw new Error('Please sign in first.');
+ let response,data;
+ try{
+  response=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify(payload)});
+  data=await response.json();
+ }catch{
+  // A lost browser response is not a reason to run the model or charge the wallet again.
+  let job;try{const history=await api('ai_history',{project_id:payload.project_id});job=history.requests?.find(x=>x.id===payload.request_id);}catch{}
+  if(job?.state==='completed')return {saved:true};
+  if(job?.state==='pending')return {pending:true,message:'The connection was interrupted. Refresh request history to check this draft before making another request.'};
+  if(job?.state==='failed')throw new Error('This request did not finish. Your credits have been returned.');
+  throw new Error('The AI response could not be read. Check request history before trying again.');
+ }
+ if(!response.ok)throw new Error(data.error||'The draft could not be created.');return data;
+}
 export const route=(path)=>{window.location.hash=path;};
 
 export function visiblePoll(run,interval){
