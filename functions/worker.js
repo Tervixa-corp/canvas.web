@@ -113,7 +113,7 @@ async function createAiDraft(env,start,prompt,preference='auto',progress=async()
    await progress({phase:'generating',model:model.key,message:'Generating the website and a summary of its changes. Larger drafts can take longer.'});
    const remaining=deadline-Date.now();if(remaining<5000)throw Object.assign(new Error('Generation deadline'),{code:'generation_timeout'});
    attempts++;
-   const request=['groq','openrouter'].includes(provider)?backend(env,provider+'_generate',{job_id:start.job.id,model:model.key,messages:prepared,max_completion_tokens:provider==='groq'?maxTokens:model.maxOutputTokens,timeout_ms:Math.min(80000,remaining-3000)},token,Math.min(90000,remaining)):env.AI.run(model.id,{messages,...model.parameters,stream:false});
+   const request=['groq','openrouter','gemini'].includes(provider)?backend(env,provider+'_generate',{job_id:start.job.id,model:model.key,messages:prepared,max_completion_tokens:provider==='groq'?maxTokens:model.maxOutputTokens,timeout_ms:Math.min(80000,remaining-3000)},token,Math.min(90000,remaining)):env.AI.run(model.id,{messages,...model.parameters,stream:false});
    const result=await Promise.race([request,
     new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(new Error('Generation deadline'),{code:'generation_timeout'})),remaining);})]);
    await progress({phase:'validating',model:model.key,message:'Checking the returned document and removing executable code.'});
@@ -243,7 +243,7 @@ export default {async fetch(request,env,context){
 
  const preference=body.model??'auto';
  if(!validAiModel(preference))return json({error:'Choose a model from the Canvas model selector.'},400);
- if(!env.AI){const options=await backend(env,'ai_provider_options',{},token);if(!options.models?.some(key=>key.startsWith('groq-')||key.startsWith('or-')))return json({error:'The AI connection needs attention. No credits have been used.'},503);}
+ if(!env.AI){const options=await backend(env,'ai_provider_options',{},token);if(!options.models?.some(key=>['groq-','or-','gemini-'].some(prefix=>key.startsWith(prefix))))return json({error:'The AI connection needs attention. No credits have been used.'},503);}
  const start=await backend(env,'start_generation',{project_id:body.project_id,request_id:body.request_id,prompt:body.prompt,model:preference},token);
  if(start.job.state==='completed')return json({saved:true});
  if(start.job.already_exists&&start.job.state==='pending')return json({pending:true},202);

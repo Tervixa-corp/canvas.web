@@ -1,11 +1,12 @@
 import {aiModels,cloudflareModelKeys} from '../shared/ai-models.js';
 import {availableOpenRouterKeys,publicOpenRouterStatus,handleOpenRouter} from './openrouter-provider.ts';
+import {availableGeminiKeys,publicGeminiStatus,handleGemini} from './gemini-provider.ts';
 
 const groq=aiModels.filter(model=>model.provider==='groq');
 export function availableAiModelKeys(config:any){
  const connection=config.groq_connection;
  const enabled=!!config.groq_api_key&&connection?.key_revision===config.groq_api_key.iv&&connection?.ready===true&&connection?.free_plan_confirmed===true;
- return [...cloudflareModelKeys,...(enabled?groq.filter(model=>connection.models?.includes(model.id)).map(model=>model.key):[]),...availableOpenRouterKeys(config)];
+ return [...cloudflareModelKeys,...(enabled?groq.filter(model=>connection.models?.includes(model.id)).map(model=>model.key):[]),...availableOpenRouterKeys(config),...availableGeminiKeys(config)];
 }
 async function readJson(response:Response){
  const reader=response.body?.getReader();if(!reader)throw new Error('Missing response');
@@ -24,12 +25,13 @@ async function inspectKey(key:string){
 }
 export async function handleAiProviders(c:any){
  const openrouter=await handleOpenRouter(c);if(openrouter)return openrouter;
+ const gemini=await handleGemini(c);if(gemini)return gemini;
  const {action,data,config,db,user,respond,requireAdmin,requireWorker,seal,secret,tx}=c;
  if(!['ai_provider_options','admin_ai_status','admin_groq_save','admin_groq_check','admin_groq_disconnect','groq_generate'].includes(action))return null;
  if(action==='ai_provider_options')return respond({models:availableAiModelKeys(config)});
  if(action.startsWith('admin_')){
   requireAdmin();
-  if(action==='admin_ai_status'){const connection=config.groq_connection,keys=availableAiModelKeys(config);return respond({...publicOpenRouterStatus(config),groq_saved:!!config.groq_api_key,groq:connection?{ready:keys.some((key:string)=>key.startsWith('groq-')),checked_at:connection.checked_at,message:connection.key_revision===config.groq_api_key?.iv?connection.message:'The saved key changed. Check its access again.'}:{},models:keys});}
+  if(action==='admin_ai_status'){const connection=config.groq_connection,keys=availableAiModelKeys(config);return respond({...publicOpenRouterStatus(config),...publicGeminiStatus(config),groq_saved:!!config.groq_api_key,groq:connection?{ready:keys.some((key:string)=>key.startsWith('groq-')),checked_at:connection.checked_at,message:connection.key_revision===config.groq_api_key?.iv?connection.message:'The saved key changed. Check its access again.'}:{},models:keys});}
   if(action==='admin_groq_disconnect'){
    await tx(null,'runtime_delete',{key:'groq_connection'});await tx(null,'runtime_delete',{key:'groq_api_key'});
    return respond({saved:true,message:'Groq disconnected. Cloudflare remains available.'});

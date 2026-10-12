@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {api} from './client';
 import {DemoPreview} from './folder-demos';
-import {aiModelName,availableAiModels,cloudflareModelKeys} from '../shared/ai-models';
+import {aiModelName,availableAiModels,cloudflareModelKeys,aiRoutingReview} from '../shared/ai-models';
 import './ai-workbench.css';
 
 function Icon({name}) {
@@ -14,7 +14,7 @@ export function AiModelSelector({value,onChange,disabled=false,id='ai-model',ava
 }
 export function AiModelGuide({availableKeys=cloudflareModelKeys}){
  const models=availableAiModels(availableKeys),providers=[...new Set(models.map(model=>model.provider||'cloudflare'))];
- return <details className="ai-model-guide"><summary>Models & fallback order <span>{models.length} models</span></summary><p>Ordered by Canvas’s recommendation for website work. Choose any model to try it first; a request can try up to three models. Availability and quality vary with the brief.</p><ol>{models.map(model=><li key={model.key}><b>{model.name}</b><span>{model.description} · {model.provider==='groq'?'Groq':model.provider==='openrouter'?'OpenRouter':'Cloudflare'}</span></li>)}</ol><p>{providers.length>1?'Connected providers have separate free allowances. Larger drafts skip models with a smaller request budget.':'These models use Cloudflare’s shared daily free allowance.'} A fallback does not charge extra Canvas credits. {providers.includes('openrouter')?'OpenRouter uses verified free routes only.':''}</p></details>;
+ return <details className="ai-model-guide"><summary>Models & fallback order <span>{models.length} models</span></summary><p>Ordered by Canvas’s recommendation for website work. Choose any model to try it first; a request can try up to three models. Availability and quality vary with the brief. Order reviewed {aiRoutingReview.date}.</p><ol>{models.map(model=><li key={model.key}><b>{model.name}</b><span>{model.description} · {model.provider==='groq'?'Groq':model.provider==='openrouter'?'OpenRouter':model.provider==='gemini'?'Google Gemini':'Cloudflare'}</span></li>)}</ol><p>{providers.length>1?'Connected providers have separate free allowances. Larger drafts skip models with a smaller request budget.':'These models use Cloudflare’s shared daily free allowance.'} A fallback does not charge extra Canvas credits. {providers.includes('openrouter')?'OpenRouter uses verified free routes only.':''} {providers.includes('gemini')?'Google’s Free-tier service may use your AI request and draft to improve its products. Keep confidential material out of AI requests.':''}</p></details>;
 }
 function AiReply({request}){
  const activity=Array.isArray(request.ai_activity)?request.ai_activity:[];

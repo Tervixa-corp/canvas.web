@@ -1,6 +1,6 @@
 # Canvas free AI research
 
-Updated 12 October 2026. Cloudflare models, pricing, Gemini terms and Google AI Pro benefits were checked again. The broader provider/plugin comparisons below were researched on 11 October. No new paid subscriptions, billing upgrades or plugins enabled.
+Updated 12 October 2026. Gemini pricing, API project tiers, Google AI Pro developer benefits and additional free providers were reviewed again. No new age or account-eligibility review was performed. The broader plugin comparison below was researched on 11 October; exact Gemini and Mistral/Z.AI catalogue searches were also made today. No paid subscriptions, billing upgrades or plugins were enabled.
 
 ## Implemented
 
@@ -8,7 +8,7 @@ Updated 12 October 2026. Cloudflare models, pricing, Gemini terms and Google AI 
 
 The private key field, encrypted backend storage, read-only key check and free-route generation proxy are implemented. The owner saved the key privately and read access was confirmed for all fourteen supported free routes at 02:19 UTC on 12 October. Safe metadata verified that the check belongs to the current sealed key and free-only routing is enabled. The account reported 0 used and 50 remaining of 50 daily free requests at that check; no inference was run. The live public catalogue currently lists fifteen free entries; fourteen generate website text and one is a dedicated safety classifier. All fourteen generation entries are explicitly allowlisted in the shared registry. Only entries whose complete reported pricing is zero and whose route has not expired become available after the key check.
 
-Priority begins Groq GPT-OSS 120B, OpenRouter Nemotron 3 Ultra, then Cloudflare GPT-OSS 120B when all are connected. Other coding/reasoning models are interleaved by Canvas's recommendation for this task. It is an inferred order, not a comparative generation benchmark. Manual choice is tried first. There remain at most three actual model requests per Canvas job; shared OpenRouter quota failures skip its other models rather than repeatedly hitting the same daily allowance.
+The reviewed order now begins Gemini 3.8 Flash when connected, OpenRouter Nemotron 3 Ultra, Cloudflare Qwen3.8, then Groq GPT-OSS 120B. Other coding/reasoning models follow the shared recommended order. It is an inferred order, not a comparative generation benchmark. Manual choice is tried first. At most three actual model requests are made per Canvas job; shared OpenRouter quota failures skip its other models.
 
 Every OpenRouter request has a hard zero-price cap and excludes paid tools/plugins. Current pricing is rechecked through the public catalogue; `provider.max_price` remains zero even if a price changes between checks. Upstream routing uses `data_collection: deny`; some catalogue models may have no compatible free endpoint and then fall back. Settings display the key API's daily free-request counts when supplied. No account credit purchase, billing upgrade or inference call was made. Customer prompt, brief and current HTML can go to the selected upstream model; private chat/attachment data is not automatically forwarded. Final public replies are shown, not private reasoning.
 
@@ -18,16 +18,16 @@ Sources: [live catalogue](https://openrouter.ai/api/v1/models), [free variants](
 
 The Groq backend proxy, private Studio settings field, read-only access check and model availability are implemented. The owner saved the key privately and model access was confirmed. No generation was run as part of connecting the provider. Supported models are `openai/gpt-oss-120b` and `openai/gpt-oss-20b`, both listed as production models with Free-plan limits. Groq's Qwen3.8 is labelled preview/evaluation-only in its current catalogue, so it is excluded from the customer route. Current documents list 8,000 tokens/minute for the GPT-OSS Free-plan models; Canvas reserves a conservative combined input/output budget, caps output and skips oversized drafts without cutting existing HTML. Provider errors can use Cloudflare's separate connection, with at most three actual model attempts per request. Key access checks do not run generation. Billing status is confirmed by the owner rather than exposed by the model API.
 
-Automatic uses Groq GPT-OSS 120B first when access is confirmed, followed by the highest-ranked connected alternatives. If the key is absent/disconnected, the nine-model Cloudflare route below remains. The previous API table's Groq row describes the earlier unconnected state; this section is the current integration status.
+Automatic places Groq GPT-OSS 120B after the first supported Gemini, OpenRouter and Cloudflare choices when those are connected. If other keys are absent/disconnected, the nine-model Cloudflare route remains. The API table now reflects the connected Groq state.
 
 Sources: [Groq production and preview models](https://console.groq.com/docs/models), [Free-plan limits](https://console.groq.com/docs/rate-limits) and [chat API](https://console.groq.com/docs/api-reference).
 
-Cloudflare Workers AI remains the built-in generation provider; connected Groq and OpenRouter routes are now independent alternatives. Automatic mode now starts with **GPT-OSS 120B**, followed by **Qwen3.8 27B**, then **GLM 4.7 Flash**. All nine choices appear in the account's active model catalogue. This is Canvas's recommended order for website work, inferred from model size, coding focus and published capabilities; it is not a universal benchmark ranking or a claim from a generation test.
+Cloudflare Workers AI remains the built-in generation provider; connected Groq, OpenRouter and Gemini routes are independent alternatives. The Cloudflare-only route now starts Qwen3.8 27B, GPT-OSS 120B, then GLM 4.7 Flash. This order is inferred from coding focus, available context and published capabilities; no comparative generation benchmark was run.
 
 | Order | Model | Canvas use |
 | --- | --- | --- |
-| 1 | GPT-OSS 120B | Default for complex briefs and reasoning |
-| 2 | Qwen3.8 27B | Detailed coding and large context |
+| 1 | Qwen3.8 27B | Default for full-draft coding and large context |
+| 2 | GPT-OSS 120B | Complex briefs and reasoning |
 | 3 | GLM 4.7 Flash | Coding and instruction following |
 | 4 | Qwen2.5 Coder 32B | Focused code changes |
 | 5 | Llama 3.3 70B | General instructions and page copy |
@@ -48,22 +48,37 @@ The existing safeguards remain 8 jobs/day for Canvas and 6/customer, resetting a
 
 ## APIs
 
+### Additional provider review, 12 October
+
+| Provider | Current primary-source finding | Canvas decision |
+| --- | --- | --- |
+| Mistral | Free mode enables API keys without a card. Monthly usage is shared; pay-as-you-go must stay off for this pilot. | Good next connection after the owner supplies a key and checks actual free models/limits. |
+| Z.AI | Current pricing marks GLM-4.7-Flash and GLM-4.5-Flash input, output and cache prices Free. Newer GLM-5.x input/output remain paid. | Recommend exact free Flash routes as another independent provider; not connected. GLM-4.7 Flash is already available through Cloudflare. |
+| Cohere | North Mini Code and Command A+ pages list free access for trial and production keys until rate limits, and separately direct production use to Model Vault. | Evaluate account access and customer-facing API use/Vault costs before connecting a direct fallback. North Mini Code is already available through OpenRouter. |
+| NVIDIA NIM | Hosted Developer Program access is documented for prototyping/evaluation; production has a separate path. | Do not place its developer trial in the customer production fallback. NVIDIA models already have OpenRouter routes. |
+| Cerebras | Current docs state a $5, 30-day trial after a verified payment method, with no permanently renewing free tier. Older snippets describe a retired free offering. | Exclude from the recurring zero-budget route. |
+| Hugging Face | Current live pricing says Free users have no monthly inference credits. An older indexed page still says $0.10/month. | Follow live pricing; use for model discovery. No funded customer fallback connected. |
+| Pollinations | Official pages describe earned Quest Pollen and a credit-based API. A reliable automatically renewing production allowance for this account was not verified. | Do not present earned/promotional credits as guaranteed recurring capacity. |
+| SambaNova | A current recurring no-cost allowance could not be confirmed from accessible primary documentation in this pass. | Unverified; not connected or added to the fallback. |
+
+Sources: [Mistral free-key quickstart](https://docs.mistral.ai/getting-started/quickstarts/studio/activate-and-generate-api-key), [Mistral plan usage](https://docs.mistral.ai/admin/billing-usage/subscriptions), [Z.AI pricing](https://docs.z.ai/guides/overview/pricing), [Cohere North Mini Code](https://docs.cohere.com/docs/north-mini-code-1.0), [Cohere Command A+](https://docs.cohere.com/docs/command-a-plus), [NVIDIA NIM FAQ](https://docs.api.nvidia.com/nim/docs/product), [Cerebras limits](https://inference-docs.cerebras.ai/support/rate-limits), [Hugging Face live pricing](https://huggingface.co/docs/inference-providers/pricing) and [Pollinations](https://pollinations.ai/).
+
 ### Google AI Pro subscription
 
-Google's current Developer Program documentation says AI Pro includes **$10 in monthly Google Cloud credits**. The benefit must be redeemed against an eligible billing account; it is not an unlimited public API allowance. No benefit redemption, billing activation or key was performed here. Gemini API terms require the API user to be at least 18 and prohibit API clients directed toward or likely to be accessed by under-18s. The owner's age and unrestricted customer access therefore prevent treating a personal Pro subscription as a ready Canvas Gemini connection. Gemini 3.8 Flash has a limited free API tier; Gemini 3.1 Pro Preview is paid. Provider privacy, eligibility and costs must be resolved before integrating either.
+Google's current Developer Program documentation lists $10/month in Google Cloud credits for AI Pro and higher quotas on developer tools. Gemini API request/token limits are tied to the API project's tier in AI Studio; subscription status alone is not listed as a tier qualification. Eligible credits can support API/AI Studio usage through Cloud Billing, but a Prepay account may require an initial payment and an active positive prepaid balance. No credit redemption, billing activation or payment was performed. The owner reports a Gemini key ready on a Free-tier project; the private connector is implemented and awaits key entry/access confirmation. Four documented free text routes are supported. Gemini 3.1 Pro Preview is excluded because its current pricing has no Free-tier input/output allowance. Google's free service may use submitted content to improve products; that disclosure appears in Canvas's service information and model guide.
 
 | Provider | Verified offering | Decision |
 | --- | --- | --- |
 | Cloudflare | 10,000 Neurons/day, shared across account. Some models are paid-only. | Already connected; keep for current pilot. |
-| Gemini | Free access to selected models with rate limits; unpaid data can improve Google products. Terms require age 18+ and prohibit API clients likely to be accessed by under-18s. | Not suitable for the minor owner's own account or unrestricted teen-facing Canvas. |
-| Groq | Free GPT-OSS 120B: 30 RPM, 1,000 RPD, 8,000 TPM, 200,000 TPD, organization-wide. Account holder must be 18+. | Possible future adult-managed connection; not connected. Long generation hits token caps before request caps. GPT-OSS is an open-weight OpenAI model, not ChatGPT subscription access. |
+| Gemini | Four supported Free-tier text routes, with project/model-specific limits. AI Pro developer credits require a separate billing benefit setup. | Private connector implemented; awaiting key entry. Free tier and billing off are owner confirmation, not verified by the models API. |
+| Groq | Free GPT-OSS 120B/20B connection is active; organization/model token limits apply. | Already connected. Long drafts can exceed the bounded request budget and then use another provider. |
 | OpenRouter | Free routes have shared rate/daily limits; this account reported 50 requests/day and 50 remaining at the connection check. | Owner key saved privately and read access confirmed for 14 supported :free routes. Current catalogue price checks and hard zero-price caps are enforced. |
 | OpenAI API | Separate billing from ChatGPT subscriptions. | No recurring zero-cost entitlement verified for this account. |
 | Claude API | Paid API; some paid subscriptions include API credits. Startup $1,000 offer currently over capacity. | No free recurring entitlement verified for this account; promotions are not a capacity guarantee. |
 | Hugging Face | Current pricing lists no monthly inference credits for Free users; purchase or PRO required. | Useful model discovery, not funded generation. |
 | Cerebras | $5 trial after verified payment method; expires in 30 days. Docs explicitly deny a permanently free tier. | Exclude from recurring zero-budget design. |
 | GitHub Models | Official docs say playground, model catalog, inference API and BYOK are retired. | Exclude; source hosting is separate. |
-| Mistral | Plan usage and API pay-as-you-go have different rules; account limits need confirmation. | No recurring free production entitlement verified; not integrated. |
+| Mistral | Official quickstart says Free mode enables API access without a card. Monthly usage is shared across API, Studio and Vibe; pay-as-you-go can bill beyond it. | Good next connection with a Free-mode key and pay-as-you-go off. Account model access and quotas still need checking. |
 | Pollinations | Authenticated generation and user-wallet API documented. | Recurring free production allowance not verified; not integrated. |
 | Local models | No hosted inference fee, but hardware, electricity, uptime and secure endpoint needed. | Private development option, not dependable customer service when laptop is off. |
 
