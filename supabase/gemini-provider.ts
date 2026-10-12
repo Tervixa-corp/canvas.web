@@ -45,7 +45,9 @@ export async function handleGemini(c:any){
   let key,revision;
   if(action==='admin_gemini_save'){
    key=typeof data.key==='string'?data.key.trim():'';
-   if(!/^AIza[A-Za-z0-9_-]{30,160}$/.test(key))return respond({error:'Enter the complete Gemini API key from Google AI Studio.'},400);
+   // Google issues both standard and service-account-bound authorization keys.
+   // Treat the credential as opaque; Google authenticates it during the read-only check.
+   if(!/^[\x21-\x7e]{20,2048}$/.test(key))return respond({error:'Paste the complete Gemini API key from Google AI Studio without spaces or line breaks. Both AQ. and AIza key formats are supported.'},400);
    if(data.free_tier_confirmed!==true||data.billing_disabled_confirmed!==true)return respond({error:'Confirm that this API project shows Free tier and has no billing account linked.'},400);
    await tx(null,'runtime_delete',{key:'gemini_connection'});
    const encrypted=await seal(key);revision=encrypted.iv;

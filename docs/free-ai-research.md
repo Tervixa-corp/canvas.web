@@ -4,6 +4,12 @@ Updated 12 October 2026. Gemini pricing, API project tiers, Google AI Pro develo
 
 ## Implemented
 
+### Gemini authorization-key compatibility, 12 October
+
+The original Gemini validation incorrectly required the legacy `AIza` prefix. Google now creates authorization keys by default; Google staff also confirm the `AQ.` prefix. The private settings field now accepts either format, with bounded visible-character validation followed by Google's read-only authentication/model check. Native catalogue requests use `x-goog-api-key`; OpenAI-compatible generation keeps the documented Bearer header. No credential is passed in a URL, added to Git or used in a generation during this repair. The default/fallback order was reviewed and remains conditional on the current checked key: Gemini 3.8 Flash, OpenRouter Nemotron 3 Ultra, Cloudflare Qwen3.8, then Groq GPT-OSS 120B. Model access still awaits private key entry/confirmation.
+
+Sources: [Google key types](https://ai.google.dev/gemini-api/docs/api-key), [Google staff clarification of AQ. keys](https://discuss.ai.google.dev/t/account-restricted-to-aq-prefix-keys-instead-of-standard-aiza-format/171571) and [OpenAI-compatible endpoint](https://ai.google.dev/gemini-api/docs/openai).
+
 ### OpenRouter connection added, 12 October
 
 The private key field, encrypted backend storage, read-only key check and free-route generation proxy are implemented. The owner saved the key privately and read access was confirmed for all fourteen supported free routes at 02:19 UTC on 12 October. Safe metadata verified that the check belongs to the current sealed key and free-only routing is enabled. The account reported 0 used and 50 remaining of 50 daily free requests at that check; no inference was run. The live public catalogue currently lists fifteen free entries; fourteen generate website text and one is a dedicated safety classifier. All fourteen generation entries are explicitly allowlisted in the shared registry. Only entries whose complete reported pricing is zero and whose route has not expired become available after the key check.
