@@ -1,3 +1,4 @@
+import {providerFailure} from './ai-errors.ts';
 import {aiModels} from '../shared/ai-models.js';
 import {normaliseAiUsage} from '../shared/ai-usage.js';
 
@@ -32,7 +33,7 @@ export function availableGeminiKeys(config:any){
 export function publicGeminiStatus(config:any){
  const connection=config.gemini_connection;
  return {gemini_saved:!!config.gemini_api_key,gemini:connection?{ready:availableGeminiKeys(config).length>0,checked_at:connection.checked_at,model_count:availableGeminiKeys(config).length,
-  message:connection.key_revision===config.gemini_api_key?.iv?connection.message:'The saved key changed. Check its access again.',billing_source:'owner_confirmation'}:{}};
+  message:connection.key_revision===config.gemini_api_key?.iv?(availableGeminiKeys(config).length+' supported models currently connected. Free tier and disabled billing remain your confirmation.'):'The saved key changed. Check its access again.',billing_source:'owner_confirmation'}:{}};
 }
 export async function handleGemini(c:any){
  const {action,data,config,db,user,respond,requireAdmin,requireWorker,seal,secret,tx}=c;
@@ -77,7 +78,7 @@ export async function handleGemini(c:any){
   // Fixed text-only endpoint: no search grounding, tools, caching, uploads or paid model fallback.
   const body={model:model.id,messages,max_tokens:Math.min(max,details.output_limit),reasoning_effort:model.reasoningEffort,stream:false};
   const response=await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},signal:AbortSignal.timeout(timeout),redirect:'error',body:JSON.stringify(body)});
-  if(!response.ok){await response.body?.cancel();const reason=response.status===429?'rate_limit':[401,403].includes(response.status)?'connection':response.status===404?'model_unavailable':response.status===400?'context_limit':'capacity';return respond({error:'Google could not complete this Free-tier request.',ai_reason:reason,ai_block_provider:[401,403,429].includes(response.status)},response.status===429?429:503);}
+  if(!response.ok)return respond(await providerFailure(response,'gemini'),response.status===429?429:503);
   const result=await readJson(response);
   // Final public text only. Thought summaries and all provider reasoning fields are ignored.
   const content=result.choices?.[0]?.message?.content;

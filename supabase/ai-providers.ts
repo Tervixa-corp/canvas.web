@@ -1,3 +1,4 @@
+import {providerFailure} from './ai-errors.ts';
 import {aiModels,cloudflareModelKeys} from '../shared/ai-models.js';
 import {normaliseAiUsage} from '../shared/ai-usage.js';
 import {availableOpenRouterKeys,publicOpenRouterStatus,handleOpenRouter} from './openrouter-provider.ts';
@@ -70,7 +71,7 @@ export async function handleAiProviders(c:any){
  const key=await secret(config,'groq_api_key');
  try{
   const response=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},redirect:'error',signal:AbortSignal.timeout(timeout),body:JSON.stringify({model:model.id,messages,max_completion_tokens:max,temperature:.45,reasoning_effort:'low',include_reasoning:false,tool_choice:'none',stream:false})});
-  if(!response.ok){await response.body?.cancel();const reason=response.status===429?'rate_limit':[401,403].includes(response.status)?'connection':response.status===404?'model_unavailable':response.status===400?'context_limit':'capacity';return respond({error:'Groq could not complete this request.',ai_reason:reason},response.status===429?429:503);}
+  if(!response.ok)return respond(await providerFailure(response,'groq'),response.status===429?429:503);
   const result=await readJson(response);
   // Only final answer text crosses back to the worker. No key or private reasoning fields.
   const content=result.choices?.[0]?.message?.content;

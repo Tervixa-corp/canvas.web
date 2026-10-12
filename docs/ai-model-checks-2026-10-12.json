@@ -1,0 +1,1196 @@
+[
+  {
+    "key": "gemini-flash38",
+    "model": "gemini-3.8-flash",
+    "provider": "gemini",
+    "variant": "production",
+    "ok": false,
+    "status": 503,
+    "code": null,
+    "error": "Provider request failed",
+    "ms": 7251,
+    "checked_at": "2026-10-12T13:37:15.681Z"
+  },
+  {
+    "key": "or-nemotron-ultra",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "provider": "openrouter",
+    "variant": "production",
+    "ok": false,
+    "status": 404,
+    "code": 404,
+    "error": "No endpoints found matching your data policy (Free model training). Configure: https://openrouter.ai/settings/privacy",
+    "ms": 369,
+    "checked_at": "2026-10-12T13:37:16.839Z"
+  },
+  {
+    "key": "qwen38",
+    "provider": "cloudflare",
+    "model": "@cf/qwen/qwen3.8-27b",
+    "variant": "production",
+    "status": 200,
+    "ok": true,
+    "exact": true,
+    "ms": 19859,
+    "usage": {
+      "prompt_tokens": 45,
+      "completion_tokens": 4,
+      "total_tokens": 49,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 3.004545211791992
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:37:37.276Z"
+  },
+  {
+    "key": "groq-gpt-120b",
+    "model": "openai/gpt-oss-120b",
+    "provider": "groq",
+    "variant": "production",
+    "ok": true,
+    "status": 200,
+    "exact": true,
+    "ms": 297,
+    "usage": {
+      "source": "provider",
+      "provider": "groq",
+      "input_tokens": 102,
+      "output_tokens": 20,
+      "total_tokens": 122,
+      "reasoning_tokens": 8,
+      "cached_input_tokens": 0
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:37:38.351Z"
+  },
+  {
+    "key": "or-laguna-s",
+    "model": "poolside/laguna-s-2.1:free",
+    "provider": "openrouter",
+    "variant": "production",
+    "ok": false,
+    "status": 404,
+    "code": 404,
+    "error": "No endpoints found matching your data policy (Free model training). Configure: https://openrouter.ai/settings/privacy",
+    "ms": 123,
+    "checked_at": "2026-10-12T13:37:39.431Z"
+  },
+  {
+    "key": "or-inkling",
+    "model": "thinkingmachines/inkling:free",
+    "provider": "openrouter",
+    "variant": "production",
+    "ok": false,
+    "status": 403,
+    "code": 403,
+    "error": "thinkingmachines/inkling:free is only available on agentic harnesses. Try plugging it into a coding agent or productivity app listed on https://openrouter.ai/apps",
+    "ms": 376,
+    "checked_at": "2026-10-12T13:37:40.388Z"
+  },
+  {
+    "key": "gpt-oss-120b",
+    "provider": "cloudflare",
+    "model": "@cf/openai/gpt-oss-120b",
+    "variant": "production",
+    "status": 200,
+    "ok": true,
+    "exact": true,
+    "ms": 738,
+    "usage": {
+      "prompt_tokens": 95,
+      "completion_tokens": 47,
+      "total_tokens": 142,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 6.227254390716553
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:37:41.278Z"
+  },
+  {
+    "key": "or-north-code",
+    "model": "cohere/north-mini-code:free",
+    "provider": "openrouter",
+    "variant": "production",
+    "ok": true,
+    "status": 200,
+    "exact": true,
+    "ms": 779,
+    "usage": {
+      "source": "provider",
+      "provider": "openrouter",
+      "input_tokens": 28,
+      "output_tokens": 3,
+      "total_tokens": 31,
+      "reasoning_tokens": 0,
+      "cached_input_tokens": 0
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:37:42.431Z"
+  },
+  {
+    "key": "glm-flash",
+    "provider": "cloudflare",
+    "model": "@cf/zai-org/glm-4.7-flash",
+    "variant": "production",
+    "status": 200,
+    "ok": true,
+    "exact": true,
+    "ms": 346,
+    "usage": {
+      "prompt_tokens": 34,
+      "completion_tokens": 4,
+      "total_tokens": 38,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 0.3326
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:37:42.951Z"
+  },
+  {
+    "key": "qwen-coder",
+    "provider": "cloudflare",
+    "model": "@cf/qwen/qwen2.5-coder-32b-instruct",
+    "variant": "production",
+    "status": 200,
+    "ok": true,
+    "exact": true,
+    "ms": 303,
+    "usage": {
+      "prompt_tokens": 41,
+      "completion_tokens": 4,
+      "total_tokens": 45,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 2.823636363636
+    },
+    "finish_reason": null,
+    "checked_at": "2026-10-12T13:37:43.392Z"
+  },
+  {
+    "key": "or-nemotron-super",
+    "model": "nvidia/nemotron-3-super-120b-a12b:free",
+    "provider": "openrouter",
+    "variant": "production",
+    "ok": false,
+    "status": 404,
+    "code": 404,
+    "error": "No endpoints found matching your data policy (Free model training). Configure: https://openrouter.ai/settings/privacy",
+    "ms": 89,
+    "checked_at": "2026-10-12T13:37:44.270Z"
+  },
+  {
+    "key": "or-gemma31",
+    "model": "google/gemma-4-31b-it:free",
+    "provider": "openrouter",
+    "variant": "production",
+    "ok": false,
+    "status": 429,
+    "code": 429,
+    "error": "Provider returned error",
+    "ms": 436,
+    "checked_at": "2026-10-12T13:37:45.038Z"
+  },
+  {
+    "key": "gemini-lite35",
+    "model": "gemini-3.5-flash-lite",
+    "provider": "gemini",
+    "variant": "production",
+    "ok": true,
+    "status": 200,
+    "exact": true,
+    "ms": 19436,
+    "usage": {
+      "source": "provider",
+      "provider": "gemini",
+      "input_tokens": 30,
+      "output_tokens": 4,
+      "total_tokens": 34,
+      "reasoning_tokens": 0,
+      "cached_input_tokens": 0
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:38:04.802Z"
+  },
+  {
+    "key": "llama-70b",
+    "provider": "cloudflare",
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "variant": "production",
+    "status": 200,
+    "ok": true,
+    "exact": true,
+    "ms": 2705,
+    "usage": {
+      "prompt_tokens": 63,
+      "completion_tokens": 4,
+      "total_tokens": 67,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 2.499284505844116
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:38:08.042Z"
+  },
+  {
+    "key": "mistral-small",
+    "provider": "cloudflare",
+    "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+    "variant": "production",
+    "status": 200,
+    "ok": true,
+    "exact": true,
+    "ms": 359,
+    "usage": {
+      "prompt_tokens": 35,
+      "completion_tokens": 6,
+      "total_tokens": 41,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 1.4185880422592163
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:38:08.576Z"
+  },
+  {
+    "key": "or-inkling-small",
+    "model": "thinkingmachines/inkling-small:free",
+    "provider": "openrouter",
+    "variant": "production",
+    "ok": false,
+    "status": 403,
+    "code": 403,
+    "error": "thinkingmachines/inkling-small:free is only available on agentic harnesses. Try plugging it into a coding agent or productivity app listed on https://openrouter.ai/apps",
+    "ms": 64,
+    "checked_at": "2026-10-12T13:38:09.024Z"
+  },
+  {
+    "key": "or-laguna-xs",
+    "model": "poolside/laguna-xs-2.1:free",
+    "provider": "openrouter",
+    "variant": "production",
+    "ok": false,
+    "status": 404,
+    "code": 404,
+    "error": "No endpoints found matching your data policy (Free model training). Configure: https://openrouter.ai/settings/privacy",
+    "ms": 393,
+    "checked_at": "2026-10-12T13:38:10.046Z"
+  },
+  {
+    "key": "qwen3",
+    "provider": "cloudflare",
+    "model": "@cf/qwen/qwen3-30b-a3b-fp8",
+    "variant": "production",
+    "status": 200,
+    "ok": true,
+    "exact": true,
+    "ms": 1200,
+    "usage": {
+      "prompt_tokens": 41,
+      "completion_tokens": 125,
+      "total_tokens": 166,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 3.9989542961120605
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:38:11.446Z"
+  },
+  {
+    "key": "or-nemotron-lightning",
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "provider": "openrouter",
+    "variant": "production",
+    "ok": false,
+    "status": 404,
+    "code": 404,
+    "error": "No endpoints found matching your data policy (Free model training). Configure: https://openrouter.ai/settings/privacy",
+    "ms": 106,
+    "checked_at": "2026-10-12T13:38:12.393Z"
+  },
+  {
+    "key": "or-gemma26",
+    "model": "google/gemma-4-26b-a4b-it:free",
+    "provider": "openrouter",
+    "variant": "production",
+    "ok": false,
+    "status": 429,
+    "code": 429,
+    "error": "Provider returned error",
+    "ms": 4522,
+    "checked_at": "2026-10-12T13:38:17.358Z"
+  },
+  {
+    "key": "gemini-lite31",
+    "model": "gemini-3.1-flash-lite",
+    "provider": "gemini",
+    "variant": "production",
+    "ok": true,
+    "status": 200,
+    "exact": true,
+    "ms": 6562,
+    "usage": {
+      "source": "provider",
+      "provider": "gemini",
+      "input_tokens": 30,
+      "output_tokens": 100,
+      "total_tokens": 130,
+      "reasoning_tokens": 0,
+      "cached_input_tokens": 0
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:38:24.274Z"
+  },
+  {
+    "key": "groq-gpt-20b",
+    "model": "openai/gpt-oss-20b",
+    "provider": "groq",
+    "variant": "production",
+    "ok": true,
+    "status": 200,
+    "exact": true,
+    "ms": 375,
+    "usage": {
+      "source": "provider",
+      "provider": "groq",
+      "input_tokens": 102,
+      "output_tokens": 22,
+      "total_tokens": 124,
+      "reasoning_tokens": 10,
+      "cached_input_tokens": 0
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:38:24.960Z"
+  },
+  {
+    "key": "gpt-oss-20b",
+    "provider": "cloudflare",
+    "model": "@cf/openai/gpt-oss-20b",
+    "variant": "production",
+    "status": 200,
+    "ok": true,
+    "exact": true,
+    "ms": 1277,
+    "usage": {
+      "prompt_tokens": 101,
+      "completion_tokens": 30,
+      "total_tokens": 131,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 2.6545428
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:38:26.630Z"
+  },
+  {
+    "key": "or-apodex-mini",
+    "model": "apodex/apodex-1.1-mini:free",
+    "provider": "openrouter",
+    "variant": "production",
+    "ok": true,
+    "status": 200,
+    "exact": true,
+    "ms": 2006,
+    "usage": {
+      "source": "provider",
+      "provider": "openrouter",
+      "input_tokens": 43,
+      "output_tokens": 133,
+      "total_tokens": 176,
+      "reasoning_tokens": 133,
+      "cached_input_tokens": 0
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:38:29.071Z"
+  },
+  {
+    "key": "or-dots-note",
+    "model": "dots-studio/dots-3-note-preview:free",
+    "provider": "openrouter",
+    "variant": "production",
+    "ok": true,
+    "status": 200,
+    "exact": true,
+    "ms": 1810,
+    "usage": {
+      "source": "provider",
+      "provider": "openrouter",
+      "input_tokens": 35,
+      "output_tokens": 49,
+      "total_tokens": 84,
+      "reasoning_tokens": 49,
+      "cached_input_tokens": 0
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:38:31.191Z"
+  },
+  {
+    "key": "or-nemotron-omni",
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "provider": "openrouter",
+    "variant": "production",
+    "ok": false,
+    "status": 404,
+    "code": 404,
+    "error": "No endpoints found matching your data policy (Free model training). Configure: https://openrouter.ai/settings/privacy",
+    "ms": 103,
+    "checked_at": "2026-10-12T13:38:31.638Z"
+  },
+  {
+    "key": "gemini-lite25",
+    "model": "gemini-2.5-flash-lite",
+    "provider": "gemini",
+    "variant": "production",
+    "ok": false,
+    "status": 404,
+    "code": null,
+    "error": "Provider request failed",
+    "ms": 373,
+    "checked_at": "2026-10-12T13:38:32.333Z"
+  },
+  {
+    "key": "llama-fp8",
+    "provider": "cloudflare",
+    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
+    "variant": "production",
+    "status": 200,
+    "ok": true,
+    "exact": true,
+    "ms": 868,
+    "usage": {
+      "prompt_tokens": 44,
+      "completion_tokens": 4,
+      "total_tokens": 48,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 0.7107617817819118
+    },
+    "finish_reason": null,
+    "checked_at": "2026-10-12T13:38:33.591Z"
+  },
+  {
+    "key": "or-lfm",
+    "model": "liquid/lfm-2.5-2.6b:free",
+    "provider": "openrouter",
+    "variant": "production",
+    "ok": false,
+    "status": 404,
+    "code": 404,
+    "error": "No endpoints found matching your data policy (Free model training). Configure: https://openrouter.ai/settings/privacy",
+    "ms": 64,
+    "checked_at": "2026-10-12T13:38:33.970Z"
+  },
+  {
+    "key": "gemini-flash38",
+    "model": "gemini-3.8-flash",
+    "provider": "gemini",
+    "variant": "production",
+    "ok": true,
+    "status": 200,
+    "exact": true,
+    "ms": 30593,
+    "usage": {
+      "source": "provider",
+      "provider": "gemini",
+      "input_tokens": 30,
+      "output_tokens": 4,
+      "total_tokens": 34,
+      "reasoning_tokens": 0,
+      "cached_input_tokens": 0
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:42:24.651Z"
+  },
+  {
+    "key": "or-gemma31",
+    "model": "google/gemma-4-31b-it:free",
+    "provider": "openrouter",
+    "variant": "production",
+    "ok": false,
+    "status": 429,
+    "code": 429,
+    "error": "Provider returned error",
+    "detail": "google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own key to accumulate your rate limits: https://openrouter.ai/settings/integrations",
+    "upstream": "Google AI Studio",
+    "retry_after": null,
+    "ms": 826,
+    "checked_at": "2026-10-12T13:42:27.695Z"
+  },
+  {
+    "key": "or-gemma26",
+    "model": "google/gemma-4-26b-a4b-it:free",
+    "provider": "openrouter",
+    "variant": "production",
+    "ok": false,
+    "status": 429,
+    "code": 429,
+    "error": "Provider returned error",
+    "detail": "google/gemma-4-26b-a4b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own key to accumulate your rate limits: https://openrouter.ai/settings/integrations",
+    "upstream": "Google AI Studio",
+    "retry_after": null,
+    "ms": 712,
+    "checked_at": "2026-10-12T13:42:30.272Z"
+  },
+  {
+    "key": "gemini-lite25",
+    "model": "gemini-2.5-flash-lite",
+    "provider": "gemini",
+    "variant": "production",
+    "ok": false,
+    "status": 404,
+    "code": "NOT_FOUND",
+    "error": "This model models/gemini-2.5-flash-lite is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite for the latest features and improvements. We recommend you to use the Interactions API (https://ai.google.dev/gemini-api/docs/get-started).",
+    "detail": "",
+    "upstream": null,
+    "retry_after": null,
+    "ms": 340,
+    "checked_at": "2026-10-12T13:42:31.604Z"
+  },
+  {
+    "key": "or-inkling",
+    "model": "thinkingmachines/inkling:free",
+    "provider": "openrouter",
+    "variant": "agent",
+    "ok": false,
+    "status": 403,
+    "code": 403,
+    "error": "thinkingmachines/inkling:free is only available on agentic harnesses. Try plugging it into a coding agent or productivity app listed on https://openrouter.ai/apps",
+    "detail": "",
+    "upstream": null,
+    "retry_after": null,
+    "ms": 387,
+    "checked_at": "2026-10-12T13:50:21.993Z"
+  },
+  {
+    "key": "or-inkling-small",
+    "model": "thinkingmachines/inkling-small:free",
+    "provider": "openrouter",
+    "variant": "agent",
+    "ok": false,
+    "status": 403,
+    "code": 403,
+    "error": "thinkingmachines/inkling-small:free is only available on agentic harnesses. Try plugging it into a coding agent or productivity app listed on https://openrouter.ai/apps",
+    "detail": "",
+    "upstream": null,
+    "retry_after": null,
+    "ms": 436,
+    "checked_at": "2026-10-12T13:50:25.571Z"
+  },
+  {
+    "key": "gemini-lite25",
+    "model": "gemini-2.5-flash-lite",
+    "provider": "gemini",
+    "variant": "native",
+    "ok": false,
+    "status": 404,
+    "code": "NOT_FOUND",
+    "error": "This model models/gemini-2.5-flash-lite is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite for the latest features and improvements. We recommend you to use the Interactions API (https://ai.google.dev/gemini-api/docs/get-started).",
+    "detail": "",
+    "upstream": null,
+    "retry_after": null,
+    "ms": 377,
+    "checked_at": "2026-10-12T13:51:31.881Z"
+  },
+  {
+    "key": "or-nemotron-ultra",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "provider": "openrouter",
+    "variant": "responses",
+    "ok": false,
+    "status": 404,
+    "code": 404,
+    "error": "No endpoints found matching your data policy (Free model training). Configure: https://openrouter.ai/settings/privacy",
+    "detail": "",
+    "upstream": null,
+    "retry_after": null,
+    "ms": 406,
+    "checked_at": "2026-10-12T13:51:33.992Z"
+  },
+  {
+    "key": "cf-nemotron-super",
+    "model": "@cf/nvidia/nemotron-3-120b-a12b",
+    "provider": "cloudflare",
+    "variant": "production",
+    "error": "Unknown model",
+    "checked_at": "2026-10-12T13:52:59.051Z"
+  },
+  {
+    "key": "cf-gemma26",
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "provider": "cloudflare",
+    "variant": "production",
+    "error": "Unknown model",
+    "checked_at": "2026-10-12T13:52:59.267Z"
+  },
+  {
+    "key": "cf-nemotron-super",
+    "provider": "cloudflare",
+    "model": "@cf/nvidia/nemotron-3-120b-a12b",
+    "variant": "production",
+    "status": 200,
+    "ok": true,
+    "html_complete": false,
+    "document_length": 12,
+    "exact": true,
+    "ms": 992,
+    "usage": {
+      "prompt_tokens": 53,
+      "completion_tokens": 20,
+      "total_tokens": 73,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 5.105
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:53:49.524Z"
+  },
+  {
+    "key": "cf-gemma26",
+    "provider": "cloudflare",
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "variant": "production",
+    "status": 200,
+    "ok": true,
+    "html_complete": false,
+    "document_length": 12,
+    "exact": true,
+    "ms": 319,
+    "usage": {
+      "prompt_tokens": 47,
+      "completion_tokens": 5,
+      "total_tokens": 52,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 0.5636363625526428
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:53:49.986Z"
+  },
+  {
+    "key": "gemini-flash38",
+    "model": "gemini-3.8-flash",
+    "provider": "gemini",
+    "variant": "html",
+    "ok": false,
+    "status": 503,
+    "code": "UNAVAILABLE",
+    "error": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+    "detail": "",
+    "upstream": null,
+    "retry_after": null,
+    "ms": 10746,
+    "checked_at": "2026-10-12T13:55:39.894Z"
+  },
+  {
+    "key": "qwen38",
+    "provider": "cloudflare",
+    "model": "@cf/qwen/qwen3.8-27b",
+    "variant": "html",
+    "status": 200,
+    "ok": true,
+    "html_complete": true,
+    "document_length": 1964,
+    "exact": false,
+    "ms": 19776,
+    "usage": {
+      "prompt_tokens": 574,
+      "completion_tokens": 732,
+      "total_tokens": 1306,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 236.42726135253906
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:56:00.627Z"
+  },
+  {
+    "key": "groq-gpt-120b",
+    "model": "openai/gpt-oss-120b",
+    "provider": "groq",
+    "variant": "html",
+    "ok": true,
+    "status": 200,
+    "html_complete": true,
+    "document_length": 4065,
+    "exact": false,
+    "ms": 3166,
+    "usage": {
+      "source": "provider",
+      "provider": "groq",
+      "input_tokens": 616,
+      "output_tokens": 1378,
+      "total_tokens": 1994,
+      "reasoning_tokens": 38,
+      "cached_input_tokens": 0
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:56:04.983Z"
+  },
+  {
+    "key": "gpt-oss-120b",
+    "provider": "cloudflare",
+    "model": "@cf/openai/gpt-oss-120b",
+    "variant": "html",
+    "status": 200,
+    "ok": true,
+    "html_complete": true,
+    "document_length": 2962,
+    "exact": false,
+    "ms": 18588,
+    "usage": {
+      "prompt_tokens": 609,
+      "completion_tokens": 1471,
+      "total_tokens": 2080,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 119.6725845336914
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:56:24.452Z"
+  },
+  {
+    "key": "or-north-code",
+    "model": "cohere/north-mini-code:free",
+    "provider": "openrouter",
+    "variant": "html",
+    "ok": true,
+    "status": 200,
+    "html_complete": false,
+    "document_length": 21,
+    "exact": false,
+    "ms": 20360,
+    "usage": {
+      "source": "provider",
+      "provider": "openrouter",
+      "input_tokens": 536,
+      "output_tokens": 2797,
+      "total_tokens": 3333,
+      "reasoning_tokens": 0,
+      "cached_input_tokens": 0
+    },
+    "finish_reason": "length",
+    "checked_at": "2026-10-12T13:56:45.788Z"
+  },
+  {
+    "key": "glm-flash",
+    "provider": "cloudflare",
+    "model": "@cf/zai-org/glm-4.7-flash",
+    "variant": "html",
+    "status": 200,
+    "ok": true,
+    "html_complete": true,
+    "document_length": 11355,
+    "exact": false,
+    "ms": 46807,
+    "usage": {
+      "prompt_tokens": 548,
+      "completion_tokens": 2708,
+      "total_tokens": 3256,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 101.5852
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:57:33.267Z"
+  },
+  {
+    "key": "qwen-coder",
+    "provider": "cloudflare",
+    "model": "@cf/qwen/qwen2.5-coder-32b-instruct",
+    "variant": "html",
+    "status": 200,
+    "ok": true,
+    "html_complete": true,
+    "document_length": 2695,
+    "exact": false,
+    "ms": 30968,
+    "usage": {
+      "prompt_tokens": 563,
+      "completion_tokens": 1027,
+      "total_tokens": 1590,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 127.143636363543
+    },
+    "finish_reason": null,
+    "checked_at": "2026-10-12T13:58:04.411Z"
+  },
+  {
+    "key": "gemini-lite35",
+    "model": "gemini-3.5-flash-lite",
+    "provider": "gemini",
+    "variant": "html",
+    "ok": true,
+    "status": 200,
+    "html_complete": true,
+    "document_length": 4446,
+    "exact": false,
+    "ms": 4951,
+    "usage": {
+      "source": "provider",
+      "provider": "gemini",
+      "input_tokens": 570,
+      "output_tokens": 1673,
+      "total_tokens": 2243,
+      "reasoning_tokens": 0,
+      "cached_input_tokens": 0
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:58:10.273Z"
+  },
+  {
+    "key": "llama-70b",
+    "provider": "cloudflare",
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "variant": "html",
+    "status": 200,
+    "ok": true,
+    "html_complete": true,
+    "document_length": 1695,
+    "exact": false,
+    "ms": 14799,
+    "usage": {
+      "prompt_tokens": 576,
+      "completion_tokens": 600,
+      "total_tokens": 1176,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 138.2437744140625
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:58:25.865Z"
+  },
+  {
+    "key": "mistral-small",
+    "provider": "cloudflare",
+    "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+    "variant": "html",
+    "status": 200,
+    "ok": true,
+    "html_complete": true,
+    "document_length": 2198,
+    "exact": false,
+    "ms": 18261,
+    "usage": {
+      "prompt_tokens": 575,
+      "completion_tokens": 819,
+      "total_tokens": 1394,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 59.67837142944336
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:58:44.318Z"
+  },
+  {
+    "key": "qwen3",
+    "provider": "cloudflare",
+    "model": "@cf/qwen/qwen3-30b-a3b-fp8",
+    "variant": "html",
+    "status": 200,
+    "ok": true,
+    "html_complete": true,
+    "document_length": 2269,
+    "exact": false,
+    "ms": 9603,
+    "usage": {
+      "prompt_tokens": 563,
+      "completion_tokens": 1371,
+      "total_tokens": 1934,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 44.38454818725586
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:58:54.120Z"
+  },
+  {
+    "key": "gemini-lite31",
+    "model": "gemini-3.1-flash-lite",
+    "provider": "gemini",
+    "variant": "html",
+    "ok": true,
+    "status": 200,
+    "html_complete": true,
+    "document_length": 4203,
+    "exact": false,
+    "ms": 27152,
+    "usage": {
+      "source": "provider",
+      "provider": "gemini",
+      "input_tokens": 570,
+      "output_tokens": 1466,
+      "total_tokens": 2036,
+      "reasoning_tokens": 0,
+      "cached_input_tokens": 0
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:59:22.274Z"
+  },
+  {
+    "key": "groq-gpt-20b",
+    "model": "openai/gpt-oss-20b",
+    "provider": "groq",
+    "variant": "html",
+    "ok": true,
+    "status": 200,
+    "html_complete": true,
+    "document_length": 3259,
+    "exact": false,
+    "ms": 1755,
+    "usage": {
+      "source": "provider",
+      "provider": "groq",
+      "input_tokens": 616,
+      "output_tokens": 1077,
+      "total_tokens": 1693,
+      "reasoning_tokens": 26,
+      "cached_input_tokens": 0
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:59:26.165Z"
+  },
+  {
+    "key": "gpt-oss-20b",
+    "provider": "cloudflare",
+    "model": "@cf/openai/gpt-oss-20b",
+    "variant": "html",
+    "status": 200,
+    "ok": true,
+    "html_complete": true,
+    "document_length": 3024,
+    "exact": false,
+    "ms": 13552,
+    "usage": {
+      "prompt_tokens": 615,
+      "completion_tokens": 1508,
+      "total_tokens": 2123,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 52.3090386
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T13:59:40.619Z"
+  },
+  {
+    "key": "or-apodex-mini",
+    "model": "apodex/apodex-1.1-mini:free",
+    "provider": "openrouter",
+    "variant": "html",
+    "ok": false,
+    "status": 200,
+    "html_complete": false,
+    "document_length": 0,
+    "exact": false,
+    "ms": 12360,
+    "usage": {
+      "source": "provider",
+      "provider": "openrouter",
+      "input_tokens": 572,
+      "output_tokens": 2800,
+      "total_tokens": 3372,
+      "reasoning_tokens": 2596,
+      "cached_input_tokens": 0
+    },
+    "finish_reason": "length",
+    "checked_at": "2026-10-12T13:59:53.553Z"
+  },
+  {
+    "key": "or-dots-note",
+    "model": "dots-studio/dots-3-note-preview:free",
+    "provider": "openrouter",
+    "variant": "html",
+    "ok": false,
+    "status": 200,
+    "html_complete": false,
+    "document_length": 0,
+    "exact": false,
+    "ms": 33428,
+    "usage": {
+      "source": "provider",
+      "provider": "openrouter",
+      "input_tokens": 557,
+      "output_tokens": 2800,
+      "total_tokens": 3357,
+      "reasoning_tokens": 2800,
+      "cached_input_tokens": 0
+    },
+    "finish_reason": "length",
+    "checked_at": "2026-10-12T14:00:27.824Z"
+  },
+  {
+    "key": "llama-fp8",
+    "provider": "cloudflare",
+    "model": "@cf/meta/llama-3.1-8b-instruct-fp8",
+    "variant": "html",
+    "status": 200,
+    "ok": true,
+    "html_complete": true,
+    "document_length": 3684,
+    "exact": false,
+    "ms": 51479,
+    "usage": {
+      "prompt_tokens": 557,
+      "completion_tokens": 916,
+      "total_tokens": 1473,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 31.60779945459217
+    },
+    "finish_reason": null,
+    "checked_at": "2026-10-12T14:01:19.754Z"
+  },
+  {
+    "key": "cf-nemotron-super",
+    "provider": "cloudflare",
+    "model": "@cf/nvidia/nemotron-3-120b-a12b",
+    "variant": "html",
+    "status": 200,
+    "ok": true,
+    "html_complete": true,
+    "document_length": 2761,
+    "exact": false,
+    "ms": 11971,
+    "usage": {
+      "prompt_tokens": 593,
+      "completion_tokens": 1075,
+      "total_tokens": 1668,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 172.88500000000002
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T14:01:31.903Z"
+  },
+  {
+    "key": "cf-gemma26",
+    "provider": "cloudflare",
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "variant": "html",
+    "status": 200,
+    "ok": true,
+    "html_complete": true,
+    "document_length": 4927,
+    "exact": false,
+    "ms": 65972,
+    "usage": {
+      "prompt_tokens": 587,
+      "completion_tokens": 1818,
+      "total_tokens": 2405,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 54.918182373046875
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T14:02:38.031Z"
+  },
+  {
+    "key": "gemini-flash38",
+    "model": "gemini-3.8-flash",
+    "provider": "gemini",
+    "variant": "native-html",
+    "ok": false,
+    "status": 503,
+    "code": "UNAVAILABLE",
+    "error": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+    "detail": "",
+    "upstream": null,
+    "retry_after": null,
+    "ms": 1385,
+    "checked_at": "2026-10-12T14:13:39.310Z"
+  },
+  {
+    "key": "or-north-code",
+    "model": "cohere/north-mini-code:free",
+    "provider": "openrouter",
+    "variant": "html-full",
+    "ok": true,
+    "status": 200,
+    "html_complete": true,
+    "document_length": 4559,
+    "exact": false,
+    "ms": 29124,
+    "usage": {
+      "source": "provider",
+      "provider": "openrouter",
+      "input_tokens": 536,
+      "output_tokens": 4134,
+      "total_tokens": 4670,
+      "reasoning_tokens": 0,
+      "cached_input_tokens": 0
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T14:16:32.906Z"
+  },
+  {
+    "key": "or-apodex-mini",
+    "model": "apodex/apodex-1.1-mini:free",
+    "provider": "openrouter",
+    "variant": "html-full",
+    "ok": true,
+    "status": 200,
+    "html_complete": true,
+    "document_length": 4496,
+    "exact": false,
+    "ms": 42959,
+    "usage": {
+      "source": "provider",
+      "provider": "openrouter",
+      "input_tokens": 572,
+      "output_tokens": 9608,
+      "total_tokens": 10180,
+      "reasoning_tokens": 6684,
+      "cached_input_tokens": 448
+    },
+    "finish_reason": "stop",
+    "checked_at": "2026-10-12T14:17:18.392Z"
+  },
+  {
+    "key": "or-dots-note",
+    "model": "dots-studio/dots-3-note-preview:free",
+    "provider": "openrouter",
+    "variant": "html-full",
+    "ok": false,
+    "status": null,
+    "code": "TimeoutError",
+    "error": "Diagnostic deadline",
+    "ms": 75057,
+    "checked_at": "2026-10-12T14:18:34.909Z"
+  },
+  {
+    "key": "or-dots-note",
+    "model": "dots-studio/dots-3-note-preview:free",
+    "provider": "openrouter",
+    "variant": "html-no-thinking",
+    "ok": false,
+    "status": null,
+    "code": "TimeoutError",
+    "error": "Diagnostic deadline",
+    "ms": 75068,
+    "checked_at": "2026-10-12T14:29:23.722Z"
+  }
+]

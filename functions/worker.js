@@ -58,8 +58,9 @@ function demoPage(data){
 }
 
 function aiFailure(error){
- if(['TimeoutError','AbortError'].includes(error?.name))return {code:'timeout',terminal:true};
- if(error?.aiReason)return {code:error.aiReason,terminal:error.aiReason==='timeout',blockProvider:error.aiReason==='connection'||error.aiBlockProvider===true};
+ if(['TimeoutError','AbortError'].includes(error?.name))return {code:'timeout',terminal:false};
+ if(error?.code==='provider_timeout')return {code:'timeout',terminal:false};
+ if(error?.aiReason)return {code:error.aiReason,terminal:false,blockProvider:error.aiReason==='connection'||error.aiBlockProvider===true};
  const message=String(error?.message||'').toLowerCase();
  if(/3036|daily free allocation|daily.*neuron|quota.*exceed/.test(message))return {code:'daily_allowance',terminal:false,blockProvider:true};
  if(error?.code==='generation_timeout')return {code:'timeout',terminal:true};
@@ -108,7 +109,7 @@ async function createAiDraft(env,start,prompt,preference='auto',progress=async()
    attempts++;
    const request=['groq','openrouter','gemini'].includes(provider)?backend(env,provider+'_generate',{job_id:start.job.id,model:model.key,messages:prepared,max_completion_tokens:provider==='groq'?maxTokens:model.maxOutputTokens,timeout_ms:Math.min(80000,remaining-3000)},token,Math.min(90000,remaining)):env.AI.run(model.id,{messages,...model.parameters,stream:false});
    const result=await Promise.race([request,
-    new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(new Error('Generation deadline'),{code:'generation_timeout'})),remaining);})]);
+    new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(new Error('Generation deadline'),{code:remaining>80000?'provider_timeout':'generation_timeout'})),Math.min(80000,remaining));})]);
    await progress({phase:'validating',model:model.key,message:'Checking the returned document and removing executable code.'});
    return {...generatedPage(result),model:model.name,modelKey:model.key,usage:normaliseAiUsage(result.canvas_usage||result,provider)};
   }catch(error){

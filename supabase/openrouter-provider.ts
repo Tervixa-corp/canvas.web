@@ -1,3 +1,4 @@
+import {providerFailure} from './ai-errors.ts';
 import {aiModels} from '../shared/ai-models.js';
 import {normaliseAiUsage} from '../shared/ai-usage.js';
 
@@ -54,7 +55,7 @@ export function availableOpenRouterKeys(config:any){
 export function publicOpenRouterStatus(config:any){
  const connection=config.openrouter_connection;
  return {openrouter_saved:!!config.openrouter_api_key,openrouter:connection?{ready:availableOpenRouterKeys(config).length>0,checked_at:connection.checked_at,
-  message:connection.key_revision===config.openrouter_api_key?.iv?connection.message:'The saved key changed. Check its access again.',
+  message:connection.key_revision===config.openrouter_api_key?.iv?(availableOpenRouterKeys(config).length+' supported free models currently connected. Generation limits can vary by model.'):'The saved key changed. Check its access again.',
   quota:connection.quota||null,model_count:availableOpenRouterKeys(config).length,free_only:true}:{}};
 }
 export async function handleOpenRouter(c:any){
@@ -103,7 +104,7 @@ export async function handleOpenRouter(c:any){
   if(details.parameters.includes('include_reasoning'))body.include_reasoning=false;
   if(details.parameters.includes('tool_choice'))body.tool_choice='none';
   const response=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','HTTP-Referer':'https://canvas.tervixa.in','X-OpenRouter-Title':'Tervixa Canvas'},redirect:'error',signal:AbortSignal.timeout(remaining),body:JSON.stringify(body)});
-  if(!response.ok){await response.body?.cancel();const reason=[402,429].includes(response.status)?'rate_limit':[401,403].includes(response.status)?'connection':response.status===404?'model_unavailable':response.status===400?'context_limit':'capacity';return respond({error:'OpenRouter could not complete this free request.',ai_reason:reason,ai_block_provider:[401,402,403,429].includes(response.status)},response.status===429?429:503);}
+  if(!response.ok)return respond(await providerFailure(response,'openrouter'),response.status===429?429:503);
   const result=await readJson(response),content=result.choices?.[0]?.message?.content;
   if(typeof content!=='string')return respond({error:'OpenRouter did not return website text.',ai_reason:'incomplete_page'},503);
   return respond({choices:[{message:{content}}],canvas_usage:normaliseAiUsage(result,'openrouter')});
