@@ -43,7 +43,7 @@ Extra features, domains, renewal and external provider costs need separate agree
 
 The first-project human Try and pay offer opens a brief and dashboard. It does not promise a finished human website before payment.
 
-A first AI trial lasts 30 days, receives 100 welcome credits once, and supports one website. Successful first generation costs 20 credits and edits 10. Failed jobs refund credits. The current global safeguard allows 8 jobs/day and 6 per user, resetting at 00:00 UTC (5:30 AM IST); provider capacity may be exhausted earlier. No unlimited AI promise is made. Pro/Ultra and credit-pack prices are visible as planned prices but purchases are paused by both the interface and API.
+A first AI trial lasts 30 days, receives 100 welcome credits once, and supports one website. AI work costs 1 credit per 5,000 input tokens plus 1 per 2,000 output tokens, rounded up to 0.01. A displayed maximum is reserved; actual provider usage is settled on success and unused credits return. Failed jobs and unsuccessful fallbacks cost zero. Missing usage counters waive the AI charge. Canvas has no daily request-count cap; provider rate limits and free allowances still apply. No unlimited AI promise is made. Pro/Ultra and credit-pack prices are visible as planned prices but purchases are paused by both the interface and API.
 
 ## Publishing and files
 
@@ -120,7 +120,7 @@ The Supabase proxy accepts only worker-authenticated requests for a pending job 
 
 Fourteen supported free routes were listed on 12 October 2026: Nemotron 3 Ultra, Inkling, Laguna S 2.1, North Mini Code, Nemotron 3 Super, Gemma 4 31B, Inkling Small, Laguna XS 2.1, Nemotron 3.5 Lightning, Gemma 4 26B A4B, Apodex 1.1 Mini, Dots3 Note Preview, Nemotron 3 Nano Omni and LFM2.5 2.6B. Free/preview routes can expire or disappear. The dedicated content-safety classifier is excluded from website generation. This ordering is a Canvas recommendation inferred from task fit, not a measured universal quality ranking.
 
-If the key API reports a daily free-request balance, settings show used/remaining counts at the last access check. Shared quota or account-credit restrictions block the OpenRouter provider for that job and try another connected provider. Canvas never buys OpenRouter credits. The normal one-charge-per-success wallet and idempotent refund handling remain; the eight studio jobs/day limit is not expanded by connecting more providers. No inference was run during this connection implementation.
+If the key API reports a daily free-request balance, settings show used/remaining counts at the last access check. Shared quota or account-credit restrictions block the OpenRouter provider for that job and try another connected provider. Canvas never buys OpenRouter credits. The wallet now settles token-based charges on success with idempotent credit returns; Canvas has no daily request-count cap. No inference was run during this connection implementation.
 
 Apply `supabase/openrouter-models.sql` and include `supabase/openrouter-provider.ts` in the `canvas-api` bundle. Sources: [free variants](https://openrouter.ai/docs/guides/routing/model-variants/free), [key and limits API](https://openrouter.ai/docs/api_reference/limits), [provider constraints](https://openrouter.ai/docs/guides/routing/provider-selection) and [chat API](https://openrouter.ai/docs/api_reference/overview).
 
@@ -130,7 +130,7 @@ Groq can now be connected in **Studio settings → Groq AI connection**. The own
 
 Groq keys are AES-GCM encrypted in private Supabase settings using the existing key protection mechanism. The browser receives connection status only. Generation uses a worker-authenticated Supabase proxy for a pending job owned by the signed-in customer; the key never crosses into the frontend, source repository or worker response. Replacing a key invalidates its previous access check. Disconnecting removes the private key and its connection record.
 
-The current shared order starts with Gemini 3.8 Flash when connected, OpenRouter Nemotron 3 Ultra, Cloudflare Qwen3.8, then Groq GPT-OSS 120B. Only checked connected models participate. Website task fit and full-draft context drive this recommendation; it is not a measured quality benchmark. The route caps actual model requests at three, skipping a provider with an exhausted shared allowance or invalid connection. Groq 20B offers an additional smaller fallback. The existing eight studio jobs/day and six/customer safeguards remain.
+The current shared order starts with Gemini 3.8 Flash when connected, OpenRouter Nemotron 3 Ultra, Cloudflare Qwen3.8, then Groq GPT-OSS 120B. Only checked connected models participate. Website task fit and full-draft context drive this recommendation; it is not a measured quality benchmark. The route caps actual model requests at three, skipping a provider with an exhausted shared allowance or invalid connection. Groq 20B offers an additional smaller fallback. Provider limits, one active request per project and the displayed token-credit budget remain; the Canvas eight/day and six/customer caps have been removed.
 
 Groq's documented Free plan currently allows 8,000 tokens/minute for each GPT-OSS model. Canvas budgets up to 7,500 estimated input + reserved output tokens using conservative UTF-8 accounting, leaving a margin, and caps output at 5,000 tokens with low reasoning effort. A request too large for that budget skips Groq without truncating the existing HTML. Actual provider token limits can still reject a request; those failures fall back and do not add a Canvas wallet charge. No billing plan or paid service tier is enabled by Canvas. Free-plan status is the owner's confirmation; the model-list API does not verify billing status.
 
@@ -152,3 +152,7 @@ AI desktop previews use a real 1440 × 900 iframe viewport; mobile previews use 
 Code is read-only and can be copied or downloaded after an explicit click. Web browsing uses a sandboxed external iframe; websites that deny framing must be opened in a new tab. Browsing is manual and is not an AI research tool. No customer source, prompt or file is forwarded to a browsed website.
 
 For this upgrade, apply `supabase/ai-workspace-upgrade.sql` before deploying the updated `canvas-api` and its relative dependencies, then deploy Pages. The worker streams bounded public activity events; the backend accepts progress only from an authenticated worker for the request owner. The Pages build copies the worker and model module into the output. No customer generation or automated tests were run in this update.
+
+## Token-based AI credits — 12 October
+
+See [AI-CREDITS.md](docs/AI-CREDITS.md) for the shared token rates, maximum reservations, settlement, missing-counter policy, user/admin displays and deployment order. The current default and fallback recommendation is retained.

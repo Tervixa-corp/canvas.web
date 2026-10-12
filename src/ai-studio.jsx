@@ -7,6 +7,8 @@ import {DemoPreview} from './folder-demos';
 import './ai-studio.css';
 import {AiWorkbench,AiModelSelector,AiModelGuide} from './ai-workbench';
 import {validAiModel,cloudflareModelKeys} from '../shared/ai-models';
+import {creditQuote,creditText} from '../shared/ai-usage.js';
+import {AiCreditRate} from './ai-credits.jsx';
 
 const Link=({to,children,secondary=false})=><a className={'button '+(secondary?'secondary':'')} href={'#'+to}>{children}</a>;
 const Note=({children,error=false})=>children?<div className={'notice '+(error?'error':'')} role={error?'alert':'status'}>{children}</div>:null;
@@ -54,12 +56,12 @@ export function AiStudio({project,data,refresh,planId}){
  const availableKeys=data.ai_models||cloudflareModelKeys;
  useEffect(()=>{if(model!=='auto'&&!availableKeys.includes(model))setModelValue('auto');},[model,availableKeys.join('|')]);
  const p=project||created,projectId=p?.id,credits=p?wallet(p,data):Math.min(Number(data.profile.credits)||0,100);
- const cost=p?.latest_version_id?10:20,publicationReserve=p?.published_at?5:20;
+ const cost=creditQuote({brief:p?.brief||prompt.trim(),html:p?.latest_html||''},prompt.trim(),model,availableKeys).maxCredits,publicationReserve=p?.published_at?5:20;
  const aiUntil=p?(p.billing_model==='project'?p.ai_plan_until:data.profile.plan_until):null;
  const activePlan=!p||!!aiUntil&&new Date(aiUntil)>new Date();
  const pending=requests.some(request=>request.state==='pending');
  const creationAvailable=first&&selected==='trial'||selected!=='trial'&&data.paid_ai_ready;
- const canGenerate=!pending&&(p?activePlan&&credits>=cost:creationAvailable&&title.trim().length>0&&(selected!=='trial'||credits>=20));
+ const canGenerate=!pending&&(p?activePlan&&credits>=cost:creationAvailable&&title.trim().length>0&&(selected!=='trial'||credits>=cost));
  const safeHtml=DOMPurify.sanitize(p?.latest_html||'',{WHOLE_DOCUMENT:true,ADD_TAGS:['style'],FORBID_TAGS:['script','iframe','object','embed','base'],FORBID_ATTR:['srcdoc']});
  function setModel(value){if(!validAiModel(value))return;setModelValue(value);try{localStorage.setItem('canvas-ai-model-'+data.profile.id+'-'+(projectId||'new'),value);}catch{}}
  const loadHistory=useCallback(async()=>{if(!projectId)return;try{const d=await api('ai_history',{project_id:projectId});const signature=d.requests.map(request=>request.id+':'+request.state).join('|');const changed=historySignature.current&&signature!==historySignature.current;historySignature.current=signature;setRequests(d.requests);setHistoryError('');if(changed)await refresh();}catch(e){setHistoryError(e.message);}},[projectId,refresh]);
@@ -69,15 +71,15 @@ export function AiStudio({project,data,refresh,planId}){
  async function sync(id=projectId){const next=await refresh();if(id&&!project){const saved=next?.projects?.find(x=>x.id===id);if(saved){setCreated(saved);createdRef.current=saved;}}return next;}
  async function operate(fn){if(running.current)return false;running.current=true;setBusy(true);setError('');setNote('');try{const message=await fn();await sync(createdRef.current?.id||projectId);await loadHistory();if(message)setNote(message);return true;}catch(e){setError(e.message);await sync(createdRef.current?.id||projectId).catch(()=>{});await loadHistory();return false;}finally{running.current=false;setBusy(false);}}
  async function submit(event){event.preventDefault();if(!canGenerate||!prompt.trim()||running.current)return;const instructions=prompt.trim(),name=title.trim();
-  if(p&&credits-cost<publicationReserve&&!window.confirm('This request will leave fewer than '+publicationReserve+' credits for Canvas subdomain publishing. Continue? A free Canvas link uses no publishing credits.'))return;
+  if(p&&credits-cost<publicationReserve&&!window.confirm('This request may leave fewer than '+publicationReserve+' credits for Canvas subdomain publishing. Continue? A free Canvas link uses no publishing credits.'))return;
   await operate(async()=>{let target=p||createdRef.current;
    if(!target){const d=await api('create_planned_project',{title:name,brief:instructions,plan:selected,mode:selected==='trial'?'try':'buy',period:selected==='trial'?'once':annual?'yearly':'monthly',request_id:creationRequest.current});target=d.project;createdRef.current=target;
     try{localStorage.setItem('canvas-ai-model-'+data.profile.id+'-'+target.id,model);}catch{}
     if(selected!=='trial'){if(!data.payment_ready){await sync(target.id);route('/ai?project='+target.id);return 'Your AI project is saved. Payment must be connected before this plan can generate.';}const paid=await checkout(selected,annual?'yearly':'monthly',()=>Promise.resolve(),undefined,target.id);if(paid?.cancelled){await sync(target.id);route('/ai?project='+target.id);return 'Your project is saved; payment is pending.';}}
    }
-   const requestId=crypto.randomUUID();setOptimistic({id:requestId,ai_prompt:instructions,state:'pending',cost,first_generation:!target.latest_version_id,created_at:new Date().toISOString(),ai_requested_model:model});
+   const requestId=crypto.randomUUID();setOptimistic({id:requestId,ai_prompt:instructions,state:'pending',cost,ai_billing_version:'tokens-v1',ai_reserved_credits:cost,first_generation:!target.latest_version_id,created_at:new Date().toISOString(),ai_requested_model:model});
    if(!project)setCreated(target);
-   try{const result=await generate({project_id:target.id,prompt:instructions,model,request_id:requestId},update=>setOptimistic(current=>current?.id===requestId?{...current,ai_activity:[...(current.ai_activity||[]),update].slice(-20)}:current));await sync(target.id);setPrompt('');return result.pending?(result.message||'Your request is still being prepared. Its status will update in the conversation.'):'Draft saved'+(result.model?' · '+result.model:'')+'. Review the result in Preview.';}
+   try{const result=await generate({project_id:target.id,prompt:instructions,model,request_id:requestId,max_credits:cost},update=>setOptimistic(current=>current?.id===requestId?{...current,ai_activity:[...(current.ai_activity||[]),update].slice(-20)}:current));await sync(target.id);setPrompt('');return result.pending?(result.message||'Your request is still being prepared. Its status will update in the conversation.'):'Draft saved'+(result.model?' · '+result.model:'')+'. Review the result in Preview.';}
    finally{setOptimistic(null);if(!project){await sync(target.id).catch(()=>{});route('/ai?project='+target.id);}}
   });
  }
@@ -85,7 +87,7 @@ export function AiStudio({project,data,refresh,planId}){
  if(p&&p.kind!=='ai')return <section className="panel"><h2>This project is now a human website.</h2><p>Continue your conversation and demo review in the project workspace.</p><Link to={'/workspace?project='+p.id}>Open the human project ↗</Link></section>;
  const options=<AiPlanOptions project={p} data={data} annual={annual} setAnnual={setAnnual} selected={selected} onSelect={setSelected} operate={operate} busy={busy||pending}/>;
  const handoff=<HumanHandoff project={p} data={data} operate={operate} busy={busy||pending}/>;
- if(p)return <AiWorkbench availableKeys={availableKeys} project={p} credits={credits} cost={cost} reserve={publicationReserve} activePlan={activePlan} busy={busy} canGenerate={canGenerate} prompt={prompt} setPrompt={setPrompt} model={model} setModel={setModel} submit={submit} requests={requests} historyError={historyError} loadHistory={loadHistory} optimistic={optimistic} error={error} note={note} safeHtml={safeHtml} operate={operate} chooseIdea={chooseIdea} settings={<><div className="ai-workbench-project-summary"><h2>Project plan</h2><b>{credits} credits</b><p>{aiUntil?'AI access until '+date(aiUntil):'Payment activates this project'}</p><a href={'#/domains?project='+p.id}>Choose a website address ↗</a></div>{options}{handoff}</>}/>;
+ if(p)return <AiWorkbench availableKeys={availableKeys} project={p} credits={credits} cost={cost} reserve={publicationReserve} activePlan={activePlan} busy={busy} canGenerate={canGenerate} prompt={prompt} setPrompt={setPrompt} model={model} setModel={setModel} submit={submit} requests={requests} historyError={historyError} loadHistory={loadHistory} optimistic={optimistic} error={error} note={note} safeHtml={safeHtml} operate={operate} chooseIdea={chooseIdea} settings={<><div className="ai-workbench-project-summary"><h2>Project plan</h2><b>{creditText(credits)} credits</b><p>{aiUntil?'AI access until '+date(aiUntil):'Payment activates this project'}</p><a href={'#/domains?project='+p.id}>Choose a website address ↗</a></div>{options}{handoff}</>}/>;
  return <div className="ai-studio ai-studio-new">
   <div className="ai-studio-top"><Link to="/workspace" secondary>← All projects</Link></div>
   <section className="ai-idea-space"><h2>Build with Canvas AI</h2><p className="ai-studio-intro">Name your project and describe the website you want.</p><Note error>{error}</Note><Note>{note}</Note>
@@ -93,8 +95,8 @@ export function AiStudio({project,data,refresh,planId}){
    {data.projects?.some(item=>item.kind==='ai')&&<div className="ai-existing-projects">{data.projects.filter(item=>item.kind==='ai').map(item=><Link key={item.id} to={'/ai?project='+item.id} secondary>Continue {item.title} ↗</Link>)}</div>}
    <form className="ai-idea-form" onSubmit={submit} aria-busy={busy}><label className="ai-project-name">Project name<input value={title} onChange={event=>setTitle(event.target.value)} maxLength="100" required disabled={busy} placeholder="My bakery, Asha’s portfolio…" autoComplete="off"/></label>
     <div className="ai-composer"><label htmlFor="canvas-ai-new-prompt" className="sr-only">Describe your website</label><textarea ref={composer} id="canvas-ai-new-prompt" value={prompt} onChange={event=>setPrompt(event.target.value)} required maxLength="3000" disabled={busy} rows={4} placeholder="Describe your website: the idea, the pages and the style…" onKeyDown={event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();event.currentTarget.form?.requestSubmit();}}}/><div className="ai-composer-tools"><AiModelSelector availableKeys={availableKeys} id="ai-new-model" value={model} onChange={setModel} disabled={busy}/><div><span className="ai-prompt-length">{prompt.length}/3000</span><button className="ai-generate-button" type="submit" disabled={busy||!canGenerate||!prompt.trim()}>{busy?'Preparing your draft…':'Create my website'} <span aria-hidden="true">↑</span></button></div></div></div>
-    <div className="ai-composer-help"><span>20 credits on success · failed generations refunded</span><span>Ctrl / ⌘ + Enter to send</span></div>
-   </form><AiModelGuide availableKeys={availableKeys}/>{busy&&<div className="ai-working" role="status"><i/><span>Preparing your first website draft…</span></div>}
+    <div className="ai-composer-help"><span>Up to {creditText(cost)} credits reserved · pay for tokens used</span><span>Ctrl / ⌘ + Enter to send</span></div>
+   </form><AiCreditRate/><AiModelGuide availableKeys={availableKeys}/>{busy&&<div className="ai-working" role="status"><i/><span>Preparing your first website draft…</span></div>}
    <div className="ai-idea-chips" aria-label="Prompt ideas">{ideas.slice(0,3).map(([label,text])=><button type="button" key={label} disabled={busy} onClick={()=>chooseIdea(text)}>✧ {label}</button>)}</div>
   </section>
   <section className="ai-tools-section"><div className="ai-tools-summary"><article><span>✦</span><div><b>{selected==='trial'?'100 welcome credits':creditPlans.find(plan=>plan.id===selected)?.name}</b><p>{selected==='trial'?'First-project trial · 30 days':'One project · '+(annual?'yearly':'monthly')+' billing'}</p></div></article><button className="button secondary" disabled={busy} aria-expanded={showPlans} onClick={()=>setShowPlans(value=>!value)}>{showPlans?'Hide AI plans':'Change AI plan'} ↗</button></div>{showPlans&&options}</section>{handoff}

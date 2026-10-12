@@ -1,4 +1,5 @@
 import {aiModels} from '../shared/ai-models.js';
+import {normaliseAiUsage} from '../shared/ai-usage.js';
 
 const models=aiModels.filter(model=>model.provider==='openrouter');
 const actions=['admin_openrouter_save','admin_openrouter_check','admin_openrouter_disconnect','openrouter_generate'];
@@ -105,6 +106,6 @@ export async function handleOpenRouter(c:any){
   if(!response.ok){await response.body?.cancel();const reason=[402,429].includes(response.status)?'rate_limit':[401,403].includes(response.status)?'connection':response.status===404?'model_unavailable':response.status===400?'context_limit':'capacity';return respond({error:'OpenRouter could not complete this free request.',ai_reason:reason,ai_block_provider:[401,402,403,429].includes(response.status)},response.status===429?429:503);}
   const result=await readJson(response),content=result.choices?.[0]?.message?.content;
   if(typeof content!=='string')return respond({error:'OpenRouter did not return website text.',ai_reason:'incomplete_page'},503);
-  return respond({choices:[{message:{content}}]});
+  return respond({choices:[{message:{content}}],canvas_usage:normaliseAiUsage(result,'openrouter')});
  }catch(error){return respond({error:'OpenRouter could not finish this free request.',ai_reason:['TimeoutError','AbortError'].includes((error as Error).name)?'timeout':'capacity'},503);}
 }

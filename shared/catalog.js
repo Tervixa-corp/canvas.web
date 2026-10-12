@@ -14,7 +14,7 @@ export const humanPlans = [
     restrict:['There is no fixed Advanced price. Only the accepted written scope is included.','Extra capabilities require a new agreed quote.','Domain registration, renewal and provider charges are extra.','Care covers fixes and up to three small updates per month; redesigns and major new features are extra.','Unlimited data storage and custom servers are not included.'],pages:null,revisions:null,backend:true,payments:true}
 ];
 export const creditPlans = [
-  {id:'trial',name:'First-project trial',label:'First project only',monthly:0,yearly:0,credits:100,sites:1,features:['30 days on your first project','100 welcome credits, once','One website; at least five edits + first publish','Private chat with Hritvik']},
+  {id:'trial',name:'First-project trial',label:'First project only',monthly:0,yearly:0,credits:100,sites:1,features:['30 days on your first project','100 welcome credits, once','One website; usage-based edits + first publish','Private chat with Hritvik']},
   {id:'pro',name:'AI Pro',label:'For one project',monthly:499,yearly:4990,credits:200,sites:1,features:['200 credits each month for this project','One website, with ongoing AI edits','Custom domain connection without publishing credits','Saved drafts and version history']},
   {id:'ultra',name:'AI Ultra',label:'For one project',monthly:999,yearly:9990,credits:500,sites:1,features:['500 credits each month for this project','One website, with more room to refine','Custom domain connection without publishing credits','Saved drafts and version history']}
 ];

@@ -1,4 +1,5 @@
 import {aiModels} from '../shared/ai-models.js';
+import {normaliseAiUsage} from '../shared/ai-usage.js';
 
 // These exact text models have documented Free-tier input/output pricing at the routing review.
 // The model API does not expose billing tier. The owner must confirm Free tier and billing off.
@@ -81,6 +82,6 @@ export async function handleGemini(c:any){
   // Final public text only. Thought summaries and all provider reasoning fields are ignored.
   const content=result.choices?.[0]?.message?.content;
   if(typeof content!=='string'||!content)return respond({error:'Google did not return website text.',ai_reason:'incomplete_page'},503);
-  return respond({choices:[{message:{content}}]});
+  return respond({choices:[{message:{content}}],canvas_usage:normaliseAiUsage(result,'gemini')});
  }catch(error){return respond({error:'Google could not finish this Free-tier request.',ai_reason:['TimeoutError','AbortError'].includes((error as Error).name)?'timeout':'capacity'},503);}
 }

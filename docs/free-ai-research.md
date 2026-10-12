@@ -50,7 +50,7 @@ Only complete HTML is saved. Response-text, chat-completion and final Responses 
 
 Failed jobs use the existing idempotent refund transaction. A committed completion is reconciled before claiming a refund. Lost browser responses check request history rather than generate again. At inspection, the three historical failed jobs all had refund records and none were pending. No customer generation was run in this update. Production builds and deployment checks are handled separately.
 
-The existing safeguards remain 8 jobs/day for Canvas and 6/customer, resetting at 00:00 UTC / 5:30 AM IST. Failed attempts also count toward these anti-abuse limits. Provider allowance may be exhausted earlier.
+On 12 October the Canvas 8 studio/day and 6 customer/day caps were removed. Credits now settle measured tokens on success; failed jobs and unsuccessful fallbacks are free. Provider free allowances and rate limits still apply. See [usage-based credits](AI-CREDITS.md).
 
 ## APIs
 

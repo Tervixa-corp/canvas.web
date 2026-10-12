@@ -1,4 +1,5 @@
 import {aiModels,cloudflareModelKeys} from '../shared/ai-models.js';
+import {normaliseAiUsage} from '../shared/ai-usage.js';
 import {availableOpenRouterKeys,publicOpenRouterStatus,handleOpenRouter} from './openrouter-provider.ts';
 import {availableGeminiKeys,publicGeminiStatus,handleGemini} from './gemini-provider.ts';
 
@@ -74,6 +75,6 @@ export async function handleAiProviders(c:any){
   // Only final answer text crosses back to the worker. No key or private reasoning fields.
   const content=result.choices?.[0]?.message?.content;
   if(typeof content!=='string')return respond({error:'Groq did not return website text.',ai_reason:'incomplete_page'},503);
-  return respond({choices:[{message:{content}}]});
+  return respond({choices:[{message:{content}}],canvas_usage:normaliseAiUsage(result,'groq')});
  }catch(error){return respond({error:'Groq could not finish this request.',ai_reason:(error as Error).name==='TimeoutError'||(error as Error).name==='AbortError'?'timeout':'capacity'},503);}
 }

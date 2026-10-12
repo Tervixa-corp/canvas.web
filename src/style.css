@@ -575,3 +575,5 @@ label small { font-size: 13px; font-weight: 400; color: var(--muted); }
   .button { transition: none; }
 }
 
+
+.ai-usage-record{align-items:flex-start;flex-wrap:wrap}.ai-usage-record>span{flex:1 1 180px;min-width:0}.ai-usage-record>b{flex:1 1 220px;min-width:0;font-size:13px;font-weight:500;line-height:1.6;overflow-wrap:anywhere}

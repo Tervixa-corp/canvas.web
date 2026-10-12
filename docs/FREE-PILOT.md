@@ -27,7 +27,7 @@ There is no need to buy a server or data centre for this stage.
 | Transfer availability | Laptop awake, connected and companion running; no permanent cloud queue |
 | Private GitHub file backup | 50 MB per file, 200 MB total current content; 500 MB history safeguard |
 | Database | Operations footprint estimate; new content paused above 450 MiB |
-| AI | 8 jobs/studio/day; 6/user/day; provider allowance may end sooner |
+| AI | Token-based credit budget; one active generation/project; provider limits apply, no Canvas daily request-count cap |
 | Messages | 12 per user per minute |
 | New projects | 10 per user per hour |
 | Downloads | Signed-in ownership checked; permissions expire after 10 minutes; laptop must be online |
