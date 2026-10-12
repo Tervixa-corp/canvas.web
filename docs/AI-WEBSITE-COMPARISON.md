@@ -88,4 +88,3 @@ Build a premium light-theme architecture studio website called Frame & Field. Au
 - [Cloudflare model catalogue](https://developers.cloudflare.com/workers-ai/models/)
 - [Groq models and limits](https://console.groq.com/docs/models)
 - [OpenRouter zero-price provider selection](https://openrouter.ai/docs/guides/routing/provider-selection)
-
