@@ -11,7 +11,7 @@
 
 ## AI requests
 
-Models and their shared fallback order are maintained in `shared/ai-models.js`. Cloudflare, Groq, OpenRouter and Gemini are connected using the owner’s verified free configurations. See `AI-MODEL-CHECKS.md` for the current inference checks and paused routes. Billing uses measured tokens with returned unused reservations, described in `AI-CREDITS.md`. There is no Canvas eight-request daily cap; providers retain their own free limits. Failed generations and unsuccessful fallback attempts do not consume customer credits.
+Models and their shared fallback order are maintained in `shared/ai-models.js`. Cloudflare, Groq, OpenRouter and Gemini are connected using the owner’s verified free configurations. See `AI-MODEL-CHECKS.md` for the earlier connection checks and paused routes, and `AI-WEBSITE-COMPARISON.md` for the full website comparison and current ordering. Billing uses measured tokens with returned unused reservations, described in `AI-CREDITS.md`. There is no Canvas eight-request daily cap; providers retain their own free limits. Failed generations and unsuccessful fallback attempts do not consume customer credits.
 
 The additive `supabase/ai-studio.sql` migration records the submitted prompt and saved version on `canvas_jobs`. The customer can read the last 100 request records for their own project. The UI describes request state from saved job records; it does not invent conversational model replies. Older requests without stored prompts are labelled as earlier requests.
 

@@ -1,5 +1,7 @@
 # Canvas model checks — 12 October 2026
 
+The later full website comparison on the same day updates the default and fallback order. See [AI-WEBSITE-COMPARISON.md](AI-WEBSITE-COMPARISON.md). The results below preserve the earlier smaller draft checks.
+
 ## What was checked
 
 The owner requested sequential live inference checks and fixes before removal. All 29 original routes received the same synthetic reply request, one at a time. Viable routes then received a small complete website request using the production instructions. No customer content or Canvas jobs were used. Tests consumed shared free provider allowances, not customer Canvas credits. The final route order is a Canvas recommendation for website work and observed availability, not a universal benchmark.
