@@ -156,3 +156,7 @@ For this upgrade, apply `supabase/ai-workspace-upgrade.sql` before deploying the
 ## Token-based AI credits — 12 October
 
 See [AI-CREDITS.md](docs/AI-CREDITS.md) for the shared token rates, maximum reservations, settlement, missing-counter policy, user/admin displays and deployment order. The current default and fallback recommendation is retained.
+
+## AI preview navigation — 12 October
+
+Inline draft section links explicitly target the embedded document. Home/index and matching page-style section links stay inside Preview; missing destinations show a clear notice. Existing saved source is preserved, and inline sandbox restrictions remain. See [AI-PREVIEW-NAVIGATION.md](docs/AI-PREVIEW-NAVIGATION.md).

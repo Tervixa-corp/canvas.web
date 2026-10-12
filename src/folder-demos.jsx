@@ -1,4 +1,5 @@
-import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {prepareDraftPreview} from './draft-preview.js';
 import {api,uploadDemoFile} from './client';
 import './folder-demos.css';
 
@@ -37,6 +38,7 @@ function DemoBrowser({source,address='',openAddress=address,title,html,interacti
  const frame=useRef(null),container=useRef(null),history=useRef({entries:[],at:-1,pending:null}),bridge=useRef(null);
  const [navigation,setNavigation]=useState({url:'',back:false,forward:false}),[device,setDevice]=useState('desktop'),[revision,setRevision]=useState(0),[loading,setLoading]=useState(true),[notice,setNotice]=useState('');
  const frameOrigin=source?new URL(source).origin:null;
+ const inlinePreview=useMemo(()=>prepareDraftPreview(html),[html]);
  const viewport=useRef(null),[scale,setScale]=useState(.4);
  const dimensions=device==='desktop'?{width:1440,height:900}:{width:390,height:844};
  useLayoutEffect(()=>{
@@ -75,7 +77,8 @@ function DemoBrowser({source,address='',openAddress=address,title,html,interacti
    <div className="demo-browser-display"><button type="button" aria-label="Desktop preview" title="Desktop" aria-pressed={device==='desktop'} onClick={()=>setDevice('desktop')}><BrowserIcon name="desktop"/></button><button type="button" aria-label="Mobile preview" title="Mobile" aria-pressed={device==='mobile'} onClick={()=>setDevice('mobile')}><BrowserIcon name="mobile"/></button><button type="button" aria-label="Toggle fullscreen preview" title="Fullscreen" onClick={fullscreen}><BrowserIcon name="fullscreen"/></button>{openLink&&<a href={openLink} target="_blank" rel="noreferrer" aria-label="Open preview in a new tab" title="Open in a new tab"><BrowserIcon name="open"/></a>}</div>
   </div>
   {notice&&<p className="demo-browser-notice" role="status">{notice}</p>}
-  <div ref={viewport} className={'demo-browser-viewport'+(fitViewport?' demo-browser-fitted':'')}>{loading&&<div className="demo-browser-loading" role="status"><span className="demo-loading-dot"/>Opening preview…</div>}<iframe ref={frame} style={frameStyle} key={revision} title={title} {...(html?{srcDoc:html}:{src:source})} sandbox={html?'':interactive?'allow-scripts allow-forms allow-same-origin':'allow-scripts allow-forms'} referrerPolicy="no-referrer" onLoad={()=>{setLoading(false);if(interactive)frame.current?.contentWindow?.postMessage({type:'canvas-demo-command',action:'connect'},frameOrigin);}}/></div>
+  {inlinePreview.missing.length>0&&<p className="demo-browser-notice" role="status">Missing draft content: {inlinePreview.missing.join(', ')}. Ask Canvas AI to add these sections or correct their links.</p>}
+  <div ref={viewport} className={'demo-browser-viewport'+(fitViewport?' demo-browser-fitted':'')}>{loading&&<div className="demo-browser-loading" role="status"><span className="demo-loading-dot"/>Opening preview…</div>}<iframe ref={frame} style={frameStyle} key={revision} title={title} {...(html?{srcDoc:inlinePreview.html}:{src:source})} sandbox={html?'':interactive?'allow-scripts allow-forms allow-same-origin':'allow-scripts allow-forms'} referrerPolicy="no-referrer" onLoad={()=>{setLoading(false);if(interactive)frame.current?.contentWindow?.postMessage({type:'canvas-demo-command',action:'connect'},frameOrigin);}}/></div>
   <div className="demo-browser-footer"><span>Browse the website’s links and pages here.</span><span>{fitViewport?(device==='mobile'?'Mobile':'Desktop')+' · '+dimensions.width+' × '+dimensions.height+' · '+Math.round(scale*100)+'% fit':device==='mobile'?'Mobile · 390 px':'Desktop preview'}</span></div>
  </div>;
 }
