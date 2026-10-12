@@ -4,6 +4,16 @@ Updated 12 October 2026. Cloudflare models, pricing, Gemini terms and Google AI 
 
 ## Implemented
 
+### OpenRouter connection added, 12 October
+
+The private key field, encrypted backend storage, read-only key check and free-route generation proxy are implemented. Owner key/access confirmation is pending. The live public catalogue currently lists fifteen free entries; fourteen generate website text and one is a dedicated safety classifier. All fourteen generation entries are explicitly allowlisted in the shared registry. Only entries whose complete reported pricing is zero and whose route has not expired become available after the key check.
+
+Priority begins Groq GPT-OSS 120B, OpenRouter Nemotron 3 Ultra, then Cloudflare GPT-OSS 120B when all are connected. Other coding/reasoning models are interleaved by Canvas's recommendation for this task. It is an inferred order, not a comparative generation benchmark. Manual choice is tried first. There remain at most three actual model requests per Canvas job; shared OpenRouter quota failures skip its other models rather than repeatedly hitting the same daily allowance.
+
+Every OpenRouter request has a hard zero-price cap and excludes paid tools/plugins. Current pricing is rechecked through the public catalogue; `provider.max_price` remains zero even if a price changes between checks. Upstream routing uses `data_collection: deny`; some catalogue models may have no compatible free endpoint and then fall back. Settings display the key API's daily free-request counts when supplied. No account credit purchase, billing upgrade or inference call was made. Customer prompt, brief and current HTML can go to the selected upstream model; private chat/attachment data is not automatically forwarded. Final public replies are shown, not private reasoning.
+
+Sources: [live catalogue](https://openrouter.ai/api/v1/models), [free variants](https://openrouter.ai/docs/guides/routing/model-variants/free), [key access and limits](https://openrouter.ai/docs/api_reference/limits), [zero-price provider constraints](https://openrouter.ai/docs/guides/routing/provider-selection), [chat API](https://openrouter.ai/docs/api_reference/overview).
+
 ### Groq connection added, 12 October
 
 The Groq backend proxy, private Studio settings field, read-only access check and model availability are implemented. The owner saved the key privately and model access was confirmed. No generation was run as part of connecting the provider. Supported models are `openai/gpt-oss-120b` and `openai/gpt-oss-20b`, both listed as production models with Free-plan limits. Groq's Qwen3.8 is labelled preview/evaluation-only in its current catalogue, so it is excluded from the customer route. Current documents list 8,000 tokens/minute for the GPT-OSS Free-plan models; Canvas reserves a conservative combined input/output budget, caps output and skips oversized drafts without cutting existing HTML. Provider errors can use Cloudflare's separate connection, with at most three actual model attempts per request. Key access checks do not run generation. Billing status is confirmed by the owner rather than exposed by the model API.
@@ -12,7 +22,7 @@ Automatic uses Groq GPT-OSS 120B first when access is confirmed, followed by the
 
 Sources: [Groq production and preview models](https://console.groq.com/docs/models), [Free-plan limits](https://console.groq.com/docs/rate-limits) and [chat API](https://console.groq.com/docs/api-reference).
 
-Cloudflare Workers AI remains the generation provider. Automatic mode now starts with **GPT-OSS 120B**, followed by **Qwen3.8 27B**, then **GLM 4.7 Flash**. All nine choices appear in the account's active model catalogue. This is Canvas's recommended order for website work, inferred from model size, coding focus and published capabilities; it is not a universal benchmark ranking or a claim from a generation test.
+Cloudflare Workers AI remains the built-in generation provider; connected Groq and OpenRouter routes are now independent alternatives. Automatic mode now starts with **GPT-OSS 120B**, followed by **Qwen3.8 27B**, then **GLM 4.7 Flash**. All nine choices appear in the account's active model catalogue. This is Canvas's recommended order for website work, inferred from model size, coding focus and published capabilities; it is not a universal benchmark ranking or a claim from a generation test.
 
 | Order | Model | Canvas use |
 | --- | --- | --- |
@@ -30,7 +40,7 @@ Selecting a model tries it first, then the highest-priority alternatives, with a
 
 Generation instructions now specify genuinely responsive desktop/phone layouts, stronger visual hierarchy, accessible navigation, honest feature limitations and preservation during edits. Output budgets were expanded. Generation remains a single HTML/CSS website starter; it cannot provision a working backend or payment service. Public replies and concrete change lists are requested alongside the HTML. The chat streams actual operation stages and model/fallback attempts, then saves the reply, changes and activity. Private reasoning fields are neither exposed nor stored.
 
-Only complete HTML is saved. Response-text, chat-completion and final Responses API message formats are supported. Model/capacity errors and incomplete pages can trigger fallback, capped at three attempts with a shared 105-second deadline. Daily allowance exhaustion stops immediately. A timed-out model does not start another in parallel. Fallbacks share the same Cloudflare allowance and do not add customer credit charges.
+Only complete HTML is saved. Response-text, chat-completion and final Responses API message formats are supported. Model/capacity errors and incomplete pages can trigger fallback, capped at three attempts with a shared 105-second deadline. Shared allowance exhaustion skips that provider and can try a different connected provider. A timed-out model does not start another in parallel. Fallbacks share the same Cloudflare allowance and do not add customer credit charges.
 
 Failed jobs use the existing idempotent refund transaction. A committed completion is reconciled before claiming a refund. Lost browser responses check request history rather than generate again. At inspection, the three historical failed jobs all had refund records and none were pending. No customer generation was run in this update. Production builds and deployment checks are handled separately.
 
@@ -47,7 +57,7 @@ Google's current Developer Program documentation says AI Pro includes **$10 in m
 | Cloudflare | 10,000 Neurons/day, shared across account. Some models are paid-only. | Already connected; keep for current pilot. |
 | Gemini | Free access to selected models with rate limits; unpaid data can improve Google products. Terms require age 18+ and prohibit API clients likely to be accessed by under-18s. | Not suitable for the minor owner's own account or unrestricted teen-facing Canvas. |
 | Groq | Free GPT-OSS 120B: 30 RPM, 1,000 RPD, 8,000 TPM, 200,000 TPD, organization-wide. Account holder must be 18+. | Possible future adult-managed connection; not connected. Long generation hits token caps before request caps. GPT-OSS is an open-weight OpenAI model, not ChatGPT subscription access. |
-| OpenRouter | Free plan lists 50 requests/day across free models. Terms require 18+. | Possible future adult-managed connection; explicit free routes and cost limits needed. |
+| OpenRouter | Free routes have shared rate/daily limits; the current key API reports the account's free-request balance when available. | Private connection implemented with verified :free IDs, current catalogue price checks and hard zero-price caps. Owner key/access confirmation pending. |
 | OpenAI API | Separate billing from ChatGPT subscriptions. | No recurring zero-cost entitlement verified for this account. |
 | Claude API | Paid API; some paid subscriptions include API credits. Startup $1,000 offer currently over capacity. | No free recurring entitlement verified for this account; promotions are not a capacity guarantee. |
 | Hugging Face | Current pricing lists no monthly inference credits for Free users; purchase or PRO required. | Useful model discovery, not funded generation. |

@@ -2,7 +2,7 @@ import {validAiModel,aiModelRoute} from '../shared/ai-models.js';
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 async function backend(env,action,body={},token,timeout=15000){
   const r=await fetch(env.SUPABASE_URL+'/functions/v1/canvas-api',{method:'POST',headers:{'Content-Type':'application/json',apikey:env.SUPABASE_PUBLISHABLE_KEY,...(token?{Authorization:token}:{}),'x-canvas-worker':env.CANVAS_WORKER_SECRET||''},body:JSON.stringify({action,...body}),signal:AbortSignal.timeout(timeout)});
- const data=await r.json();if(!r.ok)throw Object.assign(new Error(data.error||'Canvas is unavailable'),{status:r.status,...(data.ai_reason?{aiReason:data.ai_reason}:{})});return data;
+ const data=await r.json();if(!r.ok)throw Object.assign(new Error(data.error||'Canvas is unavailable'),{status:r.status,...(data.ai_reason?{aiReason:data.ai_reason,aiBlockProvider:data.ai_block_provider===true}:{})});return data;
 }
 async function limitedText(request,max){
  if(Number(request.headers.get('Content-Length'))>max)throw Object.assign(new Error('Please shorten this request.'),{status:413});
@@ -66,7 +66,7 @@ Include inline CSS and graceful CSS animations with prefers-reduced-motion suppo
 For edits, preserve the existing content, links and identity unless asked to change them. Apply the requested changes consistently without replacing the whole concept unnecessarily. Deliver all the finished HTML, not a patch or partial snippet. Keep it under 40000 characters and close every element, including body and html.`;
 function aiFailure(error){
  if(['TimeoutError','AbortError'].includes(error?.name))return {code:'timeout',terminal:true};
- if(error?.aiReason)return {code:error.aiReason,terminal:error.aiReason==='timeout',blockProvider:error.aiReason==='connection'};
+ if(error?.aiReason)return {code:error.aiReason,terminal:error.aiReason==='timeout',blockProvider:error.aiReason==='connection'||error.aiBlockProvider===true};
  const message=String(error?.message||'').toLowerCase();
  if(/3036|daily free allocation|daily.*neuron|quota.*exceed/.test(message))return {code:'daily_allowance',terminal:false,blockProvider:true};
  if(error?.code==='generation_timeout')return {code:'timeout',terminal:true};
@@ -113,7 +113,7 @@ async function createAiDraft(env,start,prompt,preference='auto',progress=async()
    await progress({phase:'generating',model:model.key,message:'Generating the website and a summary of its changes. Larger drafts can take longer.'});
    const remaining=deadline-Date.now();if(remaining<5000)throw Object.assign(new Error('Generation deadline'),{code:'generation_timeout'});
    attempts++;
-   const request=provider==='groq'?backend(env,'groq_generate',{job_id:start.job.id,model:model.key,messages:prepared,max_completion_tokens:maxTokens,timeout_ms:Math.min(80000,remaining-3000)},token,Math.min(90000,remaining)):env.AI.run(model.id,{messages,...model.parameters,stream:false});
+   const request=['groq','openrouter'].includes(provider)?backend(env,provider+'_generate',{job_id:start.job.id,model:model.key,messages:prepared,max_completion_tokens:provider==='groq'?maxTokens:model.maxOutputTokens,timeout_ms:Math.min(80000,remaining-3000)},token,Math.min(90000,remaining)):env.AI.run(model.id,{messages,...model.parameters,stream:false});
    const result=await Promise.race([request,
     new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(new Error('Generation deadline'),{code:'generation_timeout'})),remaining);})]);
    await progress({phase:'validating',model:model.key,message:'Checking the returned document and removing executable code.'});
@@ -243,7 +243,7 @@ export default {async fetch(request,env,context){
 
  const preference=body.model??'auto';
  if(!validAiModel(preference))return json({error:'Choose a model from the Canvas model selector.'},400);
- if(!env.AI){const options=await backend(env,'ai_provider_options',{},token);if(!options.models?.some(key=>key.startsWith('groq-')))return json({error:'The AI connection needs attention. No credits have been used.'},503);}
+ if(!env.AI){const options=await backend(env,'ai_provider_options',{},token);if(!options.models?.some(key=>key.startsWith('groq-')||key.startsWith('or-')))return json({error:'The AI connection needs attention. No credits have been used.'},503);}
  const start=await backend(env,'start_generation',{project_id:body.project_id,request_id:body.request_id,prompt:body.prompt,model:preference},token);
  if(start.job.state==='completed')return json({saved:true});
  if(start.job.already_exists&&start.job.state==='pending')return json({pending:true},202);
