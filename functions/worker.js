@@ -2,7 +2,7 @@ import {validAiModel,aiModelRoute} from '../shared/ai-models.js';
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 async function backend(env,action,body={},token,timeout=15000){
   const r=await fetch(env.SUPABASE_URL+'/functions/v1/canvas-api',{method:'POST',headers:{'Content-Type':'application/json',apikey:env.SUPABASE_PUBLISHABLE_KEY,...(token?{Authorization:token}:{}),'x-canvas-worker':env.CANVAS_WORKER_SECRET||''},body:JSON.stringify({action,...body}),signal:AbortSignal.timeout(timeout)});
- const data=await r.json();if(!r.ok)throw Object.assign(new Error(data.error||'Canvas is unavailable'),{status:r.status});return data;
+ const data=await r.json();if(!r.ok)throw Object.assign(new Error(data.error||'Canvas is unavailable'),{status:r.status,...(data.ai_reason?{aiReason:data.ai_reason}:{})});return data;
 }
 async function limitedText(request,max){
  if(Number(request.headers.get('Content-Length'))>max)throw Object.assign(new Error('Please shorten this request.'),{status:413});
@@ -65,13 +65,15 @@ Design the website, not a generic wireframe. Give it a coherent colour palette, 
 Include inline CSS and graceful CSS animations with prefers-reduced-motion support. No JavaScript, scripts, event handlers, iframes, tracking, credential collection or external executable code. Do not pretend payments, login, forms or a backend work. Use contact links when a real address is provided, otherwise clearly label missing contact details. Explain requested features that need human/backend work in the public handoff.
 For edits, preserve the existing content, links and identity unless asked to change them. Apply the requested changes consistently without replacing the whole concept unnecessarily. Deliver all the finished HTML, not a patch or partial snippet. Keep it under 40000 characters and close every element, including body and html.`;
 function aiFailure(error){
+ if(['TimeoutError','AbortError'].includes(error?.name))return {code:'timeout',terminal:true};
+ if(error?.aiReason)return {code:error.aiReason,terminal:error.aiReason==='timeout',blockProvider:error.aiReason==='connection'};
  const message=String(error?.message||'').toLowerCase();
- if(/3036|daily free allocation|daily.*neuron|quota.*exceed/.test(message))return {code:'daily_allowance',terminal:true};
+ if(/3036|daily free allocation|daily.*neuron|quota.*exceed/.test(message))return {code:'daily_allowance',terminal:false,blockProvider:true};
  if(error?.code==='generation_timeout')return {code:'timeout',terminal:true};
  if(/5035|paid plan/.test(message))return {code:'model_requires_payment',terminal:false};
  if(/5007|3042|no such model|invalid model|not found/.test(message))return {code:'model_unavailable',terminal:false};
  if(/3040|capacity|busy/.test(message))return {code:'capacity',terminal:false};
- if(/3023|account blocked|unauthorized|authentication/.test(message))return {code:'connection',terminal:true};
+ if(/3023|account blocked|unauthorized|authentication/.test(message))return {code:'connection',terminal:false,blockProvider:true};
  if(error?.code==='incomplete_html')return {code:'incomplete_page',terminal:false};
  return {code:'provider_error',terminal:false};
 }
@@ -90,33 +92,48 @@ function generatedPage(result){
   throw Object.assign(new Error('Incomplete generated page'),{code:'incomplete_html'});
  return {html:html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'').replace(/<base\b[^>]*>/gi,''),reply,changes};
 }
-async function createAiDraft(env,start,prompt,preference='auto',progress=async()=>{}){
+async function createAiDraft(env,start,prompt,preference='auto',progress=async()=>{},token){
  const messages=[{role:'system',content:AI_INSTRUCTIONS},{role:'user',content:'Project brief: '+String(start.brief||'').slice(0,6000)+'\n'+(start.html?'Existing HTML:\n'+start.html.slice(0,40000)+'\nRequested edit: ':'Create a starter for: ')+prompt}];
- const deadline=Date.now()+105000;let last;
- const route=aiModelRoute(preference);
- for(const [index,model] of route.entries()){
-  const remaining=deadline-Date.now();if(remaining<5000)throw Object.assign(new Error('Generation deadline'),{code:'generation_timeout'});
+ const deadline=Date.now()+105000;let last,attempts=0;
+ const route=aiModelRoute(preference,start.ai_models),blocked=new Set();
+ for(const model of route){
+  const provider=model.provider||'cloudflare';if(blocked.has(provider)||attempts>=3)continue;
+  if(provider==='cloudflare'&&!env.AI){blocked.add(provider);last=Object.assign(new Error('AI generation unavailable'),{aiReason:'connection'});await progress({phase:'fallback',model:model.key,message:'The Cloudflare AI connection is unavailable. Trying another connected provider.'});continue;}
+  let prepared=messages,maxTokens;
+  if(provider==='groq'){
+   prepared=[{...messages[0],content:messages[0].content+'\nFor this bounded free request, keep the complete HTML concise and under 12000 characters. Prioritise the requested design and close every element.'},messages[1]];
+   const inputBudget=Math.ceil(new TextEncoder().encode(prepared.map(message=>message.content).join('\n')).length/3)+100;
+   maxTokens=Math.min(model.maxOutputTokens,model.freeTokenBudget-inputBudget);
+   if(maxTokens<2800){await progress({phase:'fallback',model:model.key,message:'This draft exceeds '+model.name+'’s free request budget. Keeping the full website and using the next connected model.'});continue;}
+  }
+  if(Date.now()>deadline-5000)throw Object.assign(new Error('Generation deadline'),{code:'generation_timeout'});
   let timer;
   try{
-   await progress({phase:'model',model:model.key,message:(index?'Trying fallback: ':'Using ')+model.name+'.',attempt:index+1});
+   await progress({phase:'model',model:model.key,message:(attempts?'Trying fallback: ':'Using ')+model.name+'.',attempt:attempts+1});
    await progress({phase:'generating',model:model.key,message:'Generating the website and a summary of its changes. Larger drafts can take longer.'});
-   const result=await Promise.race([env.AI.run(model.id,{messages,...model.parameters,stream:false}),
+   const remaining=deadline-Date.now();if(remaining<5000)throw Object.assign(new Error('Generation deadline'),{code:'generation_timeout'});
+   attempts++;
+   const request=provider==='groq'?backend(env,'groq_generate',{job_id:start.job.id,model:model.key,messages:prepared,max_completion_tokens:maxTokens,timeout_ms:Math.min(80000,remaining-3000)},token,Math.min(90000,remaining)):env.AI.run(model.id,{messages,...model.parameters,stream:false});
+   const result=await Promise.race([request,
     new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(new Error('Generation deadline'),{code:'generation_timeout'})),remaining);})]);
    await progress({phase:'validating',model:model.key,message:'Checking the returned document and removing executable code.'});
    return {...generatedPage(result),model:model.name,modelKey:model.key};
   }catch(error){
    const failure=aiFailure(error);
    // Diagnostics contain no prompts, generated code, account identifiers or credentials.
-   console.warn(JSON.stringify({event:'canvas_ai_model_failure',model:model.id,reason:failure.code}));
+   console.warn(JSON.stringify({event:'canvas_ai_model_failure',provider,model:model.id,reason:failure.code}));
    last=Object.assign(new Error('AI generation unavailable'),{aiReason:failure.code});
    if(failure.terminal)throw last;
-   if(index<route.length-1)await progress({phase:'fallback',model:model.key,message:failure.code==='incomplete_page'?model.name+' returned an incomplete page. Trying the next model.':model.name+' could not finish this request. Trying the next model.'});
+   if(failure.blockProvider)blocked.add(provider);
+   if(attempts<3)await progress({phase:'fallback',model:model.key,message:failure.code==='incomplete_page'?model.name+' returned an incomplete page. Trying the next available model.':failure.code==='rate_limit'?model.name+' reached its current free limit. Trying the next available model.':model.name+' could not finish this request. Trying the next available model.'});
   }finally{clearTimeout(timer);}
  }
  throw last||Object.assign(new Error('AI generation unavailable'),{aiReason:'provider_error'});
 }
 function generationMessage(reason){
- if(reason==='daily_allowance')return 'The shared free AI allowance is used for today. Try again after 5:30 AM IST.';
+ if(reason==='daily_allowance')return 'The available free AI allowance is used for today. Cloudflare resets at 5:30 AM IST; other providers have their own limits.';
+ if(reason==='rate_limit')return 'The available AI models are at their current free limits. Please try again later.';
+ if(reason==='context_limit')return 'This draft exceeds the available free request budget. Contact Hritvik to continue the website.';
  if(reason==='timeout')return 'The AI took too long to finish this draft. Please try again later.';
  if(reason==='connection')return 'The AI connection needs attention. Please contact Hritvik.';
  if(reason==='incomplete_page')return 'The AI could not finish a complete page. Try a simpler brief or contact Hritvik.';
@@ -132,7 +149,7 @@ async function runGeneration(env,start,body,preference,token,send=()=>{}){
  };
  await progress({phase:'preparing',message:'Your request is accepted. Preparing the brief and latest website version.'});
  try{
-  const draft=await createAiDraft(env,start,body.prompt,start.job.ai_requested_model||preference,progress);
+  const draft=await createAiDraft(env,start,body.prompt,start.job.ai_requested_model||preference,progress,token);
   await progress({phase:'saving',model:draft.modelKey,message:'Saving your website, reply and version history.'});
   const complete={phase:'completed',model:draft.modelKey,message:'Draft saved. Review it in Preview or Code.',at:new Date().toISOString()};
   const saved=await backend(env,'complete_generation',{job_id:start.job.id,html:draft.html,model:draft.modelKey,reply:draft.reply,changes:draft.changes,activity:[...activity,complete].slice(-20)},token,25000);
@@ -226,7 +243,7 @@ export default {async fetch(request,env,context){
 
  const preference=body.model??'auto';
  if(!validAiModel(preference))return json({error:'Choose a model from the Canvas model selector.'},400);
- if(!env.AI)return json({error:'The AI connection needs attention. No credits have been used.'},503);
+ if(!env.AI){const options=await backend(env,'ai_provider_options',{},token);if(!options.models?.some(key=>key.startsWith('groq-')))return json({error:'The AI connection needs attention. No credits have been used.'},503);}
  const start=await backend(env,'start_generation',{project_id:body.project_id,request_id:body.request_id,prompt:body.prompt,model:preference},token);
  if(start.job.state==='completed')return json({saved:true});
  if(start.job.already_exists&&start.job.state==='pending')return json({pending:true},202);

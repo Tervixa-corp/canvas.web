@@ -4,6 +4,14 @@ Updated 12 October 2026. Cloudflare models, pricing, Gemini terms and Google AI 
 
 ## Implemented
 
+### Groq connection added, 12 October
+
+The Groq backend proxy, private Studio settings field, read-only access check and model availability are implemented. Owner key entry is still required. Supported models are `openai/gpt-oss-120b` and `openai/gpt-oss-20b`, both listed as production models with Free-plan limits. Groq's Qwen3.8 is labelled preview/evaluation-only in its current catalogue, so it is excluded from the customer route. Current documents list 8,000 tokens/minute for the GPT-OSS Free-plan models; Canvas reserves a conservative combined input/output budget, caps output and skips oversized drafts without cutting existing HTML. Provider errors can use Cloudflare's separate connection, with at most three actual model attempts per request. Key access checks do not run generation. Billing status is confirmed by the owner rather than exposed by the model API.
+
+Automatic uses Groq GPT-OSS 120B first when access is confirmed, followed by the highest-ranked connected alternatives. If the key is absent/disconnected, the nine-model Cloudflare route below remains. The previous API table's Groq row describes the earlier unconnected state; this section is the current integration status.
+
+Sources: [Groq production and preview models](https://console.groq.com/docs/models), [Free-plan limits](https://console.groq.com/docs/rate-limits) and [chat API](https://console.groq.com/docs/api-reference).
+
 Cloudflare Workers AI remains the generation provider. Automatic mode now starts with **GPT-OSS 120B**, followed by **Qwen3.8 27B**, then **GLM 4.7 Flash**. All nine choices appear in the account's active model catalogue. This is Canvas's recommended order for website work, inferred from model size, coding focus and published capabilities; it is not a universal benchmark ranking or a claim from a generation test.
 
 | Order | Model | Canvas use |
