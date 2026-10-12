@@ -30,7 +30,7 @@ begin
    where id=j.id;
   end if;
   if j.state='pending' and p_data->>'outcome'='completed' and result->>'version_id' is not null then
-   update public.canvas_jobs set ai_version_id=(result->>'version_id')::uuid,ai_used_model=case when p_data->>'model' in ('groq-gpt-120b','groq-gpt-20b','gpt-oss-120b','qwen38','glm-flash','qwen-coder','llama-70b','mistral-small','qwen3','gpt-oss-20b','llama-fp8','or-nemotron-ultra','or-inkling','or-laguna-s','or-north-code','or-nemotron-super','or-gemma31','or-inkling-small','or-laguna-xs','or-nemotron-lightning','or-gemma26','or-apodex-mini','or-dots-note','or-nemotron-omni','or-lfm','gemini-flash38','gemini-lite35','gemini-lite31','gemini-lite25','cf-nemotron-super','cf-gemma26') then p_data->>'model' else ai_used_model end where id=j.id;
+   update public.canvas_jobs set ai_version_id=(result->>'version_id')::uuid,ai_used_model=case when p_data->>'model' in ('groq-gpt-120b','groq-gpt-20b','gpt-oss-120b','qwen38','glm-flash','qwen-coder','llama-70b','mistral-small','qwen3','gpt-oss-20b','llama-fp8','or-nemotron-ultra','or-inkling','or-laguna-s','or-north-code','or-nemotron-super','or-gemma31','or-inkling-small','or-laguna-xs','or-nemotron-lightning','or-gemma26','or-apodex-mini','or-dots-note','or-nemotron-omni','or-lfm','gemini-flash38','gemini-lite35','gemini-lite31','gemini-lite25','cf-nemotron-super','cf-gemma26','google-gemma26') then p_data->>'model' else ai_used_model end where id=j.id;
   end if;
   return result;
  end if;
@@ -40,7 +40,7 @@ begin
   if p.kind<>'ai' then raise exception 'Open an AI project to use the assistant';end if;
   prompt_value:=coalesce(p_data->>'prompt','');
   model_value:=coalesce(p_data->>'model','auto');
-  if model_value not in ('auto','groq-gpt-120b','groq-gpt-20b','gpt-oss-120b','qwen38','glm-flash','qwen-coder','llama-70b','mistral-small','qwen3','gpt-oss-20b','llama-fp8','or-nemotron-ultra','or-inkling','or-laguna-s','or-north-code','or-nemotron-super','or-gemma31','or-inkling-small','or-laguna-xs','or-nemotron-lightning','or-gemma26','or-apodex-mini','or-dots-note','or-nemotron-omni','or-lfm','gemini-flash38','gemini-lite35','gemini-lite31','gemini-lite25','cf-nemotron-super','cf-gemma26') then raise exception 'Choose an available AI model';end if;
+  if model_value not in ('auto','groq-gpt-120b','groq-gpt-20b','gpt-oss-120b','qwen38','glm-flash','qwen-coder','llama-70b','mistral-small','qwen3','gpt-oss-20b','llama-fp8','or-nemotron-ultra','or-inkling','or-laguna-s','or-north-code','or-nemotron-super','or-gemma31','or-inkling-small','or-laguna-xs','or-nemotron-lightning','or-gemma26','or-apodex-mini','or-dots-note','or-nemotron-omni','or-lfm','gemini-flash38','gemini-lite35','gemini-lite31','gemini-lite25','cf-nemotron-super','cf-gemma26','google-gemma26') then raise exception 'Choose an available AI model';end if;
   if char_length(prompt_value)>3000 then raise exception 'Keep the instructions within 3,000 characters';end if;
   result:=public.canvas_transaction(p_actor,'start_job',p_data);
   select * into j from public.canvas_jobs where id=(result->>'id')::uuid;
@@ -84,7 +84,6 @@ begin
    else 'The listed website price is INR '||to_char((p_data->'scope'->>'price')::numeric,'FM9999999990.00')||'. Please discuss the agreed scope with me.' end||
    ' My existing draft and project history are kept as references. This switch does not collect payment.');
  return to_jsonb(p);
-end $function$
-;
+end $function$;
 REVOKE ALL ON FUNCTION public.canvas_ai_workspace(uuid,text,jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.canvas_ai_workspace(uuid,text,jsonb) TO service_role;

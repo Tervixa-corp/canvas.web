@@ -1,6 +1,7 @@
 import {providerFailure} from './ai-errors.ts';
 import {aiModels} from '../shared/ai-models.js';
 import {normaliseAiUsage} from '../shared/ai-usage.js';
+import {modelTimeoutMs,googleNativeBody,googleFinalText} from '../shared/ai-request.js';
 
 // These exact text models have documented Free-tier input/output pricing at the routing review.
 // The model API does not expose billing tier. The owner must confirm Free tier and billing off.
@@ -69,19 +70,22 @@ export async function handleGemini(c:any){
  if(job.error||!job.data||job.data.state!=='pending')return respond({error:'This AI request is not pending.',ai_reason:'provider_error'},409);
  const messages=data.messages,max=Number(data.max_completion_tokens),timeout=Number(data.timeout_ms);
  if(!Array.isArray(messages)||messages.length!==2||messages[0]?.role!=='system'||messages[1]?.role!=='user'||messages.some((item:any)=>typeof item.content!=='string'||item.content.length>60000))return respond({error:'Invalid website request.',ai_reason:'provider_error'},400);
- if(!Number.isInteger(max)||max<2800||max>model.maxOutputTokens||!Number.isInteger(timeout)||timeout<1000||timeout>80000)return respond({error:'Invalid request budget.',ai_reason:'provider_error'},400);
+ if(!Number.isInteger(max)||max<2800||max>model.maxOutputTokens||!Number.isInteger(timeout)||timeout<1000||timeout>modelTimeoutMs(model))return respond({error:'Invalid request budget.',ai_reason:'provider_error'},400);
  const details=config.gemini_connection.model_details?.find((item:any)=>item.id===model.id);
  const inputBudget=Math.ceil(new TextEncoder().encode(messages.map((item:any)=>item.content).join('\n')).length/3)+100;
  if(!details||inputBudget>details.input_limit||details.output_limit<2800)return respond({error:'This draft exceeds the model request budget.',ai_reason:'context_limit'},400);
  const key=await secret(config,'gemini_api_key');
  try{
   // Fixed text-only endpoint: no search grounding, tools, caching, uploads or paid model fallback.
-  const body={model:model.id,messages,max_tokens:Math.min(max,details.output_limit),reasoning_effort:model.reasoningEffort,stream:false};
-  const response=await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},signal:AbortSignal.timeout(timeout),redirect:'error',body:JSON.stringify(body)});
+  const native=model.api==='native',budget=Math.min(max,details.output_limit);
+  const body=native?googleNativeBody(model,messages,budget):{model:model.id,messages,max_tokens:budget,reasoning_effort:model.reasoningEffort,stream:false};
+  const url=native?'https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model.id)+':generateContent':'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
+  const headers:Record<string,string>=native?{'x-goog-api-key':key,'Content-Type':'application/json'}:{Authorization:'Bearer '+key,'Content-Type':'application/json'};
+  const response=await fetch(url,{method:'POST',headers,signal:AbortSignal.timeout(timeout),redirect:'error',body:JSON.stringify(body)});
   if(!response.ok)return respond(await providerFailure(response,'gemini'),response.status===429?429:503);
   const result=await readJson(response);
   // Final public text only. Thought summaries and all provider reasoning fields are ignored.
-  const content=result.choices?.[0]?.message?.content;
+  const content=native?googleFinalText(result):result.choices?.[0]?.message?.content;
   if(typeof content!=='string'||!content)return respond({error:'Google did not return website text.',ai_reason:'incomplete_page'},503);
   return respond({choices:[{message:{content}}],canvas_usage:normaliseAiUsage(result,'gemini')});
  }catch(error){return respond({error:'Google could not finish this Free-tier request.',ai_reason:['TimeoutError','AbortError'].includes((error as Error).name)?'timeout':'capacity'},503);}

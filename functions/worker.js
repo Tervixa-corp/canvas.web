@@ -1,4 +1,5 @@
 import {validAiModel,aiModelRoute} from '../shared/ai-models.js';
+import {generationDeadlineMs,modelTimeoutMs,modelMessages} from '../shared/ai-request.js';
 import {generationMessages,normaliseAiUsage,creditText} from '../shared/ai-usage.js';
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 async function backend(env,action,body={},token,timeout=15000){
@@ -88,12 +89,12 @@ function generatedPage(result){
 }
 async function createAiDraft(env,start,prompt,preference='auto',progress=async()=>{},token){
  const messages=generationMessages({brief:start.brief,html:start.html},prompt);
- const deadline=Date.now()+105000;let last,attempts=0;
+ const deadline=Date.now()+generationDeadlineMs;let last,attempts=0;
  const route=aiModelRoute(preference,start.ai_models),blocked=new Set();
  for(const model of route){
   const provider=model.provider||'cloudflare';if(blocked.has(provider)||attempts>=3)continue;
   if(provider==='cloudflare'&&!env.AI){blocked.add(provider);last=Object.assign(new Error('AI generation unavailable'),{aiReason:'connection'});await progress({phase:'fallback',model:model.key,message:'The Cloudflare AI connection is unavailable. Trying another connected provider.'});continue;}
-  let prepared=messages,maxTokens;
+  let prepared=modelMessages(model,messages),maxTokens;
   if(provider==='groq'){
    prepared=[{...messages[0],content:messages[0].content+'\nFor this bounded free request, keep the complete HTML concise and under 12000 characters. Prioritise the requested design and close every element.'},messages[1]];
    const inputBudget=Math.ceil(new TextEncoder().encode(prepared.map(message=>message.content).join('\n')).length/3)+100;
@@ -107,9 +108,10 @@ async function createAiDraft(env,start,prompt,preference='auto',progress=async()
    await progress({phase:'generating',model:model.key,message:'Generating the website and a summary of its changes. Larger drafts can take longer.'});
    const remaining=deadline-Date.now();if(remaining<5000)throw Object.assign(new Error('Generation deadline'),{code:'generation_timeout'});
    attempts++;
-   const request=['groq','openrouter','gemini'].includes(provider)?backend(env,provider+'_generate',{job_id:start.job.id,model:model.key,messages:prepared,max_completion_tokens:provider==='groq'?maxTokens:model.maxOutputTokens,timeout_ms:Math.min(80000,remaining-3000)},token,Math.min(90000,remaining)):env.AI.run(model.id,{messages,...model.parameters,stream:false});
+   const modelBudget=Math.min(modelTimeoutMs(model),remaining-3000);
+   const request=['groq','openrouter','gemini'].includes(provider)?backend(env,provider+'_generate',{job_id:start.job.id,model:model.key,messages:prepared,max_completion_tokens:provider==='groq'?maxTokens:model.maxOutputTokens,timeout_ms:modelBudget},token,Math.min(modelBudget+4000,remaining)):env.AI.run(model.id,{messages,...model.parameters,stream:false});
    const result=await Promise.race([request,
-    new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(new Error('Generation deadline'),{code:remaining>80000?'provider_timeout':'generation_timeout'})),Math.min(80000,remaining));})]);
+    new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(new Error('Generation deadline'),{code:modelBudget<remaining-3000?'provider_timeout':'generation_timeout'})),modelBudget);})]);
    await progress({phase:'validating',model:model.key,message:'Checking the returned document and removing executable code.'});
    return {...generatedPage(result),model:model.name,modelKey:model.key,usage:normaliseAiUsage(result.canvas_usage||result,provider)};
   }catch(error){

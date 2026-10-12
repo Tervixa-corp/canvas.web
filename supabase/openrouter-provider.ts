@@ -100,7 +100,7 @@ export async function handleOpenRouter(c:any){
   const body:any={model:model.id,messages,max_tokens:Math.min(max,details.max_output||max),temperature:.45,stream:false,plugins:[],
    // A hard zero-price cap remains in effect even if catalogue prices change after this check.
    provider:{allow_fallbacks:true,require_parameters:true,data_collection:'deny',max_price:{prompt:0,completion:0,request:0,image:0}}};
-  if(details.parameters.includes('reasoning'))body.reasoning={effort:'low',exclude:true};
+  if(details.parameters.includes('reasoning'))body.reasoning=model.disableReasoning?{enabled:false,exclude:true}:{effort:'low',exclude:true};
   if(details.parameters.includes('include_reasoning'))body.include_reasoning=false;
   if(details.parameters.includes('tool_choice'))body.tool_choice='none';
   const response=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','HTTP-Referer':'https://canvas.tervixa.in','X-OpenRouter-Title':'Tervixa Canvas'},redirect:'error',signal:AbortSignal.timeout(remaining),body:JSON.stringify(body)});
