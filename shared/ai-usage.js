@@ -8,7 +8,10 @@ Design the website, not a generic wireframe. Give it a coherent colour palette, 
 Include inline CSS and graceful CSS animations with prefers-reduced-motion support. No JavaScript, scripts, event handlers, iframes, tracking, credential collection or external executable code. Do not pretend payments, login, forms or a backend work. Use contact links when a real address is provided, otherwise clearly label missing contact details. Explain requested features that need human/backend work in the public handoff.
 For edits, preserve the existing content, links and identity unless asked to change them. Apply the requested changes consistently without replacing the whole concept unnecessarily. Deliver all the finished HTML, not a patch or partial snippet. Keep it under 40000 characters and close every element, including body and html.`;
 
-export const aiCreditRate={version:'tokens-v1',inputTokensPerCredit:5000,outputTokensPerCredit:2000};
+export const aiCreditRate={version:'tokens-v2',inputTokensPerUnit:5000,outputTokensPerUnit:2000,creditsPerUnit:3};
+export function aiCreditRateFor(version){
+ return version==='tokens-v2'?aiCreditRate:version==='tokens-v1'?{version,inputTokensPerUnit:5000,outputTokensPerUnit:2000,creditsPerUnit:1}:null;
+}
 export function generationMessages(project,prompt){
  return [{role:'system',content:AI_INSTRUCTIONS},{role:'user',content:'Project brief: '+String(project.brief||'').slice(0,6000)+'\n'+(project.html?'Existing HTML:\n'+project.html.slice(0,40000)+'\nRequested edit: ':'Create a starter for: ')+String(prompt||'').slice(0,3000)}];
 }
@@ -17,7 +20,7 @@ export function creditQuote(project,prompt,preference='auto',keys){
  // Preflight sets a hard credit ceiling; excess measured usage is absorbed by Canvas.
  const input=Math.ceil(new TextEncoder().encode(messages.map(m=>m.content).join('\n')).length/3)+256;
  const output=Math.max(0,...aiModelRoute(preference,keys).map(m=>Number(m.maxOutputTokens||m.parameters?.max_completion_tokens||m.parameters?.max_tokens||10000)));
- return {maxCredits:Math.max(0.01,Math.ceil((input/5000+output/2000)*100)/100),estimatedInputTokens:input,maxOutputTokens:output};
+ return {maxCredits:Math.max(0.01,Math.ceil((input/aiCreditRate.inputTokensPerUnit+output/aiCreditRate.outputTokensPerUnit)*aiCreditRate.creditsPerUnit*100)/100),estimatedInputTokens:input,maxOutputTokens:output};
 }
 export function normaliseAiUsage(raw,provider){
  const u=raw?.usageMetadata||raw?.usage||raw;

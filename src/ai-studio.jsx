@@ -7,7 +7,7 @@ import {DemoPreview} from './folder-demos';
 import './ai-studio.css';
 import {AiWorkbench,AiModelSelector,AiModelGuide} from './ai-workbench';
 import {validAiModel,cloudflareModelKeys} from '../shared/ai-models';
-import {creditQuote,creditText} from '../shared/ai-usage.js';
+import {creditQuote,creditText,aiCreditRate} from '../shared/ai-usage.js';
 import {AiCreditRate} from './ai-credits.jsx';
 
 const Link=({to,children,secondary=false})=><a className={'button '+(secondary?'secondary':'')} href={'#'+to}>{children}</a>;
@@ -77,7 +77,7 @@ export function AiStudio({project,data,refresh,planId}){
     try{localStorage.setItem('canvas-ai-model-'+data.profile.id+'-'+target.id,model);}catch{}
     if(selected!=='trial'){if(!data.payment_ready){await sync(target.id);route('/ai?project='+target.id);return 'Your AI project is saved. Payment must be connected before this plan can generate.';}const paid=await checkout(selected,annual?'yearly':'monthly',()=>Promise.resolve(),undefined,target.id);if(paid?.cancelled){await sync(target.id);route('/ai?project='+target.id);return 'Your project is saved; payment is pending.';}}
    }
-   const requestId=crypto.randomUUID();setOptimistic({id:requestId,ai_prompt:instructions,state:'pending',cost,ai_billing_version:'tokens-v1',ai_reserved_credits:cost,first_generation:!target.latest_version_id,created_at:new Date().toISOString(),ai_requested_model:model});
+   const requestId=crypto.randomUUID();setOptimistic({id:requestId,ai_prompt:instructions,state:'pending',cost,ai_billing_version:aiCreditRate.version,ai_reserved_credits:cost,first_generation:!target.latest_version_id,created_at:new Date().toISOString(),ai_requested_model:model});
    if(!project)setCreated(target);
    try{const result=await generate({project_id:target.id,prompt:instructions,model,request_id:requestId,max_credits:cost},update=>setOptimistic(current=>current?.id===requestId?{...current,ai_activity:[...(current.ai_activity||[]),update].slice(-20)}:current));await sync(target.id);setPrompt('');return result.pending?(result.message||'Your request is still being prepared. Its status will update in the conversation.'):'Draft saved'+(result.model?' · '+result.model:'')+'. Review the result in Preview.';}
    finally{setOptimistic(null);if(!project){await sync(target.id).catch(()=>{});route('/ai?project='+target.id);}}

@@ -1,14 +1,14 @@
 # Usage-based AI credits
 
-Reviewed 12 October 2026. This replaces the former fixed 20-credit generation / 10-credit edit policy and removes the eight studio requests/day and six customer requests/day controls.
+Reviewed 13 October 2026. This replaces the former fixed 20-credit generation / 10-credit edit policy and removes the eight studio requests/day and six customer requests/day controls.
 
 ## Customer rate
 
-- Input: 1 Canvas credit per 5,000 tokens.
-- Output: 1 Canvas credit per 2,000 tokens.
+- Input: 3 Canvas credits per 5,000 tokens.
+- Output: 3 Canvas credits per 2,000 tokens.
 - Round the combined charge up to 0.01 credit.
 - Use the same rate across all connected free models.
-- Example: 5,000 input + 2,000 output = 2 credits; 12,000 input + 6,000 output = 5.40 credits.
+- Example: 5,000 input + 2,000 output = 6 credits; 12,000 input + 6,000 output = 16.20 credits. The owner selected exactly 3x the prior unrounded token rate.
 - Input includes system instructions, the brief, current HTML and the edit request. A small requested edit can still read and rewrite a full page.
 - Output includes reported reasoning where present, without double counting it. Reasoning content is neither returned nor stored.
 - Cached input counts remain input work; cache/reasoning counters are informational subsets.
@@ -19,19 +19,19 @@ If a provider omits valid counters, save the complete draft and waive its AI cha
 
 ## Accounting and safety
 
-Apply `supabase/token-credits.sql`, then deploy the Edge Function and Pages worker/frontend. Wallets, ledger amounts and job charges become exact two-decimal numeric values. Existing balances, plans, published sites and historical job charges are preserved. Earlier jobs retain `legacy` billing; only new jobs use `tokens-v1`.
+The original `supabase/token-credits.sql` migration introduced two-decimal accounting and tokens-v1. Apply `supabase/credit-rates-v2.sql` after the existing migrations, then deploy the Edge Function and Pages frontend/worker. New requests started by the updated backend use tokens-v2. Historical balances and charges are preserved; pending tokens-v1 jobs retain their original 1-credit rate, and tokens-v2 jobs use the 3-credit rate. The database accepts both token versions during rollout, while the backend controls the version for new requests. An outdated browser estimate is rejected before reserving a higher amount.
 
 Existing service-role-only RPC permissions remain. The authenticated Edge Function and Worker secret protect start, progress and completion. Provider proxies accept only pending owned jobs and return final text plus a bounded allowlist of numeric usage counters. Keys, private reasoning and raw provider responses are not exposed.
 
 Profile/project row locks protect reservations. Request IDs make retries idempotent. Completion, draft saving, balance release and charge recording share one transaction; failed saves roll back. Failed and abandoned jobs release the reservation once. Repeating completion/refund cannot charge or credit the balance again. A latest-version guard rejects a stale quote.
 
-Customers see the maximum before sending, actual usage beside the saved reply and a low-balance publishing warning. Admin Customers → Plans & credits shows paginated AI usage and charge history; Operations shows requests, tokens and credits used today without a daily ceiling.
+Customers see the current input/output rate and maximum before sending, actual usage beside the saved reply, an earlier-rate label on tokens-v1 history, and a low-balance publishing warning. Admin Customers → Plans & credits shows paginated AI usage and charge history; Operations shows requests, tokens and credits used today without a daily ceiling.
 
-Welcome credits remain 100. First AI subdomain publishing remains 20 and republishing 5; free Canvas links and owned-domain connections use no publishing credits. Paid AI checkout remains paused. No provider billing, paid routing, credit purchase or subscription redemption is enabled.
+The higher rate makes long drafts and full-page edits consume the allowance faster; it does not guarantee a fixed number of edits. Welcome credits remain 100. First AI subdomain publishing remains 20 and republishing 5; free Canvas links and owned-domain connections use no publishing credits. Paid AI checkout remains paused. No provider billing, paid routing, credit purchase or subscription redemption is enabled.
 
 ## Routing review
 
-The existing recommendation remains: connected Gemini 3.8 Flash first, OpenRouter Nemotron 3 Ultra, Cloudflare Qwen3.8, then Groq GPT-OSS 120B, followed by the shared 29-model order. The credit rate is independent of that order; no new model or benchmark claim was introduced.
+The measured order from the 12 October comparison is unchanged: Gemini 3.8 Flash (96), Gemini 3.5 Flash-Lite (91), North Mini Code (83), then the shared descending mark order. There are 22 selectable models and 18 in Automatic. This rate update changes no provider or model settings and runs no new inference benchmark.
 
 ## Provider references
 
