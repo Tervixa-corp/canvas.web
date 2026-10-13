@@ -25,9 +25,9 @@ Existing service-role-only RPC permissions remain. The authenticated Edge Functi
 
 Profile/project row locks protect reservations. Request IDs make retries idempotent. Completion, draft saving, balance release and charge recording share one transaction; failed saves roll back. Failed and abandoned jobs release the reservation once. Repeating completion/refund cannot charge or credit the balance again. A latest-version guard rejects a stale quote.
 
-Customers see the current input/output rate and maximum before sending, actual usage beside the saved reply, an earlier-rate label on tokens-v1 history, and a low-balance publishing warning. Admin Customers → Plans & credits shows paginated AI usage and charge history; Operations shows requests, tokens and credits used today without a daily ceiling.
+The clean AI workspace shows the maximum before sending and credits used beside saved replies. Detailed token accounting remains available in admin/billing history and service terms. Publishing requires no credit reserve. Admin Customers → Plans & credits shows paginated AI usage and charge history; Operations shows requests, tokens and credits used today without a daily ceiling.
 
-The higher rate makes long drafts and full-page edits consume the allowance faster; it does not guarantee a fixed number of edits. Welcome credits remain 100. First AI subdomain publishing remains 20 and republishing 5; free Canvas links and owned-domain connections use no publishing credits. Paid AI checkout remains paused. No provider billing, paid routing, credit purchase or subscription redemption is enabled.
+The higher rate makes long drafts and full-page edits consume the allowance faster; it does not guarantee a fixed number of edits. Welcome credits remain 100. Apply supabase/free-ai-publishing.sql for zero-credit Canvas subdomain publishing and republishing, with no approval step for AI projects. Human builds retain their approval/payment requirement. New Canvas links are no longer offered; existing links continue to resolve. Owned-domain connections use no publishing credits. Paid AI checkout remains paused. No provider billing, paid routing, credit purchase or subscription redemption is enabled.
 
 ## Routing review
 
