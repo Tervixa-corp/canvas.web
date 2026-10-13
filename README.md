@@ -35,8 +35,8 @@ Plans are selected on **New project**. Login opens the dashboard without forcing
 
 | Human plan | Build price | Included scope | Care from first launch |
 | --- | --- | --- | --- |
-| Launch | ₹4,999 | Up to 3 pages, 2 revision rounds | 30 days, 1 small content update/month |
-| Signature | ₹9,999 | Up to 6 pages, 3 revision rounds | 90 days, 1 small content update/month |
+| Launch | ₹4,999 | Up to 6 pages, 2 revision rounds | 30 days, 1 small content update/month |
+| Signature | ₹9,999 | Up to 12 pages, 3 revision rounds | 90 days, 1 small content update/month |
 | Advanced | Quoted by Hritvik | Written scope for complexity, animations, backend, payments and admin features | 180 days, 3 small updates/month |
 
 Extra features, domains, renewal and external provider costs need separate agreement. Care does not promise unlimited redesigns. Timeline and response expectations are agreed in the conversation.
