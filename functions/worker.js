@@ -1,6 +1,7 @@
 import {validAiModel,aiModelRoute} from '../shared/ai-models.js';
 import {generationDeadlineMs,modelTimeoutMs,modelMessages} from '../shared/ai-request.js';
 import {generationMessages,normaliseAiUsage,creditText} from '../shared/ai-usage.js';
+import {priceDemoResponse} from '../shared/price-demos.js';
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 async function backend(env,action,body={},token,timeout=15000){
   const r=await fetch(env.SUPABASE_URL+'/functions/v1/canvas-api',{method:'POST',headers:{'Content-Type':'application/json',apikey:env.SUPABASE_PUBLISHABLE_KEY,...(token?{Authorization:token}:{}),'x-canvas-worker':env.CANVAS_WORKER_SECRET||''},body:JSON.stringify({action,...body}),signal:AbortSignal.timeout(timeout)});
@@ -183,6 +184,11 @@ export default {async fetch(request,env,context){
  const u=new URL(request.url);const platform=['canvas.tervixa.in','tervixa-canvas.pages.dev','127.0.0.1','localhost'].includes(u.hostname)||u.hostname.endsWith('.tervixa-canvas.pages.dev');
  const configured=env.SUPABASE_URL&&env.SUPABASE_PUBLISHABLE_KEY;
  try{
+  // Owner-authored permanent price examples are separate from expiring client uploads.
+  if(platform&&(/^\/demo\/?$/.test(u.pathname)||/^\/demo\/[1-7](?:\/?$|\/site(?:\/|$))/.test(u.pathname))){
+   const showcase=await priceDemoResponse(request,env);
+   if(showcase){const response=securePage(showcase,u.pathname);return request.method==='HEAD'?new Response(null,{status:response.status,headers:response.headers}):response;}
+  }
   if(platform&&u.pathname.startsWith('/demo/')){
    if(!['GET','HEAD'].includes(request.method))return json({error:'Use GET'},405);
    if(!configured)return demoPage({status:'missing'});

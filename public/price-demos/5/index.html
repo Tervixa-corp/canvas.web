@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#163fdb">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Aero Atlas — Find a different kind of journey | Canvas demo</title>
+  <meta name="description" content="Explore a fictional premium travel website with interactive flight search, destination guides, itinerary planning and a demo account. A ₹45,000 Tervixa Canvas website showcase.">
+  <link rel="icon" type="image/svg+xml" href="./logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="header">
+    <a class="brand" href="#/" aria-label="Aero Atlas home"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M5 34 20 7h5L10 34Zm14 0L30 14l10 20h-7l-4-8-4 8Z" fill="currentColor"/><path d="m8 27 28-9" stroke="currentColor" stroke-width="2"/></svg><span>aero atlas<span class="brand-dot">®</span></span></a>
+    <nav class="desktop-nav" aria-label="Main navigation"><a href="#/flights" data-nav="flights">Flights</a><a href="#/explore" data-nav="explore">Destinations</a><a href="#/itinerary" data-nav="itinerary">My journey</a></nav>
+    <div class="header-actions"><a class="account-link" href="#/login" id="account-link">Demo account <span aria-hidden="true">↗</span></a><button class="menu-toggle" aria-label="Open menu" aria-expanded="false">☰</button></div>
+    <nav class="mobile-nav" aria-label="Mobile navigation" hidden><a href="#/flights">Flights</a><a href="#/explore">Destinations</a><a href="#/itinerary">My journey</a><a href="#/login">Demo account</a></nav>
+  </header>
+  <main id="main" tabindex="-1"></main>
+  <footer class="footer"><div class="footer-top"><a class="brand" href="#/">aero atlas<span class="brand-dot">®</span></a><p>Go somewhere.<br>Come back different.</p><a href="#/explore" class="circle-link" aria-label="Explore destinations">↗</a></div><div class="footer-bottom"><span>Fictional travel brand · Booking simulation only</span><a href="/demo/5">A ₹45,000 website by Tervixa Canvas ↗</a><span>Built for the curious.</span></div></footer>
+  <a class="canvas-badge" href="/demo/5"><span class="badge-icon">C</span><span>Canvas demo <strong>₹45,000</strong></span><span aria-hidden="true">↗</span></a>
+  <div class="toast" role="status" aria-live="polite"></div>
+  <dialog class="modal" id="info-dialog"><button class="modal-close" data-close aria-label="Close dialog">✕</button><div id="dialog-body"></div></dialog>
+</body>
+</html>
