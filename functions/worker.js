@@ -185,7 +185,7 @@ export default {async fetch(request,env,context){
  const configured=env.SUPABASE_URL&&env.SUPABASE_PUBLISHABLE_KEY;
  try{
   // Owner-authored permanent price examples are separate from expiring client uploads.
-  if(platform&&(/^\/demo\/?$/.test(u.pathname)||/^\/demo\/[1-7](?:\/?$|\/site(?:\/|$))/.test(u.pathname))){
+  if(platform&&(/^\/demo\/?$/.test(u.pathname)||/^\/demo\/[1-9](?:\/?$|\/site(?:\/|$))/.test(u.pathname))){
    const showcase=await priceDemoResponse(request,env);
    if(showcase){const response=securePage(showcase,u.pathname);return request.method==='HEAD'?new Response(null,{status:response.status,headers:response.headers}):response;}
   }

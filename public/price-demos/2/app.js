@@ -18,7 +18,10 @@
   }));
   const itemDialog=document.querySelector('#menu-dialog');
   const visitDialog=document.querySelector('#visit-dialog');
-  const favourites=new Set();
+  let storedFavourites=[];
+  try{const saved=JSON.parse(sessionStorage.getItem('canvas-morrow-demo-favourites')||'[]');if(Array.isArray(saved))storedFavourites=saved.filter(name=>typeof name==='string').slice(0,6);}catch{}
+  const favourites=new Set(storedFavourites);
+  const keepFavourites=()=>{try{sessionStorage.setItem('canvas-morrow-demo-favourites',JSON.stringify([...favourites]));}catch{}};
   let currentItem='';
   const saveButton=document.querySelector('#save-item');
   document.querySelectorAll('[data-item]').forEach(button=>button.addEventListener('click',()=>{
@@ -32,8 +35,14 @@
   }));
   saveButton.addEventListener('click',()=>{
     favourites.add(currentItem);
+    keepFavourites();
     document.querySelector('#saved-result').textContent=`${currentItem} is on your list. Explore “Plan a café moment” below to see it. Nothing has been ordered.`;
   });
+  document.querySelectorAll('[data-detail-name]').forEach(button=>button.addEventListener('click',()=>{
+    favourites.add(button.dataset.detailName);keepFavourites();
+    const result=document.querySelector('#detail-result');
+    if(result)result.textContent=`${button.dataset.detailName} is on your café moment list for this browser session. Nothing has been ordered.`;
+  }));
   document.querySelectorAll('.close-dialog').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
   [itemDialog,visitDialog].forEach(dialog=>dialog.addEventListener('click',event=>{
     if(event.target!==dialog)return;

@@ -20,7 +20,7 @@
     document.querySelector('#capacity').textContent = `${Math.max(2, Math.ceil(value / 8 / 120))} kW`;
     bill.setAttribute('aria-valuetext', `${rupees(value)} per month`);
   };
-  bill.addEventListener('input', update); update();
+  if(bill){bill.addEventListener('input', update); update();}
   const dialog = document.querySelector('#enquiry-dialog');
   const form = document.querySelector('#enquiry-form');
   const result = document.querySelector('#form-result');
