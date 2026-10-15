@@ -69,6 +69,7 @@ def compose(pages, stage, link, specs, features, logo):
     configurator = configurator.replace('data-paint="Forest" data-hex="#637164"', 'data-paint="Midnight" data-hex="#182b46"').replace('aria-label="Forest exterior"', 'aria-label="Midnight exterior"').replace('--swatch:#637164', '--swatch:#182b46')
     pages['configure'] = (title, configurator)
 
+    header=header.replace('class="menu-toggle" aria-controls', 'class="menu-toggle" aria-label="Open navigation" aria-controls')
     for key, (title, body) in list(pages.items()):
         # Legacy editorial headings now inherit the modern sans design system.
         body = body.replace('./assets/veloce-gt.webp', './assets/launch-studio.webp')

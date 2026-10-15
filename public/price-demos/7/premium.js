@@ -3,7 +3,7 @@ const safe=(value,fallback)=>{try{return JSON.parse(localStorage.getItem(value))
 const write=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{notify('Browser storage is unavailable. Your choices remain available during this visit.');return false;}};
 const escape=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let toastTimer;function notify(message){const t=$('#toast');if(!t)return;t.textContent=message;t.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('visible'),4000);}
-$('.menu-toggle')?.addEventListener('click',e=>{const open=$('.nav').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',String(open));});
+$('.menu-toggle')?.addEventListener('click',e=>{const open=$('.nav').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',String(open));e.currentTarget.setAttribute('aria-label',open?'Close navigation':'Open navigation');});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('.nav')?.classList.remove('open');$('.menu-toggle')?.setAttribute('aria-expanded','false');}});
 const current=(location.pathname.split('/').pop()||'index').replace(/\.html$/,'')+'.html';$$('.nav nav a,.account-nav a').forEach(a=>{if(a.getAttribute('href')?.split('/').pop()===current)a.setAttribute('aria-current','page');});
 const defaults={model:'VX–01',paint:'Midnight',hex:'#182b46',wheels:'Graphite',interior:'Ivory',package:'Grand touring'};
