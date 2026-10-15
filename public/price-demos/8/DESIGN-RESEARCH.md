@@ -1,54 +1,35 @@
-# ORA Atelier — ₹1,00,000 digital flagship concept
+# ORA Atelier — contemporary luxury product research
 
-Research date: 15 October 2026. Reference pages informed the design system and shopping journey; all brand and product content is original and fictional.
+Research date: 15 October 2026. References informed interaction and storytelling decisions; no reference brand media, logos, product models or copy were used in ORA.
 
-## Official references and decisions
+## Primary references
 
-- [51North — Delvaux Digital Flagship Store](https://51north.nl/case/delvaux-digital-flagship-store): the agency describes combining editorial storytelling, product understanding and an intuitive shopping path. Applied here as an editorial home, rich product detail pages, a material library, original journal articles, comparison and a complete local checkout flow.
-- [Cartier watchmaking savoir-faire, official](https://www.cartier.com/en-us/la-maison/savoir-faire-%26-transmission/savoir-faire/watchmaking-savoir-faire/): design form and material craft are presented through distinct stories. Applied as an original three-part proportion/surface/composition sequence and material study, without claiming Cartier methods or manufacturing capabilities.
-- [Delvaux Chronicles, official](https://www.delvaux.com/en/chronicles): an editorial collection supports the brand world beyond catalogue pages. Applied through a dedicated journal index and two complete original articles.
-- [Mazarine — Delvaux virtual showroom](https://www.mazarine.com/en/projects/delvaux): the case study demonstrates discovery through an immersive brand environment. ORA uses an original procedural watch explorer, not a replica of that project.
+- [Richard Mille RM 67-01 Extra Flat](https://www.richardmille.com/collections/rm-67-01-automatic-extra-flat): precise material, depth and proportion narrative. Applied to ORA through a thin layered case, applied indices, chamfered edges and a dedicated close-up story. ORA makes no claim to Richard Mille technology or manufacturing.
+- [TAG Heuer Connected collection](https://www.tagheuer.com/us/en/tag-heuer-connected-calibre-e5/collection-connected.html): clear family/finish hierarchy and a direct path from collection to product understanding. Applied as four distinct timepieces, concise catalogue filtering, finish selection and deeper individual pages.
+- [Build in Amsterdam — Polaroid I-2 case study](https://www.buildinamsterdam.com/article/unveiling-polaroids-new-showpiece-minisite): tactile product understanding through deliberate, understandable interactions. Applied as a separate original interactive atelier, precise camera presets, direct rotation and a photographic first view.
+- [Polaroid I-2 official experience](https://i2-camera.polaroid.com/): product chapters lead into practical exploration rather than acting as an isolated decorative intro. Applied as three photographic craft chapters alongside accessible product, comparison, specifications and shopping paths.
+- [The Lovie Awards — Polaroid digital experience](https://www.lovieawards.com/features/inside-polaroids-lovie-winning-digital-experience/): the primary award interview supports the relevance of coherent product storytelling and tactile interaction. No award is claimed for this demo.
 
-## Design approach
+Prior primary research retained as context: [51North / Delvaux digital flagship](https://51north.nl/case/delvaux-digital-flagship-store), [Cartier watchmaking savoir-faire](https://www.cartier.com/en-us/la-maison/savoir-faire-%26-transmission/savoir-faire/watchmaking-savoir-faire/), [Delvaux Chronicles](https://www.delvaux.com/en/chronicles) and [Mazarine / Delvaux](https://www.mazarine.com/en/projects/delvaux). These informed the collection/editorial/service architecture, not the superseded visual palette.
 
-Warm chalk and mineral surfaces, a restrained wine accent, a custom code-native ORA wordmark and a serif/sans editorial system establish an independent design-house identity. Six original product concepts are rendered as detailed vector artwork. The interactive hero and watch detail pages progressively enhance that artwork with a real WebGL model: articulated metal links, crown, case, textured dial, hands, lighting and drag rotation.
+## Version 3 design rationale
 
-The product explorer is not a photograph, scan or engineering model of a real manufactured watch. The vector artwork remains visible if WebGL is unavailable. The 3D renderer pauses when off-screen, limits pixel density and cleans up GPU resources on route changes. Reduced-motion mode removes ambient floating and moving hands while retaining direct exploration.
+The previous beige, oversized serif and simplified watch illustration were rejected. The rebuild uses a contemporary sans system, ink and steel surfaces, restrained technical microtype, oversized but controlled asymmetric headlines, original photograph-like product art, contrasting material surfaces and full product/service/account pages. It avoids the same image-and-headline layout on every view.
 
-## Complete route inventory — 20 substantive routes
+The homepage gives the product a convincing photographic first impression. The craft story changes scale and point of view from crown/case close-up to a complete wristwatch. The materials page uses a lab-like composition and direct surface tabs. Product pages use generous photographic stages, separate purchase hierarchy and specification details. The studio puts exploration controls beside a precise procedural watch model. Journal articles use a cool light reading surface, distinct from the dark catalogue. Checkout uses light steel panels and clear local simulation steps. The member area organizes saved designs, orders and appointments around a compact sidebar rather than repeating marketing sections.
 
-1. `/` — flagship editorial home and 3D watch.
-2. `/collection` — complete catalogue with filtering and sorting.
-3. `/timepieces` — watch catalogue and two-design comparison.
-4. `/objects` — objects collection and Arc feature.
-5. `/product/meridian` — graphite automatic concept.
-6. `/product/solstice` — champagne dress-watch concept.
-7. `/product/umbra` — midnight ceramic concept.
-8. `/product/tide` — deep-blue steel concept.
-9. `/product/arc` — sculptural stone desk-clock concept.
-10. `/product/form` — cast-metal vessel concept.
-11. `/atelier` — brand philosophy and three-part scroll-scrubbed craft sequence.
-12. `/materials` — interactive material library.
-13. `/journal` — editorial index.
-14. `/journal/the-shape-of-time` — complete original design article.
-15. `/journal/objects-that-stay` — complete original objects article.
-16. `/services` — fit, care, presentation and substantive FAQs.
-17. `/appointments` — local sample consultation planner.
-18. `/bag` — line items, variants, quantities, removal and totals.
-19. `/checkout` — delivery/presentation simulation and order confirmation.
-20. `/account` — credential-free entry, order history, wishlist and appointments.
+## Original imagery and 3D
 
-## Working interactions
+Four built-in image-generation outputs provide: a whole-watch campaign scene, a case/crown macro, four individual watch concepts in a 2x2 sheet, and two objects in a split composition. All depict the fictional ORA brand and contain no borrowed luxury logos or third-party product photographs. Files are self-hosted WebP copies; sources and hashes are in `sources.json`. AI-generated concept photography is an illustrative design asset, not evidence of a manufactured physical product.
 
-Material filters, price sorting, two-watch comparison, wishlist, finish selection, fit/presentation variants, quantities, persistent sample bag, checkout simulation, local order history, appointment creation/removal and account sign-out are functional. Local storage keys begin `ora-atelier-`.
+The 3D model is original code-native geometry, not a scan or engineering model. It has a wrist ellipse bracelet with articulated three-row links, a thin layered case, softened lugs, knurled crown, radial dial texture, bevelled metallic indices, shaped hands, date window and an engraved-style caseback. A procedural studio environment provides broad softbox reflections with cool and warm highlights. Camera presets show perspective, dial, profile, macro and caseback. Product finish choices alter material/strap treatment. Photographic finish previews are illustrative color/surface variations, not separate physical-product photography.
 
-This is a fictional showcase, not an operating merchant. Product specifications, prices and warranties are not verified claims. The checkout does not ask for a real address, card, password or email. It never sends an order or charges money.
+## License and performance notes
 
-## Licensing and sources
+Stock architecture/interior/editorial photos use [Unsplash's license](https://unsplash.com/license), with original source URLs in `sources.json`. Fonts are locally hosted Google Fonts with OFL files. Three.js is locally hosted with MIT license. No runtime requests to image services, CDNs or generation services are needed.
 
-- Product artwork, the procedural 3D model, dial textures, logo and editorial copy are original code-native work for this demo. No borrowed branded watch photos are used.
-- Architectural/editorial images are self-hosted; `sources.json` records original public Unsplash URLs, dates, dimensions, format and hashes. [Official Unsplash license](https://unsplash.com/license).
-- Self-hosted Three.js ES modules come from the workspace's installed `three` package. Its MIT notice is retained in `vendor/THREE-LICENSE.txt`.
-- Google Fonts Latin subsets for DM Sans and Cormorant Garamond are self-hosted through `fonts.css`; OFL notices are retained in `assets/fonts/`. System fallbacks are defined.
+The renderer is intersection-triggered and render-on-demand, capped to 30 fps while idle/animating and a maximum 1.5 pixel density (1.25 on coarse devices). It pauses off-screen and in a hidden tab. All observers, textures, materials, geometry, frame callbacks and renderer state are disposed when leaving a route. Standard content is visible immediately, and reduced motion / mobile use direct chapter selection instead of a long cinematic scroll.
 
-JavaScript syntax compilation was performed. No browser UI, interaction tests, commits or deployment were run by this subtask.
+## Boundaries
+
+ORA is a fictional design and local-commerce demonstration. No payment, authentication, personal-data collection, purchase, actual stock claim or booking submission occurs. Illustrative rupee prices belong to fictional products and are separate from the INR 100,000 Canvas website demonstration tier.

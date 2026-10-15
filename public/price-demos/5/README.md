@@ -20,3 +20,8 @@ All airlines, fares, trip inventory and business content are illustrative. There
 Photographs are self-hosted in `assets/` as decoded-and-verified WebP files, resized to a maximum source width of 1400 pixels at quality 80. `sources.json` records the public Unsplash source URLs, retrieval date, format, dimensions and file hashes. Font styles come from Google Fonts; background colours remain when imagery is unavailable. Files use only relative asset URLs and external JavaScript event listeners. Local storage keys begin `aero-atlas-`.
 
 JavaScript syntax was checked with Node. Browser interaction testing and deployment are owned by the parent task.
+
+
+## October15 contemporary rebuild
+
+The active modern layer is `contemporary.css` plus `contemporary-fonts.css` and `motion-lifecycle.js`. `route-explorer.js` supplies the original interactive geographic explorer. Full reference/provenance and performance notes are in `sources/CONTEMPORARY-RESEARCH.md`. Full view counts remain 14 and do not count modals or saved records. Root performs browser review and deployment.

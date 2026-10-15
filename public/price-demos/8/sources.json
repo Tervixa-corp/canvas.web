@@ -134,5 +134,65 @@
         "downloaded_at_utc": "2026-10-15T04:30:52.540312+00:00"
       }
     ]
+  },
+  "generated_campaign_v3": [
+    {
+      "file": "./assets/campaign-hero-v3.webp",
+      "method": "OpenAI built-in image generation",
+      "purpose": "campaign-hero-v3",
+      "width": 1672,
+      "height": 941,
+      "bytes": 113914,
+      "sha256": "3c9ccaaac97de9bf6d6fc6fb35cc116286cca1954c9c7735c861ad04b51d6980",
+      "notes": "Original fictional product concept; no copied luxury-brand media. Format conversion only after generation."
+    },
+    {
+      "file": "./assets/campaign-macro-v3.webp",
+      "method": "OpenAI built-in image generation",
+      "purpose": "campaign-macro-v3",
+      "width": 1672,
+      "height": 941,
+      "bytes": 225186,
+      "sha256": "d05bd0993536bf63034ebd2660e6c2a3723a7d3fb6c8c7d7809269fb33957aa3",
+      "notes": "Original fictional product concept; no copied luxury-brand media. Format conversion only after generation."
+    },
+    {
+      "file": "./assets/collection-photography-v3.webp",
+      "method": "OpenAI built-in image generation",
+      "purpose": "collection-photography-v3",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 210364,
+      "sha256": "a5d79d97492ef8a44854c6e229121ee3d5a3a141b9bb2a36494bba9e0ee5cd06",
+      "notes": "Original fictional product concept; no copied luxury-brand media. Format conversion only after generation."
+    },
+    {
+      "file": "./assets/objects-photography-v3.webp",
+      "method": "OpenAI built-in image generation",
+      "purpose": "objects-photography-v3",
+      "width": 1672,
+      "height": 941,
+      "bytes": 191708,
+      "sha256": "ca22a352ae23883b0b8432336fcef71fd63d6d9f63e49114d9a097c87a63f7f0",
+      "notes": "Original fictional product concept; no copied luxury-brand media. Format conversion only after generation."
+    }
+  ],
+  "creative_rebuild_v3": {
+    "date": "2026-10-15",
+    "direction": "Ink, cool silver, restrained warm metal; original photographic concept campaign; dedicated interactive atelier",
+    "primary_references": [
+      "https://www.richardmille.com/collections/rm-67-01-automatic-extra-flat",
+      "https://www.tagheuer.com/us/en/tag-heuer-connected-calibre-e5/collection-connected.html",
+      "https://www.buildinamsterdam.com/article/unveiling-polaroids-new-showpiece-minisite",
+      "https://i2-camera.polaroid.com/",
+      "https://www.lovieawards.com/features/inside-polaroids-lovie-winning-digital-experience/"
+    ],
+    "documentation": "./DESIGN-RESEARCH.md",
+    "image_briefs": "./IMAGE-BRIEFS.md",
+    "borrowed_reference_brand_media": false,
+    "procedural_3d": "Original locally generated geometry, dial, grain and softbox environment; not a manufactured-product engineering model",
+    "runtime_fonts": [
+      "DM Sans"
+    ]
   }
 }

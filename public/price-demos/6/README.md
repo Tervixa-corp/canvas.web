@@ -9,3 +9,8 @@ All photography is self-hosted in `assets/`; `sources.json` records download URL
 All interactive records are local browser data. No real credentials, financial information, payments, reservations or merchant notifications are involved. Content and pricing are fictional. Reduced motion is respected; ordinary content is visible immediately.
 
 JavaScript syntax compilation was performed. Browser UI review, deployment and source control are owned by the parent task; no tests, commits or publication were run here.
+
+
+## October15 contemporary rebuild
+
+The active modern layer is `contemporary.css` plus `contemporary-fonts.css` and `motion-lifecycle.js`. `contemporary-views.js` supplies the rebuilt full-page compositions while preserving the underlying room, retreat, article and planner data. Full reference/provenance and performance notes are in `sources/CONTEMPORARY-RESEARCH.md`. Full view counts remain 19 and do not count modals or saved records. Root performs browser review and deployment.
