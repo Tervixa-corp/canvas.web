@@ -4,6 +4,12 @@
 [data-motion-brand="7"]{--motion-bg:#10151c;--motion-ink:#edf4ff;--motion-accent:#80b2ff;--motion-soft:#24344a;--motion-line:#b8d1f22e}
 [data-motion-brand="8"]{--motion-bg:#101519;--motion-ink:#e9edf0;--motion-accent:#b4c9d5;--motion-soft:#2a363e;--motion-line:#ccdbe12a}
 [data-motion-brand="9"]{--motion-bg:#e9ede5;--motion-ink:#163e39;--motion-accent:#a3704c;--motion-soft:#d2ded3;--motion-line:#234d3c33}
+/* A pinned story reserves the navigation height. Keep that navigation in view
+   and give it contrast before the cover photograph finishes decoding. */
+body[data-motion-brand="5"].route-home .header{position:fixed;top:0;background:#f6f9ffe8;color:#102245;border-bottom:1px solid #d9e4f0;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+body[data-motion-brand="5"].route-home .header .brand{color:#1554ef}
+body[data-motion-brand="5"].route-home .journey-link{background:#1554ef;color:#fff}
+body[data-motion-brand="6"][data-auralis-page="home"] .header{position:fixed;background:#102d28d9;color:#fff;border-bottom:1px solid #e8f2e424;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 .motion-opening,.object-story,.motion-word-track,.motion-horizontal,.motion-stack-section,.motion-kinetic{box-sizing:border-box;color:var(--motion-ink);background:var(--motion-bg);font-family:inherit}
 .motion-opening{height:340svh;position:relative;isolation:isolate}
 .motion-opening *,.object-story *,.motion-horizontal *,.motion-stack-section *{box-sizing:border-box}
@@ -115,7 +121,7 @@ body[data-motion-brand="9"].front .nav:not(.menu-active) .visit-link{border-colo
 .boarding-ticket:nth-child(2){top:3%;left:0}
 .boarding-ticket:nth-child(3){top:29%;left:34%;background:#ff7042;color:#15236f}
 .boarding-ticket:nth-child(4){bottom:0;left:10%;background:#1740db;color:#fff}
-.boarding-ticket small{font-size:8px;letter-spacing:.15em}.boarding-ticket strong{display:block;font-size:36px;font-weight:500;margin:28px 0;letter-spacing:-.04em}
+.boarding-ticket small{font-size:8px;letter-spacing:.15em}.boarding-ticket strong{display:block;font-size:36px;font-weight:500;line-height:1.08;margin:28px 0;letter-spacing:-.04em}
 .boarding-ticket>span{display:block;border-top:1px dashed currentColor;padding-top:15px;font-size:9px;opacity:.75}
 .boarding-plane{position:absolute;width:90px;height:90px;color:var(--motion-accent);left:48%;top:28%;transform:translate3d(var(--plane-x,0px),var(--plane-y,0px),100px) rotate(var(--plane-r,0deg));filter:drop-shadow(0 12px 8px #17317b33)}
 .retreat-drawing{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform:rotateX(var(--retreat-rx,0deg)) rotateY(var(--retreat-ry,0deg));transform-style:preserve-3d}
@@ -124,6 +130,9 @@ body[data-motion-brand="9"].front .nav:not(.menu-active) .visit-link{border-colo
 .retreat-drawing text{font:11px sans-serif;letter-spacing:1px;fill:currentColor}
 .retreat-object .motion-object{inset:0}
 .draw-line{stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--draw,1))}
+[data-motion-brand="9"] .image-plan-pin{overflow:clip}
+[data-motion-brand="9"] .image-plan-photo{opacity:1;transform:none}
+[data-motion-brand="9"] .image-plan-sheet{opacity:1;transform:none;clip-path:inset(0 calc((1 - var(--plan-progress,0))*100%) 0 0)}
 .motion-static-chapters{display:none}
 .motion-pointer{display:none;position:fixed;left:0;top:0;margin:-43px 0 0 -43px;width:86px;height:86px;z-index:90;border:1px solid var(--motion-accent);border-radius:50%;background:var(--motion-ink);color:var(--motion-bg);font-family:inherit;font-size:9px;font-weight:600;letter-spacing:.08em;text-align:center;pointer-events:none;user-select:none;opacity:0;scale:.78;transition:opacity .18s ease,scale .28s ease;contain:layout paint style;will-change:transform}
 .motion-pointer.is-active{opacity:1;scale:1}
@@ -149,7 +158,7 @@ body[data-motion-brand="9"].front .nav:not(.menu-active) .visit-link{border-colo
  .motion-object .model-status{font-size:7px;bottom:0;right:12%}
  .motion-hero-lead{left:6%;bottom:14%;max-width:270px;font-size:12px}.motion-hero-lead p{display:none}.motion-primary{padding:14px 18px;font-size:11px;gap:30px}
  .motion-copy-steps{inset:18% 6% auto;height:190px}.motion-copy-step{justify-content:start}.motion-copy-step small{font-size:8px;margin-bottom:14px}.motion-copy-step h2{font-size:45px;margin-bottom:15px;max-width:320px}.motion-copy-step p{font-size:11px;max-width:270px;line-height:1.6}
- .motion-bottom{bottom:20px;left:6%;right:6%;gap:14px;grid-template-columns:1fr}.motion-bottom>p{display:none}.motion-chapters{justify-content:flex-start;gap:5px}.motion-chapters button{font-size:8px;padding:10px;flex:1;min-height:40px}
+ .motion-bottom{bottom:20px;left:6%;right:6%;gap:14px;grid-template-columns:1fr}.motion-bottom>p{display:none}.motion-chapters{justify-content:flex-start;gap:5px}.motion-chapters button{font-size:8px;padding:9px 5px;flex:1;min-width:0;min-height:44px;white-space:normal;line-height:1.4;text-wrap:balance}
  .motion-orbit{width:100vw;height:100vw;left:10%;top:40%}
  .motion-word-track{height:150svh}.motion-word-stage{padding:90px 6%;gap:35px}.motion-word-stage h2{font-size:clamp(35px,8.5vw,56px);line-height:1.2}.motion-word-stage>small{font-size:8px}.motion-word-stage>small span{display:none}.motion-word-stage>p{font-size:12px;max-width:270px}
  .motion-stack-section{padding:60px 6% 65px}.motion-section-head{display:block;margin-bottom:35px}.motion-section-head small{font-size:8px}.motion-section-head h2{font-size:44px}.motion-section-head>p{font-size:12px;margin-top:25px}
@@ -159,6 +168,10 @@ body[data-motion-brand="9"].front .nav:not(.menu-active) .visit-link{border-colo
  .object-story{height:210svh}.object-story .motion-stage{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:12px;padding:45px 6% 25px}.object-story-copy h2{font-size:44px;line-height:1;margin:20px 0}.object-story-copy>small{font-size:8px}.object-story-copy p{font-size:12px;max-width:300px}.object-story-art{height:44svh;min-height:210px}.boarding-ticket{width:190px;padding:18px}.boarding-ticket strong{font-size:28px;margin:20px 0}.boarding-ticket:nth-child(3){left:35%}.boarding-plane{width:55px;height:55px}.boarding-ticket small{font-size:7px}.boarding-ticket>span{font-size:8px}.retreat-drawing text{font-size:12px}
  [data-motion-brand="5"] .canvas-badge,[data-motion-brand="8"] .canvas-badge{position:static;inset:auto;z-index:auto;width:fit-content;max-width:calc(100% - 40px);margin:20px auto;transform:none;box-shadow:none}
  [data-motion-brand="8"] .motion-opening .motion-stage{height:calc(100svh - var(--motion-nav,76px) - 25px)}
+ [data-motion-brand="8"] .material-editorial{grid-template-columns:minmax(0,1fr)}
+ [data-motion-brand="8"] .material-editorial>*{min-width:0}
+ [data-motion-brand="8"] .material-editorial .material-heading h2{font-size:clamp(36px,11vw,52px)}
+ [data-motion-brand="8"] .material-editorial .material-copy{padding-left:0}
 }
 /* A pinned composition must fit inside the usable height below the header.
    Compact spacing preserves the cards and their reading order on laptops. */
@@ -177,6 +190,17 @@ body[data-motion-brand="9"].front .nav:not(.menu-active) .visit-link{border-colo
  .motion-overline{top:18px}.motion-hero-title,[data-motion-brand="8"] .motion-hero-title,[data-motion-brand="9"] .motion-hero-title{top:18%;font-size:13.5vw}.motion-copy-steps{top:15%;height:155px}.motion-copy-step small{margin-bottom:10px}.motion-copy-step h2{font-size:36px;margin-bottom:12px}.motion-copy-step p{font-size:10px;line-height:1.5;max-width:250px}.motion-object,[data-motion-brand="8"] .motion-object,[data-motion-brand="9"] .motion-object{top:43%;bottom:14%}.motion-bottom{bottom:15px}.motion-chapters button{font-size:7px;padding:9px 5px;min-height:36px}
  .object-story .motion-stage{padding-block:25px 20px;gap:8px}.object-story-copy h2{font-size:36px;margin:14px 0}.object-story-copy p{font-size:11px;line-height:1.6;margin-block:12px}.object-story-art{height:27svh;min-height:160px}
 }
+@media(max-width:380px){.travel-object .object-story-copy h2{font-size:34px}.travel-object .boarding-ticket:nth-child(4){bottom:18px}}
+@media(max-width:380px){
+ [data-motion-brand="6"] .header .brand{gap:8px;flex-shrink:0}
+ [data-motion-brand="6"] .header .brand,[data-motion-brand="6"] .header .brand>span{font-size:18px;letter-spacing:2px}
+ [data-motion-brand="6"] .header .brand svg{width:26px;height:26px}
+ [data-motion-brand="6"] .header-actions{gap:8px}
+ [data-motion-brand="6"] .header .header-reserve{white-space:nowrap;flex-shrink:0;font-size:9px;padding:10px 12px;gap:0;min-height:40px}
+ [data-motion-brand="6"] .header .header-reserve>span{display:none}
+ [data-motion-brand="6"] .header .menu-toggle{width:44px;height:44px;flex-shrink:0;padding:10px}
+}
+@media(max-height:850px) and (min-width:701px){.motion-hero-title{top:16%;font-size:clamp(62px,14.8svh,126px)!important}}
 @media(max-height:580px) and (min-width:701px){.motion-overline{top:28px}.motion-hero-title{top:25%;font-size:18svh!important}.motion-hero-lead{bottom:20%;font-size:11px}.motion-hero-lead p{display:none}.motion-copy-steps{inset:25% 55% 17% 5.5%}.motion-copy-step h2{font-size:10svh}.motion-copy-step p{font-size:11px}.motion-copy-step small{margin-bottom:15px}.motion-horizontal-stage{padding-top:30px}.motion-horizontal-heading{margin-bottom:18px}.motion-horizontal-heading h2{font-size:7svh}.motion-rail-card{height:55svh;min-height:0}}
 /* Very shallow landscape windows keep all card copy in the document flow.
    The 3D introduction and word/line animation remain available. */
@@ -190,3 +214,4 @@ body[data-motion-brand="9"].front .nav:not(.menu-active) .visit-link{border-colo
  .motion-opening .motion-object,.retreat-object .motion-object{transform:none!important}.motion-primary,.stack-image img{translate:none!important}.stack-image img{inset:0;width:100%;height:100%}.motion-pointer{display:none!important;opacity:0!important}
 }
 @media(prefers-reduced-motion:reduce) and (max-width:700px){.motion-static-chapters,.motion-horizontal-rail{grid-template-columns:1fr}.motion-stage{min-height:660px}}
+@media(prefers-reduced-motion:reduce){[data-motion-brand="9"] .image-plan-sheet{clip-path:none}}

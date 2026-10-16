@@ -1,12 +1,13 @@
 import * as THREE from '../9/assets/three.module.js';
 import {RoomEnvironment} from '../9/assets/RoomEnvironment.js';
+import {resizeDrawingBuffer} from './render-budget.js';
 
 /** Original architectural models. The camera, daylight and exploded construction
  * are controlled by page progress, not an autoplay loop or a zoomed photograph. */
 export function createSpatialStory(host,{type='towers'}={}) {
-  const compact=innerWidth<700, reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  let compact=innerWidth<700;
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
   const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,compact?1.15:1.5));
   renderer.setClearColor(0,0);renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
   renderer.shadowMap.enabled=!compact;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
@@ -80,7 +81,7 @@ export function createSpatialStory(host,{type='towers'}={}) {
   }
   function render(time){frame=0;if(!ready||disposed||!visible||document.hidden)return;if(compact&&time-last<31){request();return;}last=time;renderer.render(scene,camera);host.dataset.ready='true';const status=host.querySelector('.model-status');if(status)status.textContent='';}
   function request(){if(ready&&!frame&&!disposed&&visible&&!document.hidden)frame=requestAnimationFrame(render);}
-  function resize(){if(disposed)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();request();}
+  function resize(){if(disposed)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;const small=innerWidth<700,changed=small!==compact;compact=small;resizeDrawingBuffer(renderer,w,h,{maxDpr:small?1.15:1.5,compact:small});camera.fov=small?40:31;camera.aspect=w/h;camera.updateProjectionMatrix();if(changed){renderer.shadowMap.enabled=!small;compose(progress);}request();}
   const size=new ResizeObserver(resize);size.observe(host);
   const visibility=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)request();else{cancelAnimationFrame(frame);frame=0;}},{rootMargin:'80px'});visibility.observe(host);
   const onVisibility=()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;}else request();};document.addEventListener('visibilitychange',onVisibility);

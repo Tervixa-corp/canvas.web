@@ -1,13 +1,14 @@
 import {directScroll, clamp, segment, smooth} from './scroll-director.js';
 import {directions, opening, wordStory, stacks, horizontal, kinetic, travelObject, retreatObject} from './stories.js';
 import {directPointer} from './pointer-director.js';
+import {orbitalGallery, mountOrbitalGallery} from './orbital-gallery.js';
 
 const id = Number(location.pathname.match(/\/(?:demo|price-demos)\/([5-9])(?:\/|$)/)?.[1]);
 const root = document.querySelector('main');
 let director, first, generation = 0;
 const html = source => { const t = document.createElement('template'); t.innerHTML = source; return t.content; };
 const replace = (element, source) => { if (element) element.replaceWith(html(source)); };
-const isHome = () => id === 7 ? !!root?.querySelector('.launch-hero,.motion-opening') : id === 9 ? document.body.classList.contains('front') : !location.hash || /^#\/?(?:home)?$/.test(location.hash);
+const isHome = () => id === 5 ? !!root?.querySelector('.atlas-launch') : id === 6 ? !!root?.querySelector('.auralis-arrival') : id === 7 ? !!root?.querySelector('.launch-hero,.motion-opening') : id === 9 ? document.body.classList.contains('front') : !location.hash || /^#\/?(?:home)?$/.test(location.hash);
 const observe = () => observer.observe(root, {childList: true});
 const observer = new MutationObserver(() => { if (root.firstElementChild !== first) boot(); });
 
@@ -32,16 +33,16 @@ function boot() {
       // enough for the home story; do not initialise a second idle car viewer.
       if (id === 7) root.querySelector('.live-section')?.remove();
       const after = root.querySelector(id === 7 ? '.collection-section' : id === 8 ? '.material-editorial' : '.v3-feature');
-      if (after) after.insertAdjacentHTML('afterend', horizontal(c));
+      if (after) after.insertAdjacentHTML('afterend', id === 9 ? orbitalGallery(c) : horizontal(c));
     } else {
-      const hero = root.querySelector(id === 5 ? '.home-hero' : '.auralis-arrival');
+      const hero = root.querySelector(id === 5 ? '.atlas-launch' : '.auralis-arrival');
       hero?.insertAdjacentHTML('afterend', (id === 5 ? travelObject() : retreatObject()) + wordStory(c));
-      const section = root.querySelector(id === 5 ? '.destinations-preview' : '.auralis-collection');
+      const section = root.querySelector(id === 5 ? '.atlas-edits' : '.auralis-collection');
       replace(section, horizontal(c));
-      const last = root.querySelector(id === 5 ? '.journey-philosophy' : '.auralis-rituals');
+      const last = root.querySelector(id === 5 ? '.atlas-system' : '.auralis-rituals');
       if (last) last.insertAdjacentHTML('beforebegin', stacks(c));
     }
-    const outro = root.querySelector(id === 9 ? '.closing' : id === 7 ? '.cabin-scene' : id === 8 ? '.objects-editorial' : id === 6 ? '.auralis-field-notes' : '.editorial-link');
+    const outro = root.querySelector(id === 9 ? '.closing' : id === 7 ? '.cabin-scene' : id === 8 ? '.objects-editorial' : id === 6 ? '.auralis-field-notes' : '.atlas-editorial-banner');
     if (outro) outro.insertAdjacentHTML('beforebegin', kinetic(c));
   }
   // Inner pages get useful typography emphasis and staggered composition.
@@ -51,6 +52,7 @@ function boot() {
     root.querySelectorAll('.journal-grid,.editorial-grid,.experience-grid,.collection-list').forEach(el => el.dataset.cascade = '');
   }
   director = directScroll(root); const current = generation;
+  root.querySelectorAll('[data-orbital-gallery]').forEach(section => mountOrbitalGallery(section, director));
   const syncHeader=()=>{const height=Math.min(110,Math.round(document.querySelector('header')?.getBoundingClientRect().height||76));if(root.style.getPropertyValue('--motion-nav')!==height+'px')root.style.setProperty('--motion-nav',height+'px');};
   addEventListener('resize',syncHeader,{passive:true,signal:director.signal});
   const blueprint=root.querySelector('.image-plan-story');

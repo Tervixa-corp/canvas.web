@@ -58,3 +58,18 @@ The owner requested immediate delivery for inspection while further reference st
 - Local Chrome inspection covered the ORA assembly, leaving and returning through its router, the Auralis pavilion and card stacking. Separate review notes document Mike Wilcock and Ownitt. Visuvate was supplied during the publishing checkpoint and remains part of the continuing study.
 
 This is an inspectable release, not a claim that every reference interaction has already been reproduced or every device has been profiled. No automated tests were added or run. Production build and live delivery are checked separately.
+
+## Spatial gallery and delivery hardening — 16 October
+
+- AETHER now has an original seven-image perspective gallery. Scrolling moves the image planes through X, Y and Z, with orientation, depth, caption and index changes. It uses the shared demand-driven scroll director and CSS perspective, with native links and a static contact sheet on phones, reduced motion and shallow windows. It adds no WebGL context or autoplay loop.
+- The AETHER exterior-to-plan story now reveals the plan with a mask and draws its architectural paths. Reduced motion displays the plan without the mask.
+- The four edited 3D runtimes share an atomic drawing-buffer resize helper: at most 1.6 million main-buffer pixels on desktop and 0.9 million on compact layouts, with their existing DPR ceilings. Fixed environment, shadow and reflection textures have separate existing budgets. These are main-buffer limits, not a claim of a complete GPU-memory ceiling.
+- Responsive inspection found Aero Atlas was targeting selectors from its superseded home template. The effective home now receives its ticket composition, word lighting, destination rail, card stacks and opposing type. The Alps card now links to its specific destination.
+- Auralis receives a photographic fallback for its pavilion. Aero Atlas and Auralis keep their navigation visible above pinned scenes. The narrow Auralis header now fits a single-line stay action and a 44px menu control.
+- The gallery review corrected pointer focus moving anchors before a click could complete, and immediately resets desktop card styles when an offscreen gallery changes to a phone or reduced-motion layout. Resize also updates the architectural camera framing and main-buffer budget.
+- The laptop review corrected overlapping opening title/lead copy and confirmed the gallery stage does not scroll internally. Phone review uses a 390x844 browser viewport override, producing a 312x676 CSS viewport at the existing browser zoom; the user's zoom setting was not changed.
+- JavaScript syntax compilation and the production build passed. The existing Canvas application chunk-size advisory remains. No automated tests were added or run. No universal FPS, Lighthouse score or slow-device result is claimed.
+
+Reference studies are recorded separately in MIKE-WILCOCK-MOTION-STUDY.md, OWNITT-MOTION-STUDY.md and VISUVATE-MOTION-STUDY.md. Their brand assets and source implementations were not copied into these demos.
+
+Manual follow-up: all five upgraded home pages reported no horizontal overflow at the phone CSS viewport. Veloce and AETHER rendered their models within the phone composition; the four introduction controls fit. ORA's material grid was corrected from an intrinsic 303px column to a 257px column. Auralis's mobile menu opened, the collection route rendered, and returning home remounted exactly one pavilion and one word track. AETHER's gallery linked to its neighbourhood page and keyboard focus reached the seventh perspective with internal stage scroll remaining zero. Offscreen mobile gallery entries retained visible, untransformed native links after a viewport change.

@@ -6,6 +6,10 @@ Reviewed 16 October 2026 for Tervixa Canvas premium demos 5–9.
 
 The official [homepage](https://visuvate.com/) returned HTTP 200. The web text-reader could not open it; this independent review inspected the public HTML and delivered JavaScript over HTTPS. The root agent's browser review supplies visual observations separately. No Chrome tabs were operated for this study, no reference code or assets were copied, and no tests or frame-rate benchmark were run.
 
+### Root browser observations
+
+The root agent subsequently opened the official site in Chrome. The first screen combines a blue shader backdrop, mixed serif/sans typography and an editor-shaped screenshot carousel. The page exposes desktop/mobile preview buttons, panel controls and select/zoom/pan modes. Scrolling into the work section produced two distinct arrangements of photographic planes travelling through a three-dimensional path; the camera-facing orientation and depth changed between those views. These observations support the source description of a spatial gallery. They do not establish a frame-rate score or confirm every editor mode's complete behaviour.
+
 ## Source-confirmed mechanisms
 
 The delivery uses Next.js, GSAP, ScrollTrigger, Lenis and raw WebGL. It combines several interaction systems rather than relying on one photograph effect.

@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import {resizeDrawingBuffer} from '../motion/render-budget.js';
 
 /* Original ORA case, applied indices, crown and articulated wrist-form bracelet.
    All geometry, textures and the reflection environment are generated locally. */
@@ -8,7 +9,6 @@ export function startWatch(host,options={}){
   const coarse=matchMedia('(pointer:coarse)').matches;
   let renderer;
   try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'})}catch{throw new Error('Interactive 3D is unavailable on this device.')}
-  renderer.setPixelRatio(Math.min(devicePixelRatio,coarse?1.25:1.5));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.13;
@@ -119,7 +119,7 @@ export function startWatch(host,options={}){
   const desiredCamera=new THREE.Vector3(),desiredTarget=new THREE.Vector3(),lookTarget=new THREE.Vector3();
   let currentView='threequarter',auto=!!options.autoRotate&&!reduced,disposed=false,visible=true,ready=false,dragging=false,lastX=0,lastY=0,targetRX=0,targetRY=0,lastFrame=0,animation=0,dirtyUntil=0;
   function setView(name,immediate=false){const p=presets[name]||presets.threequarter;currentView=name;desiredCamera.fromArray(p.position);desiredTarget.fromArray(p.target);targetRX=0;targetRY=0;if(immediate||reduced){camera.position.copy(desiredCamera);lookTarget.copy(desiredTarget);model.rotation.set(0,0,0)}dirtyUntil=performance.now()+1800;schedule()}
-  function resize(){if(disposed)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();dirtyUntil=performance.now()+500;schedule()}
+  function resize(){if(disposed)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);resizeDrawingBuffer(renderer,w,h,{maxDpr:coarse?1.25:1.5,compact:coarse||innerWidth<700});camera.aspect=w/h;camera.updateProjectionMatrix();dirtyUntil=performance.now()+500;schedule()}
   function draw(now){animation=0;if(disposed||!visible||document.hidden)return;if(now-lastFrame<32&&!dragging&&!options.story){schedule();return}const dt=Math.min(.06,(now-lastFrame)/1000||.016);lastFrame=now;if(auto&&!dragging)targetRY+=dt*.12;const ease=reduced||options.story?1:1-Math.exp(-dt*8);camera.position.lerp(desiredCamera,ease);lookTarget.lerp(desiredTarget,ease);model.rotation.x=THREE.MathUtils.lerp(model.rotation.x,targetRX,ease);model.rotation.y=THREE.MathUtils.lerp(model.rotation.y,targetRY,ease);camera.lookAt(lookTarget);renderer.render(scene,camera);host.classList.add('ready');if(options.story){const status=host.querySelector('.model-status');if(status)status.textContent='';}if(!options.story&&(auto||dragging||(!reduced&&now<dirtyUntil)))schedule()}
   function schedule(){if(ready&&!disposed&&!animation&&visible&&!document.hidden)animation=requestAnimationFrame(draw)}
   const onDown=e=>{if(e.pointerType==='mouse'&&e.button!==0)return;dragging=true;lastX=e.clientX;lastY=e.clientY;host.setPointerCapture?.(e.pointerId);dirtyUntil=performance.now()+1000;schedule()};

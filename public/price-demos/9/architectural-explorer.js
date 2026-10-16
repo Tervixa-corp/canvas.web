@@ -2,12 +2,13 @@ import * as THREE from './assets/three.module.js';
 import {Reflector} from './assets/Reflector.js';
 import {RoomEnvironment} from './assets/RoomEnvironment.js';
 import {residences,collections,readState,money} from './inventory.js';
+import {resizeDrawingBuffer} from '../motion/render-budget.js';
 const $=selector=>document.querySelector(selector),stage=$('#masterplan'),status=$('#canvas-status');
 let tower='Tide',floor=12,renderer,scene,camera,sun,water,animation=0,ambientTimer=0,hovered=null,auto=false,phase=0,last=0,visible=true,ready=false,stopped=false,reflectionDirty=true;
 const plates=[],floorTargets=[],litWindows=[],reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let angle=.8,targetAngle=.8,pitch=.35,targetPitch=.35,distance=127,lightMix=0,targetLight=0;
 const target=new THREE.Vector3(0,24,0),background=new THREE.Color('#d8e7e5'),nightBackground=new THREE.Color('#304852'),daySun=new THREE.Color('#fff2d8'),warmSun=new THREE.Color('#ffb46c');
-const compact=matchMedia('(max-width: 650px)'),pixelBudget=compact.matches?1.15:1.5;
+const compact=matchMedia('(max-width: 650px)');
 function selectFloor(){
  $('#floor-label').textContent=`Level ${floor}`;$('#floor-indicator').textContent=`${String(floor).padStart(2,'0')} / ${tower==='Tide'?24:14}`;$('#floor-range').max=tower==='Tide'?'24':'14';$('#floor-range').value=floor;
  document.querySelectorAll('[data-tower]').forEach(button=>{const selected=button.dataset.tower===tower;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));});
@@ -56,7 +57,7 @@ function batchStaticLandscape(){
 }
 function setup(){
  try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch{status.textContent='3D is unavailable on this device. Every residence is still accessible through the floor controls.';selectFloor();return;}
- renderer.setPixelRatio(Math.min(devicePixelRatio,pixelBudget));renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.outputColorSpace=THREE.SRGBColorSpace;stage.prepend(renderer.domElement);renderer.domElement.setAttribute('role','img');renderer.domElement.setAttribute('aria-label','Detailed architectural masterplan: rounded limestone towers, glass balconies, planted landscape and reflective waterfront. Drag to orbit or use the accessible tower and floor controls.');
+ renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.outputColorSpace=THREE.SRGBColorSpace;stage.prepend(renderer.domElement);renderer.domElement.setAttribute('role','img');renderer.domElement.setAttribute('aria-label','Detailed architectural masterplan: rounded limestone towers, glass balconies, planted landscape and reflective waterfront. Drag to orbit or use the accessible tower and floor controls.');
  scene=new THREE.Scene();scene.background=background.clone();scene.fog=new THREE.Fog('#d8e7e5',170,330);camera=new THREE.PerspectiveCamera(37,1,.3,500);
  const pmrem=new THREE.PMREMGenerator(renderer);const environment=new RoomEnvironment();scene.environment=pmrem.fromScene(environment,.04).texture;environment.dispose();pmrem.dispose();
  scene.add(new THREE.HemisphereLight('#e6f6f5','#6c8066',2));sun=new THREE.DirectionalLight('#fff2d8',3.3);sun.position.set(-55,90,55);sun.castShadow=true;sun.shadow.mapSize.set(compact.matches?768:1024,compact.matches?768:1024);Object.assign(sun.shadow.camera,{left:-90,right:90,top:100,bottom:-70,far:250});sun.shadow.normalBias=.08;scene.add(sun);
@@ -86,7 +87,7 @@ function setup(){
  const crownGeometry=new THREE.IcosahedronGeometry(2.1,1);for(let i=0;i<65;i++){const a=i*2.39996,r=29+(i%7)*3.4,x=Math.cos(a)*r,z=Math.sin(a)*r*.68;if(z>15&&Math.abs(x)<28||Math.abs(x)<38&&z>-22&&z<8)continue;add(new THREE.CylinderGeometry(.22,.35,3,5),trunkMaterial,x,1.5,z);const tree=add(crownGeometry,i%3?leafMaterial:planted,x,4.2,z);tree.scale.set(1+(i%3)*.2,1+(i%4)*.16,1);}
  const promenade=add(new THREE.TorusGeometry(43,.75,4,100,Math.PI*1.25),pathMat,0,.7,-3);promenade.rotation.x=-Math.PI/2;promenade.rotation.z=-.45;
  batchStaticLandscape();
- const resize=()=>{renderer.setSize(stage.clientWidth,stage.clientHeight,false);camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();if(stage.clientWidth<600){target.set(0,25,0);distance=145;}draw();};new ResizeObserver(resize).observe(stage);resize();status.hidden=false;status.textContent='Preparing the architectural materials…';
+ const resize=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;resizeDrawingBuffer(renderer,w,h,{maxDpr:compact.matches?1.15:1.5,compact:compact.matches});camera.aspect=w/h;camera.updateProjectionMatrix();if(w<600){target.set(0,25,0);distance=145;}draw();};new ResizeObserver(resize).observe(stage);resize();status.hidden=false;status.textContent='Preparing the architectural materials…';
  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let dragging=false,moved=false,startX=0,startY=0,lastX=0,lastY=0;
  function pick(event){const rect=renderer.domElement.getBoundingClientRect();pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(floorTargets,false)[0]?.object;return hit?.userData.selectionPlate||hit||null;}
  renderer.domElement.addEventListener('pointerdown',event=>{dragging=true;moved=false;startX=lastX=event.clientX;startY=lastY=event.clientY;auto=false;$('#toggle-rotation')?.setAttribute('aria-pressed','false');renderer.domElement.setPointerCapture(event.pointerId);});

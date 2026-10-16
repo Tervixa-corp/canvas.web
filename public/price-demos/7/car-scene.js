@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
+import {resizeDrawingBuffer} from '../motion/render-budget.js';
 
 // Parse once per document. The optimized geometry needs no runtime decoder,
 // WASM, worker, or external script. Preserve paint/material names for controls.
@@ -39,7 +40,6 @@ export async function mountCar(host, options = {}) {
   try { renderer = new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'}); }
   catch { status.textContent = '3D is unavailable on this device. The complete imagery and specifications remain available.'; return null; }
   const mobile = innerWidth < 720;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.25 : 1.6));
   renderer.setClearColor(0,0); renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = !mobile; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -64,7 +64,7 @@ export async function mountCar(host, options = {}) {
   const paints = [], rims = [], interiors = [];
   const request = () => { if (!frame && visible && !document.hidden && !disposed) frame = requestAnimationFrame(render); };
   const resize = () => { const width = host.clientWidth, height = host.clientHeight; if (!width || !height) return;
-    renderer.setSize(width,height,false); camera.aspect = width/height; camera.fov = width/height < 1.05 ? 46 : 32; camera.updateProjectionMatrix(); request(); };
+    const compact=innerWidth<720;resizeDrawingBuffer(renderer,width,height,{maxDpr:compact?1.25:1.6,compact}); camera.aspect = width/height; camera.fov = width/height < 1.05 ? 46 : 32; camera.updateProjectionMatrix(); request(); };
   const sizing = new ResizeObserver(resize); sizing.observe(host); resize();
   const observer = new IntersectionObserver(entries => { visible = entries[0].isIntersecting; if (visible) request(); else { cancelAnimationFrame(frame); frame = 0; } }); observer.observe(host);
   const setPaint = colour => { paints.forEach(m => { m.color.set(colour); m.metalness = .86; m.roughness = .23; m.clearcoat = 1; m.clearcoatRoughness = .1; }); request(); };
