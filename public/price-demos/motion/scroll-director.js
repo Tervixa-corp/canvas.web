@@ -10,11 +10,14 @@ export function directScroll(root) {
   let frame = 0, stopped = false, measurePending = true, viewport = innerHeight;
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
-      const effect = effects.find(item => item.element === entry.target);
-      if (!effect) continue;
-      effect.near = entry.isIntersecting;
-      if (entry.isIntersecting) active.add(effect); else active.delete(effect);
-      effect.element.classList.toggle('motion-near', entry.isIntersecting);
+      // A section may coordinate several independent subjects (a contour,
+      // caption and material surface). Pause every effect sharing its anchor.
+      for (const effect of effects) {
+        if (effect.element !== entry.target) continue;
+        effect.near = entry.isIntersecting;
+        if (entry.isIntersecting) active.add(effect); else active.delete(effect);
+      }
+      entry.target.classList.toggle('motion-near', entry.isIntersecting);
     }
     schedule();
   }, {rootMargin: '300px 0px'});

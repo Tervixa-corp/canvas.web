@@ -4,6 +4,10 @@ import {directPointer} from './pointer-director.js';
 import {orbitalGallery, mountOrbitalGallery} from './orbital-gallery.js';
 
 const id = Number(location.pathname.match(/\/(?:demo|price-demos)\/([5-9])(?:\/|$)/)?.[1]);
+const brandFiles={5:'atlas',6:'auralis',7:'veloce',8:'ora',9:'aether'};
+const brandUrl=new URL(`./${brandFiles[id]}-motion.js`,import.meta.url);
+brandUrl.search=new URL(import.meta.url).search;
+const identity=directions[id]?await import(brandUrl.href):null;
 const root = document.querySelector('main');
 let director, first, generation = 0;
 const html = source => { const t = document.createElement('template'); t.innerHTML = source; return t.content; };
@@ -16,9 +20,9 @@ function boot() {
   if (!root || !directions[id]) return;
   observer.disconnect(); director?.dispose(); generation++;
   const c = directions[id], home = isHome(); document.body.dataset.motionBrand = id;
-  document.body.dataset.motionEdition = 'choreography';
+  document.body.dataset.motionEdition = 'individual-compositions';
   root.style.setProperty('--motion-nav',`${Math.min(110,Math.round(document.querySelector('header')?.getBoundingClientRect().height||76))}px`);
-  if (home && !root.querySelector('.motion-word-track')) {
+  if (home && !root.firstElementChild?.hasAttribute('data-brand-composed')) {
     if (id >= 7) {
       const hero = root.querySelector(id === 7 ? '.launch-hero' : id === 8 ? '.hero' : '.v3-arrival');
       replace(hero, opening(c, id));
@@ -44,10 +48,12 @@ function boot() {
     }
     const outro = root.querySelector(id === 9 ? '.closing' : id === 7 ? '.cabin-scene' : id === 8 ? '.objects-editorial' : id === 6 ? '.auralis-field-notes' : '.atlas-editorial-banner');
     if (outro) outro.insertAdjacentHTML('beforebegin', kinetic(c));
+    identity?.composeHome(root,c);
+    root.firstElementChild?.setAttribute('data-brand-composed',String(id));
   }
   // Inner pages get useful typography emphasis and staggered composition.
   // Existing forms, galleries, account actions and links are left functional.
-  if (!home) {
+  if (!home && !identity) {
     root.querySelectorAll('.editorial-intro h2,.split-copy h2,.v3-feature h2,.property-story h2,.article-body blockquote,.essay-body blockquote,.material-heading h2,.design-principles h2').forEach(el => el.dataset.illuminate = '');
     root.querySelectorAll('.journal-grid,.editorial-grid,.experience-grid,.collection-list').forEach(el => el.dataset.cascade = '');
   }
@@ -63,6 +69,7 @@ function boot() {
     const travel = root.querySelector('.travel-object'); if (travel) setupTravel(travel, director);
     const retreat = root.querySelector('.retreat-object'); if (retreat) setupRetreat(retreat, director, current);
   }
+  identity?.mountBrandMotion(root,director,{home});
   root.querySelectorAll('[data-cascade]').forEach(grid => [...grid.children].forEach((card, i) => director.add(card, (p, reduced) => {
     const t = reduced ? 1 : smooth(segment(p, 0, .5));
     // No opacity toggling. A visible card never disappears on initialisation.
@@ -77,13 +84,13 @@ function boot() {
     const stage=section.querySelector('[data-pin-stage]'),offset=parseFloat(getComputedStyle(stage).top)||0;
     scrollTo({top: scrollY + section.getBoundingClientRect().top-offset + p*(section.offsetHeight-stage.offsetHeight), behavior:'auto'});
   }, {signal:director.signal}));
-  directPointer(root,director);
+  if(!root.dataset.pointerMode)directPointer(root,director);
   first = root.firstElementChild; observe(); director.refresh();
 }
 
 function setupOpening(section, engine, current) {
   const stage = section.querySelector('.motion-stage'), host = section.querySelector('[data-story-object]');
-  const title = section.querySelector('h1'), lead = section.querySelector('.motion-hero-lead');
+  const title = section.querySelector('.motion-hero-title'), lead = section.querySelector('.motion-hero-lead');
   const steps = [...section.querySelectorAll('[data-motion-step]')], buttons = [...section.querySelectorAll('[data-motion-jump]')];
   let api, progress = 0, chapter = -1, dead = false;
   engine.onDispose(() => { dead = true; api?.dispose?.(); if (typeof api === 'function') api(); });
@@ -126,8 +133,13 @@ function setupOpening(section, engine, current) {
       host.classList.add('motion-object-fallback');
     }
   };
-  // Start immediately on the opening; no artificial delay or blocking loader.
-  start();
+  // Car-first Veloce starts immediately. ORA and AETHER deliberately place
+  // construction later in their narratives: prepare it as the reader approaches.
+  if(section.getBoundingClientRect().top<innerHeight+900)start();
+  else {
+    const warming=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){warming.disconnect();start();}},{rootMargin:'900px'});
+    warming.observe(section);engine.onDispose(()=>warming.disconnect());
+  }
 }
 
 function setupTravel(section, engine) {
