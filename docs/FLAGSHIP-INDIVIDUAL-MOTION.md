@@ -94,6 +94,10 @@ Forms, prices and room/selection controls remain stationary.
   architectural layer crossing its copy; its mobile model frame now contains it.
 - Phone ORA typography and artwork were inspected. Navigation to the atelier
   removed the old narrative index, all home chapters and the old WebGL canvas.
+- A subsequent live framing review found that two-dimensional scaling left the
+  architectural layers' depth unscaled. The model now uses uniform XYZ scaling
+  and a balanced vertical camera path. Chrome at 1604 × 699 CSS pixels showed all
+  seven floor planes inside the scene at the reviewed expanded state.
 - Atlas filtering changed three rows/instruments to two matching rows/instruments;
   actual displayed fares stayed intact.
 
