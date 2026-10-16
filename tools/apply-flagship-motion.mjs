@@ -13,6 +13,8 @@ export async function applyFlagshipMotion(root='public/price-demos') {
       const brand={5:'atlas',6:'auralis',7:'veloce',8:'ora',9:'aether'}[id];
       const brandStyle=`/price-demos/motion/${brand}-motion.css`;
       if(!source.includes(brandStyle))source=source.replace('</head>',`<link rel="stylesheet" href="${brandStyle}"></head>`);
+      if(id>=8&&!source.includes('/price-demos/motion/luxury-narratives.css'))source=source.replace('</head>','<link rel="stylesheet" href="/price-demos/motion/luxury-narratives.css"></head>');
+      if(id===5&&!source.includes('/price-demos/motion/atlas-application-motion.css'))source=source.replace('</head>','<link rel="stylesheet" href="/price-demos/motion/atlas-application-motion.css"></head>');
       source=source.replace(/<script type="module" src="\/price-demos\/motion\/flagship\.js"><\/script>/g,'');
       if (!source.includes('/price-demos/motion/boot.js')) source=source.replace('</head>','<script defer src="/price-demos/motion/boot.js"></script></head>');
       await writeFile(path,source);count++;

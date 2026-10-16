@@ -24,7 +24,7 @@ export async function versionDemoAssets(root='dist/price-demos') {
     if (path.endsWith('.gltf')) {
       const model=JSON.parse(source); for (const group of [model.buffers,model.images]) for (const item of group||[]) if (item.uri) item.uri=version(item.uri);
       output=JSON.stringify(model);
-    } else output=source.replace(/(["'(])([^"'()\s<>]+\.(?:js|css|svg|webp|png|jpe?g|avif|woff2?|ttf|gltf|bin)(?:\?[^"'()\s<>]*)?(?:#[^"'()\s<>]*)?)(["')])/g,(_,open,url,close)=>open+version(url)+close);
+    } else output=source.replace(/(["'(])([^"'()\s<>]+\.(?:js|css|svg|webp|png|jpe?g|avif|woff2?|ttf|gltf|glb|bin)(?:\?[^"'()\s<>]*)?(?:#[^"'()\s<>]*)?)(["')])/g,(_,open,url,close)=>open+version(url)+close);
     if (output!==source) await writeFile(path,output);
   }
   console.log(`Static demo release: ${release}`); return release;

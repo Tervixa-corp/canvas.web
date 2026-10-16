@@ -1,4 +1,5 @@
 import {clamp,segment,smooth} from './scroll-director.js';
+import {mountAtlasApplication} from './atlas-application-motion.js';
 
 const release=new URL(import.meta.url).searchParams.get('v');
 const asset=name=>'./assets/'+name+(release?'?v='+encodeURIComponent(release):'');
@@ -86,6 +87,7 @@ export function mountBrandMotion(root,engine,{home=false}={}){
     section.classList.add('atl-coordinate-band');add(section,(p,reduced)=>section.style.setProperty('--atlas-band',reduced?1:p));
   });
   mountPostmark(root,engine,inserted);
+  if(!home)mountAtlasApplication(root,engine);
   root.dataset.brandMotionEffects=String(effects);
   engine.onDispose(()=>{inserted.forEach(el=>el.remove());delete root.dataset.atlasMotion;delete root.dataset.pointerMode;});
 }

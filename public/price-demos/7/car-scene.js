@@ -11,7 +11,7 @@ function sourceCar() {
   if (!source) {
     const manager = new THREE.LoadingManager();
     manager.onProgress = (_, loaded, total) => listeners.forEach(fn => fn(`Loading 3D assets · ${loaded}/${total}`));
-    source = new GLTFLoader(manager).loadAsync(new URL('./assets/car-optimized/veloce.gltf', import.meta.url).href);
+    source = new GLTFLoader(manager).loadAsync(new URL('./assets/car-optimized/veloce.glb', import.meta.url).href);
   }
   return source;
 }

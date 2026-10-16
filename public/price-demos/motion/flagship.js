@@ -8,6 +8,8 @@ const brandFiles={5:'atlas',6:'auralis',7:'veloce',8:'ora',9:'aether'};
 const brandUrl=new URL(`./${brandFiles[id]}-motion.js`,import.meta.url);
 brandUrl.search=new URL(import.meta.url).search;
 const identity=directions[id]?await import(brandUrl.href):null;
+const luxuryUrl=new URL('./luxury-narratives.js',import.meta.url);luxuryUrl.search=new URL(import.meta.url).search;
+const luxury=id>=8?await import(luxuryUrl.href):null;
 const root = document.querySelector('main');
 let director, first, generation = 0;
 const html = source => { const t = document.createElement('template'); t.innerHTML = source; return t.content; };
@@ -49,6 +51,7 @@ function boot() {
     const outro = root.querySelector(id === 9 ? '.closing' : id === 7 ? '.cabin-scene' : id === 8 ? '.objects-editorial' : id === 6 ? '.auralis-field-notes' : '.atlas-editorial-banner');
     if (outro) outro.insertAdjacentHTML('beforebegin', kinetic(c));
     identity?.composeHome(root,c);
+    luxury?.composeLuxury(root,id);
     root.firstElementChild?.setAttribute('data-brand-composed',String(id));
   }
   // Inner pages get useful typography emphasis and staggered composition.
@@ -70,6 +73,7 @@ function boot() {
     const retreat = root.querySelector('.retreat-object'); if (retreat) setupRetreat(retreat, director, current);
   }
   identity?.mountBrandMotion(root,director,{home});
+  luxury?.mountLuxury(root,director,{home,id});
   root.querySelectorAll('[data-cascade]').forEach(grid => [...grid.children].forEach((card, i) => director.add(card, (p, reduced) => {
     const t = reduced ? 1 : smooth(segment(p, 0, .5));
     // No opacity toggling. A visible card never disappears on initialisation.
