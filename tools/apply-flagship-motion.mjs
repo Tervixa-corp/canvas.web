@@ -8,7 +8,9 @@ export async function applyFlagshipMotion(root='public/price-demos') {
       if (!file.endsWith('.html')) continue;
       const path=resolve(folder,file);let source=await readFile(path,'utf8');
       if (id===7) source=source.replace(/<script type="module" src="\.\/motion\.js"><\/script>/g,'');
-      if (!source.includes('/price-demos/motion/choreography.css')) source=source.replace('</head>','<link rel="stylesheet" href="/price-demos/motion/choreography.css"><script type="module" src="/price-demos/motion/flagship.js"></script></head>');
+      if (!source.includes('/price-demos/motion/choreography.css')) source=source.replace('</head>','<link rel="stylesheet" href="/price-demos/motion/choreography.css"></head>');
+      source=source.replace(/<script type="module" src="\/price-demos\/motion\/flagship\.js"><\/script>/g,'');
+      if (!source.includes('/price-demos/motion/boot.js')) source=source.replace('</head>','<script defer src="/price-demos/motion/boot.js"></script></head>');
       await writeFile(path,source);count++;
     }
   }
