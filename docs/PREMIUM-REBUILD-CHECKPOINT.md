@@ -44,3 +44,17 @@ Lower-tier examples remain available. This checkpoint does not claim the entire 
 - https://auge-xp.com/
 
 Each demo has its own source and design notes. Reference brand imagery was not copied into the demos. All example businesses, specifications, commerce, accounts, bookings and property inventory are fictional; persistent choices remain local to the browser.
+
+## Scroll choreography revision — 15 October, second publishing checkpoint
+
+The owner requested immediate delivery for inspection while further reference study continues.
+
+- Aero Atlas adds a perspective boarding-pass composition, a drawn route and a moving paper plane. Auralis adds an original procedural pavilion whose roof and interiors separate as the camera moves.
+- Veloce, ORA and AETHER replace their photographic opening sequences with scroll-controlled 3D objects. The car camera orbits, the watch construction separates and reassembles, and the architecture exposes the relationships between its floors. Dedicated studios and the existing functional pages remain accessible.
+- All five gain progressive word emphasis, sticky card stacks, opposing large type and horizontally travelling collections. Desktop mouse interactions include contextual exploration labels, small magnetic controls, headline motion, depth and drag-controlled horizontal galleries.
+- Native scrolling remains in control. The shared scheduler caches geometry, batches writes, prepares nearby media and stops work when inactive. 3D materials warm before the first rendered frame; visibility and reduced-motion preferences control rendering.
+- The parallel source review found and corrected sticky-header timeline offsets, unstable sticky-card measurements, drag click suppression affecting keyboard activation, mobile relative-position offsets and short-screen clipping.
+- Chrome revealed that `overflow:hidden` allowed focus to scroll a pinned scene internally by 161.6px. The opening and horizontal stages now use `overflow:clip`; subsequent inspection confirmed internal scroll remains zero and the object/chapter composition stays intact.
+- Local Chrome inspection covered the ORA assembly, leaving and returning through its router, the Auralis pavilion and card stacking. Separate review notes document Mike Wilcock and Ownitt. Visuvate was supplied during the publishing checkpoint and remains part of the continuing study.
+
+This is an inspectable release, not a claim that every reference interaction has already been reproduced or every device has been profiled. No automated tests were added or run. Production build and live delivery are checked separately.

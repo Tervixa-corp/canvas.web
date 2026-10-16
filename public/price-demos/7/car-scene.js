@@ -33,7 +33,7 @@ function studioEnvironment(renderer) {
   return environment;
 }
 
-export async function mountCar(host) {
+export async function mountCar(host, options = {}) {
   const status = host.querySelector('.model-status');
   let renderer;
   try { renderer = new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'}); }
@@ -59,6 +59,7 @@ export async function mountCar(host) {
   if (mobile || matchMedia('(pointer:coarse)').matches) renderer.domElement.style.touchAction = 'pan-y';
   controls.enablePan = false; controls.enableZoom = false; controls.enableDamping = true; controls.dampingFactor = .09;
   controls.minPolarAngle = .25; controls.maxPolarAngle = Math.PI/2-.035; controls.update();
+  if (options.scrollDriven) { controls.enabled = false; renderer.domElement.style.pointerEvents = 'none'; }
   let car, visible = false, disposed = false, frame = 0, targetCamera = null, damping = 0, last = 0, manualOrbit = 0;
   const paints = [], rims = [], interiors = [];
   const request = () => { if (!frame && visible && !document.hidden && !disposed) frame = requestAnimationFrame(render); };
@@ -85,9 +86,12 @@ export async function mountCar(host) {
     const size = new THREE.Box3().setFromObject(car).getSize(new THREE.Vector3()); car.scale.multiplyScalar(4.8/Math.max(size.x,size.y,size.z)); car.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(car), centre = box.getCenter(new THREE.Vector3()); car.position.x -= centre.x; car.position.z -= centre.z; car.position.y -= box.min.y;
     scene.add(car); setPaint(host.dataset.paint || '#182b46'); interiors.forEach(m => m.color.set('#c6bca8'));
+    status.textContent = 'Preparing the studio materials…';
+    await renderer.compileAsync(scene,camera);
+    if (disposed) return null;
     renderer.shadowMap.needsUpdate = true;
     renderer.render(scene,camera); host.dataset.ready = 'true';
-    status.textContent = 'DRAG TO EXPLORE · REAL-TIME 3D'; request();
+    status.textContent = options.scrollDriven ? '' : 'DRAG TO EXPLORE · REAL-TIME 3D'; request();
   } catch (error) { status.textContent = 'The interactive model could not load. Continue exploring the full site.'; renderer.domElement.style.opacity = '0'; console.warn('Veloce model unavailable',error.message); }
   finally { listeners.delete(loading); }
 
@@ -97,7 +101,10 @@ export async function mountCar(host) {
     wheels(value) { rims.forEach(m => { m.color.set(value === 'Satin alloy' ? '#c6d2df' : '#26364a'); m.metalness = .92; m.roughness = .24; }); request(); },
     interior(value) { interiors.forEach(m => m.color.set(value === 'Ivory' ? '#c6bca8' : '#263e39')); request(); },
     view(name) { targetCamera = new THREE.Vector3(...(positions[name] || positions.threequarter)); damping = 40; request(); },
-    progress(p) { const angle = .65+p*Math.PI*1.65+manualOrbit; targetCamera = new THREE.Vector3(Math.sin(angle)*8,1.7+Math.sin(p*Math.PI)*2.2,Math.cos(angle)*8); damping = 30; request(); }
+    progress(p) { const angle = .65+p*Math.PI*1.65+manualOrbit; const distance = 8 + Math.sin(p*Math.PI)*.8; const next = new THREE.Vector3(Math.sin(angle)*distance,1.7+Math.sin(p*Math.PI)*2.2,Math.cos(angle)*distance);
+      if (options.scrollDriven) { targetCamera = null; damping = 0; camera.position.copy(next); controls.target.set(0,.65,0); camera.lookAt(controls.target); }
+      else { targetCamera = next; damping = 30; }
+      request(); }
   };
   controls.addEventListener('start',() => { targetCamera = null; damping = 90; request(); });
   controls.addEventListener('change',() => { damping = Math.max(damping,16); request(); });
@@ -120,9 +127,10 @@ export async function mountCar(host) {
   const visibility = () => { if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else request(); };
   document.addEventListener('visibilitychange',visibility); reduced.addEventListener('change',request);
   const restore = event => { if (event.persisted) { last = 0; resize(); request(); } };
-  const leave = event => { if (event.persisted) return; disposed = true; cancelAnimationFrame(frame); listeners.delete(loading); observer.disconnect(); sizing.disconnect(); controls.dispose(); environment.dispose();
+  const leave = event => { if (event.persisted || disposed) return; disposed = true; cancelAnimationFrame(frame); listeners.delete(loading); observer.disconnect(); sizing.disconnect(); controls.dispose(); environment.dispose();
     scene.traverse(o => { if (o.isMesh && o !== ground) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); }); ground.geometry.dispose(); ground.material.dispose(); renderer.dispose();
     document.removeEventListener('visibilitychange',visibility); reduced.removeEventListener('change',request); window.removeEventListener('pageshow',restore); window.removeEventListener('pagehide',leave); };
   window.addEventListener('pagehide',leave); window.addEventListener('pageshow',restore);
+  api.dispose = () => leave({persisted:false});
   return api;
 }

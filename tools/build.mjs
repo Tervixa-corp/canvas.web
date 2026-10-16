@@ -1,5 +1,7 @@
 import {copyFile,writeFile,readFile,mkdir} from 'node:fs/promises';
 import {versionDemoAssets} from './version-demo-assets.mjs';
+import {applyFlagshipMotion} from './apply-flagship-motion.mjs';
+await applyFlagshipMotion('dist/price-demos');
 const demoRelease=await versionDemoAssets();
 await mkdir('dist/shared',{recursive:true});
 await copyFile('shared/ai-models.js','dist/shared/ai-models.js');

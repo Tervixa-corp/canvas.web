@@ -1,0 +1,17 @@
+import {readdir,readFile,writeFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+export async function applyFlagshipMotion(root='public/price-demos') {
+  let count=0;
+  for (const id of [5,6,7,8,9]) {
+    const folder=resolve(root,String(id));
+    for (const file of await readdir(folder)) {
+      if (!file.endsWith('.html')) continue;
+      const path=resolve(folder,file);let source=await readFile(path,'utf8');
+      if (id===7) source=source.replace(/<script type="module" src="\.\/motion\.js"><\/script>/g,'');
+      if (!source.includes('/price-demos/motion/choreography.css')) source=source.replace('</head>','<link rel="stylesheet" href="/price-demos/motion/choreography.css"><script type="module" src="/price-demos/motion/flagship.js"></script></head>');
+      await writeFile(path,source);count++;
+    }
+  }
+  console.log(`Flagship scroll choreography included in ${count} HTML entry points.`);
+}
+if(process.argv.includes('--source')) await applyFlagshipMotion();

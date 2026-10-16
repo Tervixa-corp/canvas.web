@@ -3,7 +3,7 @@ import {Reflector} from './assets/Reflector.js';
 import {RoomEnvironment} from './assets/RoomEnvironment.js';
 import {residences,collections,readState,money} from './inventory.js';
 const $=selector=>document.querySelector(selector),stage=$('#masterplan'),status=$('#canvas-status');
-let tower='Tide',floor=12,renderer,scene,camera,sun,water,animation=0,ambientTimer=0,hovered=null,auto=false,phase=0,last=0,visible=true,stopped=false,reflectionDirty=true;
+let tower='Tide',floor=12,renderer,scene,camera,sun,water,animation=0,ambientTimer=0,hovered=null,auto=false,phase=0,last=0,visible=true,ready=false,stopped=false,reflectionDirty=true;
 const plates=[],floorTargets=[],litWindows=[],reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let angle=.8,targetAngle=.8,pitch=.35,targetPitch=.35,distance=127,lightMix=0,targetLight=0;
 const target=new THREE.Vector3(0,24,0),background=new THREE.Color('#d8e7e5'),nightBackground=new THREE.Color('#304852'),daySun=new THREE.Color('#fff2d8'),warmSun=new THREE.Color('#ffb46c');
@@ -23,7 +23,7 @@ function ring(w,d,r,height){const shape=rounded(w,d,r),inner=rounded(w-.22,d-.22
 function add(geometry,material,x=0,y=0,z=0,parent=scene){const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
 // Interactions render at the display cadence; a static view only redraws its water shader.
 // The expensive mirrored scene and shadow maps stay cached until their inputs change.
-function canRender(){return renderer&&camera&&scene&&visible&&!document.hidden&&!stopped;}
+function canRender(){return renderer&&camera&&scene&&ready&&visible&&!document.hidden&&!stopped;}
 function draw(reflect=true){reflectionDirty=reflectionDirty||reflect;if(!canRender())return;clearTimeout(ambientTimer);ambientTimer=0;if(!animation)animation=requestAnimationFrame(tick);}
 function pause(){cancelAnimationFrame(animation);animation=0;clearTimeout(ambientTimer);ambientTimer=0;last=0;}
 function tick(time){
@@ -86,7 +86,7 @@ function setup(){
  const crownGeometry=new THREE.IcosahedronGeometry(2.1,1);for(let i=0;i<65;i++){const a=i*2.39996,r=29+(i%7)*3.4,x=Math.cos(a)*r,z=Math.sin(a)*r*.68;if(z>15&&Math.abs(x)<28||Math.abs(x)<38&&z>-22&&z<8)continue;add(new THREE.CylinderGeometry(.22,.35,3,5),trunkMaterial,x,1.5,z);const tree=add(crownGeometry,i%3?leafMaterial:planted,x,4.2,z);tree.scale.set(1+(i%3)*.2,1+(i%4)*.16,1);}
  const promenade=add(new THREE.TorusGeometry(43,.75,4,100,Math.PI*1.25),pathMat,0,.7,-3);promenade.rotation.x=-Math.PI/2;promenade.rotation.z=-.45;
  batchStaticLandscape();
- const resize=()=>{renderer.setSize(stage.clientWidth,stage.clientHeight,false);camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();if(stage.clientWidth<600){target.set(0,25,0);distance=145;}draw();};new ResizeObserver(resize).observe(stage);resize();status.hidden=true;
+ const resize=()=>{renderer.setSize(stage.clientWidth,stage.clientHeight,false);camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();if(stage.clientWidth<600){target.set(0,25,0);distance=145;}draw();};new ResizeObserver(resize).observe(stage);resize();status.hidden=false;status.textContent='Preparing the architectural materials…';
  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let dragging=false,moved=false,startX=0,startY=0,lastX=0,lastY=0;
  function pick(event){const rect=renderer.domElement.getBoundingClientRect();pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(floorTargets,false)[0]?.object;return hit?.userData.selectionPlate||hit||null;}
  renderer.domElement.addEventListener('pointerdown',event=>{dragging=true;moved=false;startX=lastX=event.clientX;startY=lastY=event.clientY;auto=false;$('#toggle-rotation')?.setAttribute('aria-pressed','false');renderer.domElement.setPointerCapture(event.pointerId);});
@@ -95,6 +95,6 @@ function setup(){
  $('#model-zoom').addEventListener('input',event=>{distance=Number(event.target.value);draw();});$('#reset-view').addEventListener('click',()=>{targetAngle=.8;targetPitch=.35;distance=stage.clientWidth<600?145:127;$('#model-zoom').value=distance;auto=false;$('#toggle-rotation')?.setAttribute('aria-pressed','false');draw();});$('#toggle-rotation')?.addEventListener('click',()=>{auto=!auto;$('#toggle-rotation').setAttribute('aria-pressed',String(auto));draw();});
  $('#toggle-light').addEventListener('click',()=>{phase=(phase+1)%3;targetLight=phase===0?0:phase===1?.55:1;$('#toggle-light').textContent=['Light / daylight ◐','Light / golden hour ◑','Light / blue hour ◕'][phase];$('#toggle-light').setAttribute('aria-pressed',String(phase>0));draw();});
  new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)draw();else pause();},{rootMargin:'100px'}).observe(stage);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else draw();});addEventListener('pagehide',()=>{stopped=true;pause();});addEventListener('pageshow',event=>{if(event.persisted&&!renderer.getContext().isContextLost()){stopped=false;draw();}});reduced.addEventListener?.('change',()=>{pause();draw();});renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();stopped=true;pause();status.hidden=false;status.textContent='The 3D view paused on this device. The residence controls remain available.';});
- selectFloor();draw();
+ selectFloor();renderer.compileAsync(scene,camera).then(()=>{ready=true;stage.dataset.ready='true';status.hidden=true;draw();}).catch(()=>{status.hidden=false;status.textContent='The interactive materials could not load. Use the tower and floor controls to explore every plan.';});
 }
 selectFloor();setup();
