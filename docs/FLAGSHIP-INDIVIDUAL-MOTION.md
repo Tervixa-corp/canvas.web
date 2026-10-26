@@ -9,8 +9,8 @@ order and loads only its own motion module alongside the shared scroll scheduler
 | 5 / Aero Atlas | Arrival → flight search → route globe → paper postcards → Kyoto → boarding pass → departure board → planning → editorial | Travel postmark |
 | 6 / Auralis | Landscape → botanical arches → manifesto → place atlas → pavilion → room → daylight dial → courtyard portal → rituals → contour field notes | Window light and finite water rings |
 | 7 / Veloce | Car construction → models → opposing bodywork → instrument telemetry → cabin → editorial → racing line | Instrument crosshair and material calipers |
-| 8 / ORA | Atelier arrival → radial index → material study → exploded watch → collection → concentric calibration → objects → journal | Horology inspection lens |
-| 9 / AETHER | Waterfront aperture → spatial photographs → rising collection planes → exterior/plan → architectural maquette → amenities → elevation note → journal | Architectural survey |
+| 8 / ORA | Atelier arrival → original exploded watch → time typography → radial index → material → light shutters → mechanical workbench → collection → product fan → calibration → objects → craft prints → journal → care ledger → consultation | Horology inspection lens and scene-local tactile objects |
+| 9 / AETHER | Waterfront aperture → spatial photographs → architectural typography → collection planes → sectional building → exterior/plan → maquette → layered plan → amenities → daylight → lifestyle composition → elevation note → material planes → journal → closing | Architectural survey and scene-local tactile surfaces |
 
 ## Inner pages
 
@@ -39,7 +39,7 @@ spreads. A scoped observer rebuilds instruments when filtering replaces results.
 - Reduced motion preserves visible content and usable navigation.
 - Brand assets and modules inherit the release graph version.
 
-## Checkpoint evidence and limits
+## Earlier checkpoint evidence and limits
 
 - Production build succeeds; release graph `2148368d15af405c`.
 - Source review checked actual home order, inner-route selectors, responsive pin
@@ -104,3 +104,59 @@ Forms, prices and room/selection controls remain stationary.
 The broader objective remains active: current source covers the route inventory,
 but a complete manual visual and interaction audit of all 95 flagship views at
 all responsive sizes has not been completed. No FPS benchmark is claimed.
+
+
+## Inner craftsmanship and responsive pass — 17 October
+
+The top-tier home compositions and original approved watch are preserved. This
+pass strengthens the authored inner pages rather than extending the other homes.
+
+- ORA: six product-specific photographic specimen tables and dimensional watch,
+  Arc clock and Form vessel studies; a four-surface physical material bench linked
+  to the existing tabs; atelier prints, editorial plates, fit/proportion studies
+  and presentation boxes for local commerce and account states. Product copy in
+  the new specimen is concise rather than repeating the original narrative.
+- Veloce: aerodynamic profiles, layered battery circuitry, separate response
+  signatures, live range instruments, measured studio routes, cabin fields and
+  different coastal/material journal diagrams. The range SVG has enough viewBox
+  space for both complete arcs. Garage owns one stable holder registration.
+- Auralis: forest/water/highland setting studies, native room-zone drawing,
+  botanical field-guide growth, separate itinerary sun paths, a dining place
+  setting and botanical article folios. Nested photo buttons receive the image
+  transform without moving their hit targets. Protruding insets remain visible.
+  Planner photo enhancement survives summary replacement without accumulating
+  detached-image registrations. Light summary text and the inner header mark,
+  menu, room back link and plan note now use readable foreground colours.
+- AETHER: three residence routes add a spatial cutaway derived from the same room
+  rectangles as the working plan. Private/shared/outdoor zones have native
+  controls. Each volume assembles independently; fine-pointer input adjusts the
+  viewing angle and light. Pinning is enabled only above 900px width and 700px
+  height; the same media condition controls the scheduler and CSS fallback.
+  The original plan gains a native room index and labels above furniture. The
+  index and SVG selection stay synchronized. The architectural word-lighting
+  guard prevents a second set of nested word spans on already-scored headings.
+
+### Review evidence
+
+- A separate read-only source review found the Veloce arc clipping and ORA dark
+  disclosure issues; both were corrected before publishing.
+- Desktop Chrome displayed the Veloce airflow composition, ORA photographic and
+  dimensional Meridian pair and four-surface material bench. Choosing Stone
+  selected the existing Stone tab and changed the actual material heading.
+- Veloce's native road/weather choices changed the displayed range from 640km
+  to 429km; the gauge's available-range and daily-distance properties updated.
+- Auralis planner changes replaced the summary image and retained its enhancement.
+  Three guests in a studio correctly displayed two rooms and the source estimate.
+- At approximately 390 x 844 CSS pixels, ORA Arc's specimen and dimensional clock
+  fit their frame without horizontal page overflow. AETHER's plan room index
+  selected the corresponding SVG room by pointer and keyboard, with updated
+  caption. Its new spatial section used normal document flow on that phone.
+- Auralis room Outside selection updated the native copy and one zone overlay.
+  Phone DOM review confirmed no horizontal overflow. A fresh phone capture also
+  exposed the inherited white inner-header mark; the palette was corrected.
+- Syntax compilation and production builds are used, together with source review
+  and manual browser interaction. No automated tests were added or run.
+
+These are specific observed flows and layouts, not a claim that all 95 flagship
+views have been inspected at every scroll position or on every device. No FPS,
+Lighthouse score or slow-device benchmark is claimed.

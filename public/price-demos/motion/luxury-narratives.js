@@ -141,7 +141,7 @@ function mountLuxuryInner(root,engine,id){
   const media=matchMedia('(min-width:901px) and (min-height:650px) and (prefers-reduced-motion:no-preference)');
   const selectors=id===8?'.atelier-statement h2,.material-heading h2,.article-body blockquote,.collection-end h2,.service-closer h2':'.v3-belief h2,.v3-feature article h2,.article-pullquote,.residence-description h2,.v3-plan-intro h2';
   root.querySelectorAll(selectors).forEach(title=>{
-    if(title.closest('form')||title.dataset.luxuryWords)return;title.dataset.luxuryWords='true';
+    if(title.closest('form')||title.dataset.luxuryWords||title.querySelector('.ae-reading-word,.lit-word,.ln-editorial-word'))return;title.dataset.luxuryWords='true';
     const walker=document.createTreeWalker(title,NodeFilter.SHOW_TEXT),nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
     const words=[];nodes.forEach(node=>{const f=document.createDocumentFragment();node.textContent.split(/(\s+)/).forEach(text=>{if(!text.trim())f.append(text);else{const span=document.createElement('span');span.className='ln-editorial-word';span.textContent=text;words.push(span);f.append(span);}});node.replaceWith(f);});
     engine.add(title,(p,reduced)=>words.forEach((word,i)=>word.style.setProperty('--editorial-ink',reduced?1:segment(p,i/words.length*.65,i/words.length*.65+.32))),{start:.94,end:.12});

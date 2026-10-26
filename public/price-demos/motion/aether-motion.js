@@ -164,7 +164,13 @@ function drawPlan(box,engine,add,inserted,{furniture=false}={}){
     seen.add(svg);const group=document.createElementNS('http://www.w3.org/2000/svg','g');group.classList.add('ae-traced-walls');group.setAttribute('aria-hidden','true');
     const shapes=[...svg.querySelectorAll(furniture?'.wall,.room':'path')].filter(el=>!el.closest('.ae-traced-walls'));
     paths=shapes.map((original,i)=>{const copy=original.cloneNode(false);copy.removeAttribute('id');copy.removeAttribute('tabindex');copy.removeAttribute('role');copy.removeAttribute('data-room');copy.removeAttribute('aria-label');copy.setAttribute('class','ae-traced-wall');copy.setAttribute('pathLength','1');copy.style.setProperty('--ae-wall-index',i);group.append(copy);return copy;});
-    svg.append(group);inserted.push(group);furnishings=svg.querySelector('.furniture');engine.refresh();
+    svg.append(group);inserted.push(group);furnishings=svg.querySelector('.furniture');
+    if(furniture){
+      const labels=document.createElementNS('http://www.w3.org/2000/svg','g');labels.classList.add('ae-plan-labels');
+      svg.querySelectorAll('text').forEach(label=>labels.append(label));svg.append(labels);
+      engine.onDispose(()=>{while(labels.firstChild)svg.append(labels.firstChild);labels.remove();});
+    }
+    engine.refresh();
   };
   collect();
   const observer=new MutationObserver(collect);observer.observe(box,{childList:true,subtree:true});engine.onDispose(()=>observer.disconnect());
@@ -186,10 +192,44 @@ function mountResidenceSurvey(root,engine,add,inserted){
   const hero=root.querySelector('.residence-hero');
   if(hero){hero.classList.add('ae-private-threshold');decorate(hero,'<div class="ae-threshold-planes" aria-hidden="true"><i></i><i></i><span>ARRIVAL / OUTLOOK / EVERYDAY</span></div>',inserted);track(add,hero,'--ae-threshold',{start:1,end:-.3});}
   drawPlan(root.querySelector('[data-floorplan]'),engine,add,inserted,{furniture:true});
+  mountResidenceCutaway(root,engine,add,inserted);
   const finish=root.querySelector('.finish-preview');
   if(finish){finish.classList.add('ae-finish-inspection','ae-photo-survey');decorate(finish,'<span class="ae-finish-rake" aria-hidden="true"><i></i><b>THE MATERIAL DIRECTION</b></span>',inserted);track(add,finish,'--ae-finish-rake',{start:.95,end:.04});}
   const facts=root.querySelector('.unit-facts');
   if(facts){facts.classList.add('ae-fact-instrument');track(add,facts,'--ae-facts',{start:.92,end:.09});}
+}
+
+function mountResidenceCutaway(root,engine,add,inserted){
+  const plan=root.querySelector('[data-floorplan] svg'),before=root.querySelector('.floorplan-section');
+  if(!plan||!before)return;
+  // Build the spatial specimen from the same room rectangles as the working
+  // plan. The artwork stays illustrative; the measured plan is always below.
+  const rooms=list(plan,'.room').map((room,i)=>({
+    name:room.getAttribute('aria-label')||`Room ${i+1}`,
+    x:Number(room.getAttribute('x')),y:Number(room.getAttribute('y')),
+    w:Number(room.getAttribute('width')),h:Number(room.getAttribute('height')),
+    zone:room.classList.contains('terrace-room')?'outdoor':/suite|bedroom|study|library/i.test(room.getAttribute('aria-label'))?'private':'shared'
+  }));
+  if(!rooms.length)return;
+  const section=node(`<section class="ae-spatial-study" id="space-in-layers" aria-labelledby="ae-space-title"><div class="ae-spatial-stage" data-pin-stage><div class="ae-spatial-copy"><p class="eyebrow">THE PLAN / IN THREE DIMENSIONS</p><h2 id="ae-space-title">Space for together.<br><em>Room for yourself.</em></h2><p>Shared spaces connect to the waterfront. Private rooms form a quieter wing. Follow how the home fits together, then explore each room in the plan below.</p><div class="ae-zone-tabs" role="group" aria-label="Explore the spatial study"><button type="button" data-ae-zone="all" aria-pressed="true">The whole home</button><button type="button" data-ae-zone="shared" aria-pressed="false">Together</button><button type="button" data-ae-zone="private" aria-pressed="false">Private</button><button type="button" data-ae-zone="outdoor" aria-pressed="false">Outdoors</button></div><p class="ae-zone-caption" aria-live="polite">A connected arrangement of shared, private and outdoor spaces.</p><a class="text-link" href="#the-plan">Explore the room plan <span aria-hidden="true">↘</span></a></div><figure class="ae-spatial-art"><div class="ae-spatial-shadow" aria-hidden="true"></div><div class="ae-spatial-model" aria-hidden="true"><div class="ae-spatial-base"><i></i><b>WATERFRONT</b></div>${rooms.map((room,i)=>`<div class="ae-space-volume" data-space-zone="${room.zone}" style="--space-x:${room.x/630*100}%;--space-y:${room.y/485*100}%;--space-w:${room.w/630*100}%;--space-h:${room.h/485*100}%;--space-index:${i}"><div class="ae-space-floor"><i></i><span>${String(i+1).padStart(2,'0')}</span></div><i class="ae-space-wall ae-space-wall-front"></i><i class="ae-space-wall ae-space-wall-side"></i></div>`).join('')}</div><figcaption><span>CONCEPTUAL SPATIAL STUDY / NOT TO SCALE</span><span>SCROLL TO ASSEMBLE ↓</span></figcaption></figure></div></section>`);
+  before.before(section);inserted.push(section);
+  const jump=root.querySelector('.residence-jump a[href="#the-plan"]');
+  if(jump){const link=document.createElement('a');link.href='#space-in-layers';link.textContent='A spatial perspective';jump.before(link);inserted.push(link);}
+  const media=matchMedia('(min-width:901px) and (min-height:701px) and (prefers-reduced-motion:no-preference)'),volumes=list(section,'.ae-space-volume');
+  const effect=add(section,(p,reduced)=>{
+    const q=reduced||!media.matches?1:smooth(segment(p,.03,.9));
+    section.style.setProperty('--ae-space-progress',q.toFixed(4));
+    volumes.forEach((volume,i)=>volume.style.setProperty('--space-arrival',reduced||!media.matches?1:smooth(segment(q,i*.035,.58+i*.035))));
+  },{pin:media.matches,start:.94,end:.08});
+  media.addEventListener('change',()=>{effect.pin=media.matches;engine.refresh();},{signal:engine.signal});
+  const captions={all:'A connected arrangement of shared, private and outdoor spaces.',shared:'Living, dining and circulation form the connected heart of the home.',private:'The bedroom wing creates space for a quieter, more personal rhythm.',outdoor:'The terrace brings the waterfront into everyday life.'};
+  section.dataset.spaceZone='all';
+  section.addEventListener('click',event=>{const button=event.target.closest('[data-ae-zone]');if(!button)return;section.dataset.spaceZone=button.dataset.aeZone;list(section,'[data-ae-zone]').forEach(tab=>tab.setAttribute('aria-pressed',String(tab===button)));section.querySelector('.ae-zone-caption').textContent=captions[button.dataset.aeZone];},{signal:engine.signal});
+  const fine=matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');let frame=0,point;
+  const art=section.querySelector('.ae-spatial-art');
+  const clear=()=>{cancelAnimationFrame(frame);frame=0;point=null;section.style.setProperty('--space-pointer-x','0deg');section.style.setProperty('--space-pointer-y','0deg');};
+  art.addEventListener('pointermove',event=>{if(!fine.matches||event.pointerType!=='mouse')return;point={x:event.clientX,y:event.clientY};if(frame)return;frame=requestAnimationFrame(()=>{frame=0;if(!point||document.hidden)return;const r=art.getBoundingClientRect(),x=(point.x-r.left)/Math.max(1,r.width)-.5,y=(point.y-r.top)/Math.max(1,r.height)-.5;section.style.setProperty('--space-pointer-x',`${-y*7}deg`);section.style.setProperty('--space-pointer-y',`${x*8}deg`);section.style.setProperty('--space-light',`${50+x*80}%`);});},{passive:true,signal:engine.signal});
+  art.addEventListener('pointerleave',clear,{signal:engine.signal});addEventListener('scroll',clear,{passive:true,signal:engine.signal});document.addEventListener('visibilitychange',clear,{signal:engine.signal});fine.addEventListener('change',clear,{signal:engine.signal});engine.onDispose(clear);
 }
 
 function mountLifestyle(root,engine,add,page,inserted){

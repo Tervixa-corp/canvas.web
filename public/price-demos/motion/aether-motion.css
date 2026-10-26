@@ -120,6 +120,59 @@
 [data-aether-motion] .ae-club-room>i:nth-child(3){inset:auto 0 13%;height:1px;border:0;background:#faefd5b0;transform:scaleX(calc(.4 + var(--ae-life,0)*.6))}
 [data-aether-motion] .ae-club-room>b{position:absolute;right:0;bottom:0;font-size:7px;letter-spacing:.15em;background:#193c34cc;color:#f8efda;padding:8px 10px;font-weight:400}
 
+/* A residence cutaway uses the actual floor-plan room proportions. Rooms
+   assemble independently; native zone controls and copy remain stationary. */
+.ae-spatial-study{position:relative;height:170svh;background:#eef0e7;color:#163e39;--ae-space-progress:1;scroll-margin-top:40px}
+.ae-spatial-stage{position:sticky;top:var(--motion-nav,90px);min-height:620px;height:calc(100svh - var(--motion-nav,90px));display:grid;grid-template-columns:.85fr 1.3fr;align-items:center;gap:6%;padding:50px 6%;overflow:clip}
+.ae-spatial-copy{min-width:0;position:relative;z-index:2}
+.ae-spatial-copy .eyebrow{font-size:9px;letter-spacing:.13em;color:#627569}
+.ae-spatial-copy h2{font-size:clamp(35px,3.7vw,59px);font-weight:500;line-height:1.03;letter-spacing:-.055em;margin:28px 0;color:#163e39}
+.ae-spatial-copy h2 em{font-style:normal;color:#9c7052}
+.ae-spatial-copy>p:not(.eyebrow){font-size:13px;line-height:1.85;max-width:370px;color:#506b5c}
+.ae-zone-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:26px 0 14px;max-width:390px}
+.ae-zone-tabs>button{font:inherit;font-size:10px;line-height:1.4;border:1px solid #879f8f;background:transparent;color:#214b3c;padding:11px 13px;cursor:pointer;transition:color .18s,background .18s}
+.ae-zone-tabs>button[aria-pressed=true]{background:#214b3c;border-color:#214b3c;color:#fff7e6}
+.ae-zone-tabs>button:focus-visible{outline:2px solid #8e5e3b;outline-offset:3px}
+.ae-spatial-copy>.ae-zone-caption{min-height:48px;font-size:11px!important;color:#536e5d}
+.ae-spatial-copy>.text-link{max-width:280px;font-size:11px;margin-top:14px}
+.ae-spatial-art{position:relative;isolation:isolate;min-width:0;height:530px;margin:0;perspective:1400px;overflow:visible}
+.ae-spatial-shadow{position:absolute;left:18%;right:1%;top:24%;height:59%;border-radius:50%;background:radial-gradient(ellipse,#193e3421,transparent 68%);transform:rotate(-12deg);pointer-events:none}
+.ae-spatial-model{position:absolute;left:15%;top:8%;width:72%;aspect-ratio:630/485;transform-style:preserve-3d;transform:rotateX(calc(53deg - var(--ae-space-progress,1)*8deg + var(--space-pointer-x,0deg))) rotateZ(calc(-28deg + var(--ae-space-progress,1)*9deg)) rotateY(var(--space-pointer-y,0deg));pointer-events:none}
+.ae-spatial-base{position:absolute;inset:0;background:#bdc5b6;border:1px solid #95a58d;transform:translateZ(-8px);box-shadow:5px 8px 0 #99a68e,10px 14px 0 #cbd3c1;backface-visibility:hidden}
+.ae-spatial-base>i{position:absolute;inset:1px;background:repeating-linear-gradient(0deg,transparent 0 calc(10% - 1px),#7d968130 calc(10% - 1px) 10%),repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#7d968130 calc(10% - 1px) 10%)}
+.ae-spatial-base>b{position:absolute;left:7%;bottom:1%;font-size:9px;font-weight:500;letter-spacing:.16em;color:#486451}
+.ae-space-volume{position:absolute;left:var(--space-x);top:var(--space-y);width:var(--space-w);height:var(--space-h);transform-style:preserve-3d;--space-arrival:1;--space-colour:#b7cbb0;--space-wall:#eee9d6;transform:translate3d(calc((1 - var(--space-arrival))*-16px),calc((1 - var(--space-arrival))*-12px),calc((1 - var(--space-arrival))*(45px + var(--space-index)*8px)));transition:opacity .25s}
+.ae-space-volume[data-space-zone=private]{--space-colour:#cfa582;--space-wall:#f0dccc}
+.ae-space-volume[data-space-zone=outdoor]{--space-colour:#7c986b;--space-wall:#c3cfad}
+.ae-space-floor{position:absolute;inset:0;border:1px solid #7f998080;background:var(--space-colour);backface-visibility:hidden;transform:translateZ(1px);overflow:clip}
+.ae-space-floor:after{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 15%,#fff1c83d var(--space-light,50%),transparent 90%);pointer-events:none}
+.ae-space-floor>span{position:absolute;left:12px;top:12px;font-size:10px;letter-spacing:.06em;font-weight:500;color:#31553e}
+.ae-space-floor>i{position:absolute;left:19%;top:24%;width:56%;height:38%;border:1px solid #647b5c66;border-radius:5px;background:#f6f5e554;box-shadow:4px 5px 0 #637e5721}
+.ae-space-volume[data-space-zone=outdoor] .ae-space-floor>i{width:65%;height:38%;top:30%;background:repeating-linear-gradient(90deg,#dbe4c1 0 1px,transparent 1px 10px);border-radius:0}
+.ae-space-wall{position:absolute;display:block;background:var(--space-wall);border:1px solid #96a18a;backface-visibility:visible}
+.ae-space-wall-front{left:0;right:0;top:100%;height:35px;transform-origin:top center;transform:rotateX(90deg)}
+.ae-space-wall-side{left:100%;top:0;bottom:0;width:35px;transform-origin:left center;transform:rotateY(-90deg);background:color-mix(in srgb,var(--space-wall) 85%,#53664a)}
+.ae-space-volume[data-space-zone=outdoor] .ae-space-wall-front{height:8px}
+.ae-space-volume[data-space-zone=outdoor] .ae-space-wall-side{width:8px}
+.ae-spatial-study[data-space-zone=private] .ae-space-volume:not([data-space-zone=private]),.ae-spatial-study[data-space-zone=shared] .ae-space-volume:not([data-space-zone=shared]),.ae-spatial-study[data-space-zone=outdoor] .ae-space-volume:not([data-space-zone=outdoor]){opacity:.2}
+.ae-spatial-art>figcaption{position:absolute;left:3%;right:0;bottom:14px;display:flex;justify-content:space-between;gap:20px;font-size:7px;line-height:1.7;letter-spacing:.11em;color:#4f6c59;border-top:1px solid #8ca18c77;padding-top:14px}
+/* Labels sit above furniture; a real room index makes the phone plan usable. */
+[data-aether-motion] .ae-plan-survey svg .ae-plan-labels text{fill:#315844;font-size:11px;font-weight:500;paint-order:stroke;stroke:#f8fbf1;stroke-width:3px;stroke-linejoin:round}
+[data-aether-motion] .ae-plan-survey svg .ae-plan-labels .room-area{fill:#4c6a58;font-size:8px;letter-spacing:0;stroke-width:2px}
+.plan-room-index{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;width:100%;margin:16px 0 0;padding-top:10px;border-top:1px solid #b8cdb8}
+.plan-room-index>button{min-width:0;border:0;border-bottom:1px solid #ceddcc;background:transparent;text-align:left;color:#315844;font:inherit;font-size:11px;line-height:1.5;padding:11px 2px;cursor:pointer;display:flex;align-items:center;gap:9px}
+.plan-room-index>button>b{font-size:9px;display:inline-grid;place-items:center;flex:0 0 23px;height:23px;border:1px solid #8fab90;border-radius:50%;font-weight:500}
+.plan-room-index>button[aria-pressed=true]{color:#194c39;background:#d4e5cd}
+.plan-room-index>button:focus-visible{outline:2px solid #92653e;outline-offset:2px}
+.residence-jump{scrollbar-width:none}
+.residence-jump::-webkit-scrollbar{display:none}
+[data-aether-motion] .ae-plan-survey .room:focus-visible{outline:0;stroke:#9b622f;stroke-width:3}
+@media(min-width:901px) and (min-height:701px) and (max-height:800px){.ae-spatial-stage{min-height:0;padding-block:32px}.ae-spatial-art{height:450px}.ae-spatial-copy h2{font-size:44px;margin:20px 0}.ae-spatial-copy>p:not(.eyebrow){font-size:12px}.ae-zone-tabs{margin-top:18px}.ae-zone-tabs>button{font-size:9px;padding:9px 11px}}
+@media(max-width:900px),(max-height:700px){.ae-spatial-study{height:auto}.ae-spatial-stage{position:relative;top:auto;height:auto;min-height:0;padding-block:60px}.ae-spatial-art{height:420px}.ae-spatial-model{top:16%;transform:rotateX(45deg) rotateZ(-19deg)}}
+@media(max-width:700px){.ae-spatial-stage{display:block;padding:55px 6% 30px}.ae-spatial-copy h2{font-size:43px;max-width:420px}.ae-spatial-copy>p:not(.eyebrow){font-size:12px}.ae-spatial-art{height:380px;max-width:520px;margin:10px auto 0}.ae-spatial-model{left:5%;top:21%;width:90%}.ae-spatial-art>figcaption{font-size:6px;letter-spacing:.06em}.ae-spatial-art>figcaption>span:last-child{display:none}.ae-space-floor>span{font-size:11px;left:8px;top:8px}.ae-space-wall-front{height:22px}.ae-space-wall-side{width:22px}.plan-room-index{gap:0 12px}.plan-room-index>button{font-size:10px}.plan-room-index>button>b{height:21px;flex-basis:21px;font-size:8px}[data-aether-motion] .ae-plan-survey svg .ae-plan-labels .room-area{display:none}[data-aether-motion] .ae-plan-survey svg .ae-plan-labels text{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.ae-spatial-study{height:auto}.ae-spatial-stage{position:relative;top:auto;height:auto;min-height:0;padding-block:60px}.ae-space-volume{transform:none!important;transition:none}.ae-spatial-model{transform:rotateX(45deg) rotateZ(-19deg)!important}.ae-spatial-art>figcaption>span:last-child{display:none}}
+@media(max-width:700px){.residence-jump{font-size:10px;line-height:1.4;scroll-padding-inline:22px}}
+
 /* Local cartography follows the real map buttons. The pins never move. */
 [data-aether-motion] .ae-waterfront-strip{position:relative;overflow:clip}
 [data-aether-motion] .ae-waterline{position:absolute;inset:0;pointer-events:none;z-index:1}

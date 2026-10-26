@@ -224,6 +224,7 @@ export function mountBrandMotion(root, engine, {home = false} = {}) {
     recipe='quiet-empty-state-instrument'; heading();
     measured(root.querySelector('.empty') || root.firstElementChild,{dial:true,amount:.3});
   }
+  if (!home) mountInnerCraft(root,engine,{effect,set});
   const pinned=[];
   // The tallest instrument stage needs 620px plus the bounded 110px header.
   const wide=matchMedia('(min-width:761px) and (min-height:741px)');
@@ -247,6 +248,149 @@ export function mountBrandMotion(root, engine, {home = false} = {}) {
     root.removeAttribute('data-ora-motion');
   });
   engine.refresh();
+}
+
+/** Inner routes get their own photographic/object studies. These never target
+ * an input, price, purchase button, live renderer, or a whole clickable card. */
+function mountInnerCraft(root,engine,{effect,set}) {
+  const owned=[],classed=[];
+  const media=matchMedia('(min-width:761px) and (prefers-reduced-motion:no-preference)');
+  const mark=(el,name)=>{if(el&&!el.classList.contains(name)){el.classList.add(name);classed.push([el,name]);}return el;};
+  const make=source=>{const node=fragment(source).firstElementChild;owned.push(node);return node;};
+  const addAfter=(anchor,node)=>{if(anchor)anchor.after(node);return node;};
+  const products=window.ORA_DATA?.products||[];
+  const product=products.find(p=>p.id===location.hash.split('/')[2]);
+  const phase=(p,reduced)=>reduced ? .5 : ease(p);
+  const surface=(el,amplitude=1)=>{
+    if(!el)return;mark(el,'ora-craft-photo');el.dataset.oraTouch='photo';
+    effect(el,(p,reduced)=>{const q=phase(p,reduced),wide=media.matches&&!reduced;
+      set(el,'--craft-photo-y',`${wide?(q-.5)*-34*amplitude:0}px`);
+      set(el,'--craft-photo-turn',`${wide?(q-.5)*2.8*amplitude:0}deg`);
+      set(el,'--craft-light-position',`${q*140-20}%`);
+    },{start:.96,end:.06});
+  };
+  const geometry=(id='meridian',p={})=>{
+    if(id==='arc')return `<div class="ora-model-arc"><i class="ora-model-stone"></i><b class="ora-model-clock"><i></i><em></em><span>ORA</span></b><span class="ora-model-plinth"></span></div>`;
+    if(id==='form')return `<div class="ora-model-form"><i class="ora-model-bowl"></i><b class="ora-model-lip"></b><em class="ora-model-basin"></em><span class="ora-model-shadow"></span></div>`;
+    const tone=/^#[\da-f]{3,8}$/i.test(p.dial||'')?p.dial:'#26352f';
+    return `<div class="ora-model-watch ora-model-${esc(id)} ${p.strap==='leather'?'ora-model-leather':''}" style="--model-dial:${esc(tone)}"><i class="ora-model-strap"></i><div class="ora-model-case"><i></i></div><div class="ora-model-dial">${Array.from({length:12},(_,i)=>`<i style="--hour:${i}"></i>`).join('')}<span>ORA<small>${esc(p.name||'MERIDIAN')}</small></span><b class="ora-model-hour"></b><b class="ora-model-minute"></b><em></em></div><div class="ora-model-glass"></div><span class="ora-model-ground"></span></div>`;
+  };
+  const mountGeometry=(scene)=>{
+    const view=scene.querySelector('.ora-study-view');if(!view)return;
+    view.dataset.oraTouch='object';
+    effect(scene,(p,reduced)=>{const q=phase(p,reduced),wide=media.matches&&!reduced;
+      set(view,'--craft-rx',`${wide?43-q*25:12}deg`);
+      set(view,'--craft-ry',`${wide?-20+q*31:-7}deg`);
+      set(view,'--craft-rz',`${wide?-17+q*25:-7}deg`);
+      set(view,'--craft-gap',`${wide?14+Math.sin(q*Math.PI)*45:7}px`);
+      set(view,'--craft-orbit',`${wide?q*84:25}deg`);
+      set(view,'--craft-photo-y',`${wide?(q-.5)*-28:0}px`);
+      set(view,'--craft-light-position',`${q*140-20}%`);
+    },{start:.94,end:.04});
+  };
+  const presentation=(host,compact=false)=>{
+    if(!host)return;
+    const art=make(`<figure class="ora-presentation-study ${compact?'ora-presentation-compact':''}"><div class="ora-presentation-space" aria-hidden="true"><div class="ora-presentation-box"><i class="ora-box-base"></i><i class="ora-box-liner"></i><i class="ora-box-lid"><b>ORA</b></i><i class="ora-box-ribbon"></i></div></div><figcaption>A considered presentation.<span>ORIGINAL DIGITAL CONCEPT / NO PHYSICAL ORDER</span></figcaption></figure>`);
+    host.prepend(art);
+    effect(art,(p,reduced)=>{const q=phase(p,reduced),wide=media.matches&&!reduced;
+      set(art,'--box-open',wide ? .18+Math.sin(q*Math.PI)*.82 : .25);
+      set(art,'--box-turn',`${wide?-20+q*28:-12}deg`);
+    });
+    return art;
+  };
+  let recipe='';
+  if(root.querySelector('.product-page')&&product){
+    recipe=`${product.id}-photographic-specimen-and-dimensional-study`;
+    const source=root.querySelector('.product-photo-stage .product-photo');
+    const study=make(`<section class="ora-specimen-study"><header><span class="ora-kicker">THE ${esc(product.name.toUpperCase())} STUDY / ${esc(product.ref)}</span><h2>${esc(product.name)}.<br>A closer study.</h2><p>${product.id==='arc'?'A circle, a stone surround and a stable base.':product.id==='form'?'A shallow volume, a softened rim and a patinated surface.':'Follow the relationship between case, dial and crystal.'}</p></header><div class="ora-specimen-layout"><figure class="ora-specimen-portrait"><div class="ora-specimen-mount"></div><figcaption>${esc(product.line)}<span>ORIGINAL PHOTOGRAPHIC CONCEPT</span></figcaption></figure><figure class="ora-study-view"><div class="ora-study-assembly" aria-hidden="true">${geometry(product.id,product)}</div><figcaption>Proportion, layer by layer.<span>ORIGINAL FORM STUDY / NOT A MANUFACTURING DRAWING</span></figcaption></figure></div><dl class="ora-specimen-facts">${product.specs.slice(0,3).map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>`);
+    if(source)study.querySelector('.ora-specimen-mount').append(source.cloneNode(true));
+    root.querySelector('.product-page').append(study);surface(study.querySelector('.ora-specimen-portrait'),.6);mountGeometry(study);
+    root.querySelectorAll('.related-section .card-media').forEach(el=>surface(el,.45));
+  }else if(root.querySelector('.catalogue')){
+    const objects=/^#\/objects/.test(location.hash);recipe=objects?'objects-photographic-plinths':'collection-individual-reference-light';
+    root.querySelectorAll('.catalogue .product-card').forEach((card,i)=>{
+      const photo=card.querySelector('.card-media');if(!photo)return;mark(photo,'ora-collection-specimen');
+      surface(photo,i%2?-.6:.6);
+      // Only the photograph/matte moves. The card anchor, heart, price and
+      // comparison checkbox keep their original layout and hit targets.
+      effect(card,(p,reduced)=>{const q=phase(p,reduced);set(photo,'--craft-shelf',media.matches&&!reduced?(q-.5)*(i%2?-1:1):0);});
+    });
+    const note=root.querySelector('.collection-end');
+    const panel=make(`<section class="ora-collection-context"><figure><img src="${image(objects?'objects-photography-v3.webp':'campaign-macro-v3.webp')}" alt="${objects?'Stone and patinated metal concepts in the ORA collection':'Sculpted steel surfaces and the crown of an ORA watch'}" loading="lazy" decoding="async"></figure><div><span class="ora-kicker">${objects?'BEYOND THE WRIST':'BEYOND THE FIRST IMPRESSION'}</span><h2>${objects?'A place.<br>A purpose.':'Character.<br>In the details.'}</h2><p>${objects?'A clock for a quiet corner. A vessel for a daily gesture. Considered objects give the ordinary a little more presence.':'A reference is a starting point. Consider the relationship between dial, finish and fit, then open a design for its full photographic and interactive study.'}</p><a class="ora-link" href="${objects?'#/journal/objects-that-stay':'#/materials'}">${objects?'Objects that stay':'Explore the material language'} <span>↗</span></a></div></section>`);
+    if(note)note.before(panel);surface(panel.querySelector('figure'),.6);
+  }else if(root.querySelector('.materials-page')){
+    recipe='material-physical-swatch-bench';
+    const swatches=[['Steel','Brushed planes. Polished edges.'],['Ceramic','Depth through light and shadow.'],['Stone','A quiet architectural presence.'],['Patina','Character across a softened surface.']];
+    const bench=make(`<section class="ora-material-bench"><header><span class="ora-kicker">A CLOSER MATERIAL CONVERSATION</span><h2>Four surfaces.<br>Different expressions.</h2><p>Choose a study to change the material library above.</p></header><div class="ora-swatch-grid">${swatches.map(([name,copy],i)=>`<button type="button" class="ora-swatch-study ora-swatch-${name.toLowerCase()}" data-ora-swatch="${name}" aria-pressed="${i===0}"><span class="ora-swatch-space" aria-hidden="true"><i class="ora-swatch-back"></i><i class="ora-swatch-top"></i><i class="ora-swatch-beam"></i></span><span class="ora-swatch-copy"><strong>${name}</strong><small>${copy}</small></span></button>`).join('')}</div></section>`);
+    addAfter(root.querySelector('.material-lab'),bench);
+    effect(bench,(p,reduced)=>{const q=phase(p,reduced);bench.querySelectorAll('.ora-swatch-space').forEach((tile,i)=>{
+      set(tile,'--swatch-rx',`${media.matches&&!reduced?34-q*18:18}deg`);set(tile,'--swatch-ry',`${media.matches&&!reduced?(q-.5)*(i%2?-22:22):0}deg`);
+      set(tile,'--swatch-lift',`${media.matches&&!reduced?Math.sin(q*Math.PI)*[12,22,8,17][i]:0}px`);set(tile,'--craft-light-position',`${q*150-25}%`);
+    });});
+    const sync=()=>{if(engine.signal.aborted)return;const selected=root.querySelector('[data-material][aria-pressed="true"]')?.dataset.material;bench.querySelectorAll('[data-ora-swatch]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.oraSwatch===selected)));engine.refresh();};
+    root.addEventListener('click',event=>{
+      const choice=event.target.closest('[data-ora-swatch]');
+      if(choice)root.querySelector(`[data-material="${choice.dataset.oraSwatch}"]`)?.click();
+      if(choice||event.target.closest('[data-material]'))queueMicrotask(sync);
+    },{signal:engine.signal});
+    sync();
+  }else if(root.querySelector('.atelier-hero')){
+    recipe='atelier-whole-and-detail-print-studies';
+    const prints=make(`<section class="ora-atelier-prints"><header><span class="ora-kicker">THE WHOLE / THE DETAIL</span><h2>A different distance.<br>The same intention.</h2><p>Move from a complete silhouette to the point where two surfaces meet. The live atelier below lets you explore the object from another angle.</p></header><div class="ora-print-collage"><figure data-ora-touch="print"><img src="${image('campaign-hero-v3.webp')}" alt="The complete ORA timepiece in sculpted studio light" loading="lazy"><figcaption>01 / THE SILHOUETTE</figcaption></figure><figure data-ora-touch="print"><img src="${image('campaign-macro-v3.webp')}" alt="The crown, case and brushed surfaces of the ORA timepiece" loading="lazy"><figcaption>02 / THE MEETING OF SURFACES</figcaption></figure></div></section>`);
+    addAfter(root.querySelector('.atelier-statement'),prints);
+    effect(prints,(p,reduced)=>{const q=phase(p,reduced);prints.querySelectorAll('figure').forEach((print,i)=>{
+      set(print,'--craft-print-y',`${media.matches&&!reduced?(q-.5)*(i?-58:44):0}px`);set(print,'--craft-print-angle',`${media.matches&&!reduced?(q-.5)*(i?5:-4):0}deg`);
+    });});
+  }else if(root.querySelector('.journal-page')){
+    recipe='journal-large-photographic-print-pair';
+    root.querySelectorAll('.journal-card').forEach((card,i)=>{
+      const photo=card.querySelector('.journal-image');surface(photo,i%2?-.6:.6);mark(photo,'ora-journal-print');
+      effect(card,(p,reduced)=>set(photo,'--craft-print-angle',`${media.matches&&!reduced?(phase(p,reduced)-.5)*(i?-3:3):0}deg`));
+    });
+  }else if(root.querySelector('.article-page')){
+    const objects=location.hash.includes('objects-that-stay');recipe=objects?'objects-editorial-still-life':'time-editorial-architectural-study';
+    const plate=make(`<figure class="ora-editorial-plate" data-ora-touch="print"><img src="${image(objects?'objects-photography-v3.webp':'campaign-macro-v3.webp')}" alt="${objects?'Arc and Form: original ORA objects for everyday rituals':'The close relationship between ORA case surfaces and the timepiece crown'}" loading="lazy"><figcaption><strong>${objects?'The ordinary. Considered.':'The detail changes the whole.'}</strong><span>${objects?'ARC / FORM / OBJECTS FOR LIVING':'A CLOSE STUDY / SURFACE AND PROPORTION'}</span></figcaption></figure>`);
+    const quote=root.querySelector('.article-body blockquote');if(quote)quote.before(plate);
+    surface(plate,.6);mark(root.querySelector('.article-image'),'ora-article-spread');
+  }else if(root.querySelector('.services-page')){
+    recipe='care-fit-and-surface-study';
+    const care=make(`<section class="ora-care-study"><figure class="ora-study-view"><div class="ora-study-assembly" aria-hidden="true">${geometry('meridian',products[0])}</div><figcaption>Fit is a relationship.<span>ILLUSTRATIVE PROPORTION STUDY</span></figcaption></figure><div><span class="ora-kicker">MORE THAN A DIAMETER</span><h2>The curve.<br>The balance.<br>The everyday.</h2><p>A lower profile, the fall of a lug and the way a bracelet meets the wrist all influence how a watch feels. Explore the fit guidance below, or make time for a conversation.</p><a class="ora-link" href="#/appointments">Plan a sample appointment <span>↗</span></a></div></section>`);
+    addAfter(root.querySelector('.services-page .page-head'),care);mountGeometry(care);
+  }else if(root.querySelector('.appointments-page')){
+    recipe='private-studio-light-and-stationary-planner';
+    const photo=root.querySelector('.appointment-image');surface(photo,.5);mark(photo,'ora-private-studio');
+  }else if(root.querySelector('.confirmation')){
+    recipe='presentation-and-keepsake-receipt';presentation(root.querySelector('.confirmation-receipt'),true);
+  }else if(root.querySelector('.checkout-page')){
+    recipe='presentation-review-and-fixed-checkout';presentation(root.querySelector('.order-summary'),true);
+  }else if(root.querySelector('.bag-page')){
+    recipe='considered-selection-and-presentation';
+    const summary=root.querySelector('.order-summary');if(summary)presentation(summary,true);else presentation(root.querySelector('.empty'),true);
+    root.querySelectorAll('.cart-photo').forEach(el=>surface(el,.3));
+  }else if(root.querySelector('.account-entry')){
+    recipe='collector-private-photographic-window';surface(root.querySelector('.account-entry-photo'),.7);mark(root.querySelector('.account-entry-photo'),'ora-collector-window');
+  }else if(root.querySelector('.account-page')){
+    recipe='collector-object-archive';
+    root.querySelectorAll('.order-pieces>a').forEach(el=>surface(el,.35));
+    root.querySelectorAll('.account-content .card-media').forEach(el=>surface(el,.4));
+    presentation(root.querySelector('.account-content .empty'),true);
+  }else if(root.querySelector('.empty')){recipe='open-collection-presentation';presentation(root.querySelector('.empty'),true);}
+  if(recipe)root.dataset.oraInnerCraft=recipe;
+  media.addEventListener('change',()=>engine.refresh(),{signal:engine.signal});
+  engine.onDispose(()=>{owned.forEach(el=>el.remove());classed.forEach(([el,name])=>el.classList.remove(name));root.querySelectorAll('[data-ora-touch]').forEach(el=>delete el.dataset.oraTouch);delete root.dataset.oraInnerCraft;});
+  mountCraftPointer(root,engine,set);
+}
+
+function mountCraftPointer(root,engine,set){
+  const fine=matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
+  let frame=0,active=null,point=null;
+  const clear=()=>{cancelAnimationFrame(frame);frame=0;point=null;if(active){set(active,'--craft-pointer-rx','0deg');set(active,'--craft-pointer-ry','0deg');}active=null;};
+  root.addEventListener('pointermove',event=>{
+    if(!fine.matches||event.pointerType!=='mouse'||event.target.closest('button,form,input,select,textarea,[data-watch],[data-story-object]')){clear();return;}
+    const next=event.target.closest('[data-ora-touch]');if(!next){clear();return;}if(next!==active)clear();active=next;point={x:event.clientX,y:event.clientY};
+    if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(!active?.isConnected||!point||document.hidden||!fine.matches)return;const rect=active.getBoundingClientRect();const x=clamp((point.x-rect.left)/Math.max(1,rect.width))-.5,y=clamp((point.y-rect.top)/Math.max(1,rect.height))-.5;set(active,'--craft-pointer-rx',`${-y*5}deg`);set(active,'--craft-pointer-ry',`${x*7}deg`);});
+  },{passive:true,signal:engine.signal});
+  root.addEventListener('pointerleave',clear,{signal:engine.signal});addEventListener('scroll',clear,{passive:true,signal:engine.signal});document.addEventListener('visibilitychange',clear,{signal:engine.signal});fine.addEventListener('change',clear,{signal:engine.signal});engine.onDispose(clear);
 }
 
 function mountHorologyPointer(root,engine) {

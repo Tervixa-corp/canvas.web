@@ -48,18 +48,21 @@ export function mountBrandMotion(root, engine, {home = false} = {}) {
   const route = (location.hash.slice(1) || '/').split('?')[0];
   root.dataset.auralisMotion = home ? 'home' : route.split('/').filter(Boolean)[0] || 'home';
   root.dataset.pointerMode = 'water';
-  const recipes = {home:'botanical-places / courtyard / pavilion / daylight-dial / garden-aperture / contour-field-notes',stays:'three-arch-landscapes / alternating-growth-rules',retreat:'setting-aperture / courtyard-counterflow / contour-stay / locality-rules',room:'paired-room-windows / spatial-plan-trace / material-lines',rituals:'canopy-windows / paired-water-shutters / morning-contour',experience:'forest-canopy / vertical-field-guide / botanical-pause',dining:'table-plate-aperture / course-trace / evening-contours',journeys:'ridge-window / three-day-vertical-trace / itinerary-lines',journal:route.startsWith('/journal/')?'reading-stem / chapter-rules / reflective-contour':'alternating-journal-arches / editorial-contour',philosophy:'landscape-window / belief-rules / drifting-letter / contour-statement',plan:'stable-planner / completion-growth / summary-window',login:'sanctuary-arch / benefits-trace',member:'saved-stay-windows / sanctuary-contours'};
+  const recipes = {home:'botanical-places / courtyard / pavilion / daylight-dial / garden-aperture / contour-field-notes',stays:'landscape-arches / forest-water-ridge-studies',retreat:'setting-study / courtyard-counterflow / spatial-stay / locality-rules',room:'paired-room-windows / native-spatial-zones / material-index',rituals:'canopy-windows / paired-water-shutters / morning-contour',experience:'canopy-window / field-frond-growth / forest-pause',dining:'layered-food-still-life / place-setting-drawing / course-seeds',journeys:'ridge-window / day-specific-sun-paths / itinerary-rhythm',journal:route.startsWith('/journal/')?'reading-stem / botanical-folios / reflective-contour':'alternating-journal-arches / editorial-contour',philosophy:'landscape-window / belief-rules / drifting-letter / contour-statement',plan:'stable-planner / completion-growth / live-summary-window',login:'sanctuary-arch / benefits-trace',member:'saved-stay-windows / sanctuary-contours'};
   root.dataset.brandMotionRecipe = recipes[home ? 'home' : route.split('/').filter(Boolean)[0]] || 'quiet-native-route';
-  const signal = engine.signal, removals = [], animated = new Set(); let extraEffects = 0;
-  const decorate = (host, className, source = '') => {
+  const signal = engine.signal, removals = new Set(), animated = new Map(); let extraEffects = 0;
+  const decorate = (host, className, source = '', tag = 'span') => {
     if (!host) return null;
     let node = host.querySelector(`:scope > .${className}`);
-    if (!node) { node = document.createElement('span'); node.className = className; node.setAttribute('aria-hidden', 'true'); node.innerHTML = source; host.append(node); removals.push(node); }
+    if (!node) { node = document.createElement(tag); node.className = className; node.setAttribute('aria-hidden', 'true'); node.innerHTML = source; host.append(node); removals.add(node); }
     return node;
   };
   const score = (element, paint, options = {}) => {
-    if (!element || animated.has(element)) return;
-    animated.add(element); return engine.add(element, paint, options);
+    if (!element) return;
+    if (animated.has(element)) { const record = animated.get(element); record.paints.push(paint); return record.registration; }
+    const record = {paints:[paint], registration:null}; animated.set(element, record);
+    record.registration = engine.add(element, (p, reduced) => record.paints.forEach(painter => painter(p, reduced)), options);
+    return record.registration;
   };
   const trace = (selector, {vertical = false, reverse = false} = {}) => root.querySelectorAll(selector).forEach((element, index) => {
     element.classList.add('auralis-rule-surface');
@@ -75,6 +78,9 @@ export function mountBrandMotion(root, engine, {home = false} = {}) {
   const frame = (selector, {kind = 'arch', amount = 18, reverse = false} = {}) => root.querySelectorAll(selector).forEach((element, index) => {
     if (!element.querySelector('img')) return;
     element.classList.add('auralis-window', `auralis-window-${kind}`);
+    // Contemporary gallery enhancement puts the photo inside a native button.
+    // Animate the photograph, keeping the entire hit target and caption fixed.
+    element.querySelectorAll(':scope > img,:scope > .gallery-image-trigger > img').forEach(photo => photo.classList.add('auralis-frame-photo'));
     const pane = decorate(element, 'auralis-window-light');
     score(element, (p, reduce) => {
       const q = reduce ? .5 : p, side = reverse || index % 2 ? -1 : 1;
@@ -199,7 +205,30 @@ export function mountBrandMotion(root, engine, {home = false} = {}) {
     // Only decorative linework and image light respond. Inputs, prices, button
     // positions and focus targets remain stable while the guest fills the form.
     trace('.planner-stage,.stay-summary');
-    frame('.summary-image', {kind: 'water', amount: 0});
+    const summary = root.querySelector('#stay-summary');
+    if (summary) {
+      const enhanceSummary = () => {
+        const host = summary.querySelector('.summary-image');
+        if (host && !host.classList.contains('auralis-window')) {
+          host.classList.add('auralis-window', 'auralis-window-water');
+          host.querySelector('img')?.classList.add('auralis-frame-photo');
+          decorate(host, 'auralis-window-light');
+        }
+        decorate(summary, 'auralis-grown-rule');
+        // Keep only connected decorations while the app replaces its estimate.
+        removals.forEach(node => { if (!node.isConnected) removals.delete(node); });
+      };
+      enhanceSummary();
+      score(summary, (p, reduce) => {
+        summary.style.setProperty('--auralis-window', (reduce ? .5 : smooth(p)).toFixed(4));
+        summary.style.setProperty('--auralis-shutter', `${(reduce ? 0 : (p - .5) * 30).toFixed(2)}%`);
+      });
+      // The source app replaces this innerHTML on every planner change. One
+      // stable container registration avoids accumulating detached effects.
+      const updates = new MutationObserver(enhanceSummary);
+      updates.observe(summary, {childList:true, subtree:true});
+      engine.onDispose(() => updates.disconnect());
+    }
     const form = root.querySelector('#stay-planner'), planner = root.querySelector('.planner');
     if (form && planner) {
       const guide = decorate(planner, 'auralis-plan-growth', '<i></i><span>YOUR STAY, TAKING SHAPE.</span>');
@@ -212,6 +241,7 @@ export function mountBrandMotion(root, engine, {home = false} = {}) {
     trace('.member-entry-benefits>span,.account-meta,.account-welcome');
     leaf('.empty-state');
   }
+  if (!home) mountInnerStudies(root, engine, {route, score, decorate});
   // Closing and header details differ from Auralis's home; they never become
   // marquee, card-stack or highlighted-word scenes on an inner route.
   if (!home) {
@@ -234,36 +264,136 @@ function drawLines(artworks, engine) {
   return artworks.length;
 }
 
+/** Small studies belong to the subject of each inner route. They inhabit the
+ * existing compositions, without another pinned chapter or extra page length. */
+function mountInnerStudies(root, engine, {route, score, decorate}) {
+  const settingStudy = kind => `<svg viewBox="0 0 400 260" fill="none" aria-hidden="true"><path class="auralis-study-ground" d="M15 221H385"/>${kind === 'water' ? '<path class="auralis-study-land" d="M22 182Q68 157 116 181T210 181 304 181 396 181M6 204Q57 180 108 204T210 204 312 204 414 204"/><g class="auralis-study-roof"><path d="M91 89H291L318 107H64ZM91 107V167H291V107M112 111V165M156 111V165M200 111V165M244 111V165"/></g><path d="M80 172H309M121 107V85M261 107V85"/>' : kind === 'highlands' ? '<path class="auralis-study-land" d="M5 199 84 64 169 190 242 32 398 218M76 77 92 98 102 84M221 68 244 87 261 59"/><g class="auralis-study-roof"><path d="m119 178 72-48 72 48M135 168V222H248V167M164 220V183H207V220"/></g><path d="M24 233Q161 211 276 232T397 230"/>' : '<path class="auralis-study-land" d="M24 218V97M7 107 26 56 47 107ZM19 79 26 35 37 79ZM325 220V105M298 130 327 63 356 130ZM311 89 327 41 345 89Z"/><g class="auralis-study-roof"><path d="M84 118H273L296 135H65ZM84 135V219H273V135M106 140V216M148 140V216M190 140V216M232 140V216"/></g><path d="M57 227H303M84 178H273"/>'}<path class="auralis-study-sun" d="M321 39a19 19 0 1 1-.1 0M321 12v-9M349 39h9M321 67v9M293 39h-9"/></svg>`;
+  const frond = `<svg viewBox="0 0 100 180" aria-hidden="true"><path class="auralis-frond-stem" d="M50 174Q36 108 59 13"/><g class="auralis-frond-leaves"><path d="M47 147Q3 139 13 110Q41 114 47 147Z"/><path d="M45 123Q82 118 89 88Q55 87 45 123Z"/><path d="M45 101Q9 90 20 65Q43 72 45 101Z"/><path d="M49 77Q77 70 82 47Q57 47 49 77Z"/><path d="M53 55Q28 46 39 25Q55 33 53 55Z"/><path d="M58 31Q74 14 62 4Q52 16 58 31Z"/></g></svg>`;
+  const daylight = `<svg viewBox="0 0 180 180" fill="none" aria-hidden="true"><path class="auralis-itinerary-horizon" d="M11 119H169M25 133H155M52 147H128"/><path class="auralis-itinerary-arc" d="M25 119A65 65 0 0 1 155 119" pathLength="1"/><g class="auralis-itinerary-sun"><circle cx="90" cy="54" r="13"/><path d="M90 29V22M90 86V79M65 54H58M122 54H115M72 36 67 31M108 72 113 77M72 72 67 77M108 36 113 31"/></g></svg>`;
+
+  if (route === '/stays' || route.startsWith('/retreat/')) {
+    const settings = ['canopy', 'water', 'highlands'];
+    const pictures = route === '/stays' ? [...root.querySelectorAll('.modern-stay-picture')] : [...root.querySelectorAll('.property-arrival-visual')];
+    pictures.forEach((picture, index) => {
+      const kind = route === '/stays' ? settings[index] : root.querySelector('[data-setting]')?.dataset.setting || 'canopy';
+      const sketch = decorate(picture, 'auralis-setting-study', settingStudy(kind), 'div');
+      sketch.dataset.landscape = kind;
+      sketch.querySelectorAll('path').forEach(path => path.setAttribute('pathLength', '1'));
+      score(picture, (p, reduced) => {
+        const q = reduced ? .7 : smooth(p);
+        sketch.style.setProperty('--auralis-landscape-draw', (.3 + q * .7).toFixed(4));
+        sketch.style.setProperty('--auralis-roof-light', `${(reduced ? 0 : Math.sin(p * Math.PI) * -8).toFixed(3)}px`);
+      });
+    });
+  }
+
+  if (route.startsWith('/room/')) {
+    const floor = root.querySelector('.floor-plan'), svg = floor?.querySelector('svg');
+    if (svg) {
+      const zones = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      zones.classList.add('auralis-plan-zones'); zones.setAttribute('aria-hidden', 'true');
+      zones.innerHTML = ['M60 65H345V285H60Z', 'M345 65H590V215H345Z', 'M60 285H345V385H60Z'].map((shape, index) => `<path d="${shape}" data-auralis-zone="${index}" pathLength="1"/>`).join('');
+      // Translucent accents preserve the base geometry; labels paint above them.
+      svg.insertBefore(zones, svg.querySelector('text')); floor.classList.add('auralis-spatial-sheet');
+      const setZone = value => zones.setAttribute('data-selected-zone', String(value));
+      setZone(root.querySelector('[data-room-space].active')?.dataset.roomSpace || '0');
+      root.addEventListener('click', event => { const button = event.target.closest('[data-room-space]'); if (button) setZone(button.dataset.roomSpace); }, {signal:engine.signal});
+      score(floor, (p, reduced) => {
+        const q = reduced ? .75 : p;
+        floor.style.setProperty('--auralis-plan-light', q.toFixed(4));
+        zones.querySelectorAll('path').forEach((zone, index) => zone.style.setProperty('--auralis-zone-growth', (reduced ? 1 : smooth(segment(p, .04 + index * .12, .58 + index * .12))).toFixed(4)));
+      }, {start:.92, end:.08});
+      engine.onDispose(() => zones.remove());
+    }
+  }
+
+  if (route === '/experience/forest') {
+    root.querySelectorAll('.walking-notes article').forEach((step, index) => {
+      const number = step.querySelector(':scope > span');
+      const plant = decorate(number, 'auralis-field-frond', frond);
+      if (!plant) return;
+      plant.style.setProperty('--auralis-frond-direction', index % 2 ? -1 : 1);
+      score(step, (p, reduced) => {
+        const q = reduced ? .8 : smooth(segment(p, .04, .82));
+        plant.style.setProperty('--auralis-frond-growth', q.toFixed(4));
+      });
+    });
+  }
+
+  if (route === '/journeys') {
+    root.querySelectorAll('.journey-days>article').forEach((day, index) => {
+      const number = day.querySelector('.journey-day-number');
+      const clock = decorate(number, 'auralis-itinerary-daylight', daylight);
+      if (!clock) return;
+      clock.style.setProperty('--auralis-day-angle', `${[-23, -54, -7][index]}deg`);
+      score(day, (p, reduced) => {
+        const q = reduced ? .65 : smooth(p);
+        clock.style.setProperty('--auralis-itinerary-progress', q.toFixed(4));
+        clock.style.setProperty('--auralis-itinerary-angle', `${((q - .5) * [76, 105, 56][index]).toFixed(3)}deg`);
+      });
+    });
+  }
+
+  if (route === '/dining') {
+    const menu = root.querySelector('.menu-paper');
+    if (menu) {
+      const setting = decorate(menu, 'auralis-table-study', '<svg viewBox="0 0 400 600" fill="none" aria-hidden="true"><circle cx="200" cy="300" r="151"/><circle cx="200" cy="300" r="132"/><path d="M38 180V393M23 180V238Q38 260 53 238V180M33 180V237M43 180V237M362 393V180Q339 220 362 270M189 123Q158 86 183 67Q214 87 189 123ZM204 119Q206 78 235 82Q245 110 204 119Z"/><path d="M132 490Q200 468 268 490M154 506H246"/></svg>');
+      setting.querySelectorAll('path,circle').forEach(shape => shape.setAttribute('pathLength', '1'));
+      score(menu, (p, reduced) => setting.style.setProperty('--auralis-table-draw', (reduced ? 1 : smooth(p)).toFixed(4)), {start:.95,end:.1});
+      root.querySelectorAll('.menu-paper>div').forEach((course, index) => {
+        const seed = decorate(course, 'auralis-course-seed', '<svg viewBox="0 0 44 44" fill="none"><path d="M7 33Q25 7 36 10Q38 27 7 33ZM9 32 32 14"/></svg>');
+        seed.style.setProperty('--auralis-course-side', index % 2 ? -1 : 1);
+        score(course, (p, reduced) => seed.style.setProperty('--auralis-course-open', (reduced ? .75 : smooth(p)).toFixed(4)));
+      });
+    }
+  }
+
+  if (route.startsWith('/journal/')) {
+    root.querySelectorAll('.auralis-article-body>h2').forEach((heading, index) => {
+      const folio = decorate(heading, 'auralis-reading-folio', `<svg viewBox="0 0 40 70" fill="none"><path d="M20 65V19M20 43Q0 34 5 16Q23 21 20 43ZM20 31Q39 24 35 8Q19 13 20 31Z"/></svg><i>0${index + 1}</i>`);
+      score(heading, (p, reduced) => folio.style.setProperty('--auralis-folio-open', (reduced ? .8 : smooth(p)).toFixed(4)));
+    });
+  }
+}
+
 function mountWaterPointer(root, engine) {
   const fine = matchMedia('(hover:hover) and (pointer:fine)'), reduced = matchMedia('(prefers-reduced-motion:reduce)');
-  const signal = engine.signal, surfaces = [...root.querySelectorAll('.auralis-botanical-place figure,.auralis-portal-landscape,.auralis-day-atmosphere,.auralis-window,.auralis-leaf-surface,.menu-paper')];
+  const signal = engine.signal, selector = '.auralis-botanical-place figure,.auralis-portal-landscape,.auralis-day-atmosphere,.auralis-window,.auralis-leaf-surface,.menu-paper';
   const touched = new Set(), rings = new Set();
+  let active = null, point = null, frame = 0;
   const enabled = () => fine.matches && !reduced.matches && !document.hidden;
-  for (const surface of surfaces) {
-    surface.classList.add('auralis-water-surface');
-    const move = event => {
-      if (!enabled()) return;
-      const rect = surface.getBoundingClientRect();
-      const x = clamp((event.clientX - rect.left) / Math.max(1, rect.width)), y = clamp((event.clientY - rect.top) / Math.max(1, rect.height));
-      surface.style.setProperty('--auralis-pointer-x', `${(x * 100).toFixed(2)}%`);
-      surface.style.setProperty('--auralis-pointer-y', `${(y * 100).toFixed(2)}%`);
-      surface.classList.add('auralis-water-engaged'); touched.add(surface);
-    };
-    const leave = () => surface.classList.remove('auralis-water-engaged');
-    surface.addEventListener('pointermove', move, {passive:true, signal});
-    surface.addEventListener('pointerleave', leave, {signal});
-    surface.addEventListener('pointerdown', event => {
-      if (!enabled() || event.button !== 0 || rings.size >= 3) return;
-      const rect = surface.getBoundingClientRect(), ring = document.createElement('i');
-      ring.className = 'auralis-water-ring'; ring.setAttribute('aria-hidden', 'true');
-      ring.style.left = `${(event.clientX - rect.left).toFixed(2)}px`; ring.style.top = `${(event.clientY - rect.top).toFixed(2)}px`;
-      surface.append(ring); rings.add(ring);
-      const animation = ring.animate([{transform:'translate(-50%,-50%) scale(.2)', opacity:.5}, {transform:'translate(-50%,-50%) scale(1)', opacity:0}], {duration:900,easing:'cubic-bezier(.16,.6,.25,1)'});
-      animation.finished.catch(() => {}).finally(() => { rings.delete(ring); ring.remove(); });
-    }, {passive:true, signal});
-  }
-  const reset = () => touched.forEach(surface => surface.classList.remove('auralis-water-engaged'));
+  const reset = () => { cancelAnimationFrame(frame); frame = 0; point = null; active?.classList.remove('auralis-water-engaged'); active = null; touched.forEach(surface => { if (!surface.isConnected) touched.delete(surface); }); };
+  const paint = () => {
+    frame = 0; if (!enabled() || !active?.isConnected || !point) return;
+    const rect = active.getBoundingClientRect();
+    const x = clamp((point.x - rect.left) / Math.max(1, rect.width)), y = clamp((point.y - rect.top) / Math.max(1, rect.height));
+    active.style.setProperty('--auralis-pointer-x', `${(x * 100).toFixed(2)}%`);
+    active.style.setProperty('--auralis-pointer-y', `${(y * 100).toFixed(2)}%`);
+    active.classList.add('auralis-water-engaged');
+  };
+  // Delegation also covers the planner photograph after the source application
+  // replaces its estimate; one pointer input schedules at most one paint.
+  root.addEventListener('pointermove', event => {
+    if (!enabled() || event.pointerType === 'touch') { reset(); return; }
+    const surface = event.target.closest(selector);
+    if (!surface || !root.contains(surface)) { reset(); return; }
+    if (surface !== active) { reset(); active = surface; surface.classList.add('auralis-water-surface'); touched.add(surface); }
+    point = {x:event.clientX, y:event.clientY}; if (!frame) frame = requestAnimationFrame(paint);
+  }, {passive:true, signal});
+  root.addEventListener('pointerleave', reset, {signal});
+  addEventListener('scroll', reset, {passive:true, signal});
+  root.addEventListener('pointerdown', event => {
+    const surface = event.target.closest(selector);
+    if (!enabled() || !surface || !root.contains(surface) || event.button !== 0 || rings.size >= 3) return;
+    const rect = surface.getBoundingClientRect(), ring = document.createElement('i');
+    surface.classList.add('auralis-water-surface'); touched.add(surface);
+    ring.className = 'auralis-water-ring'; ring.setAttribute('aria-hidden', 'true');
+    ring.style.left = `${(event.clientX - rect.left).toFixed(2)}px`; ring.style.top = `${(event.clientY - rect.top).toFixed(2)}px`;
+    surface.append(ring); rings.add(ring);
+    const animation = ring.animate([{transform:'translate(-50%,-50%) scale(.2)', opacity:.5}, {transform:'translate(-50%,-50%) scale(1)', opacity:0}], {duration:900,easing:'cubic-bezier(.16,.6,.25,1)'});
+    animation.finished.catch(() => {}).finally(() => { rings.delete(ring); ring.remove(); });
+  }, {passive:true, signal});
   reduced.addEventListener('change', reset, {signal}); fine.addEventListener('change', reset, {signal});
   document.addEventListener('visibilitychange', reset, {signal});
-  engine.onDispose(() => { reset(); rings.forEach(ring => { ring.getAnimations().forEach(animation => animation.cancel()); ring.remove(); }); });
+  engine.onDispose(() => { reset(); touched.forEach(surface => surface.classList.remove('auralis-water-engaged')); rings.forEach(ring => { ring.getAnimations().forEach(animation => animation.cancel()); ring.remove(); }); });
 }
