@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {resizeDrawingBuffer} from '../motion/render-budget.js';
+import {resizeDrawingBuffer} from '/price-demos/motion/render-budget.js';
 
 /* Original ORA case, applied indices, crown and articulated wrist-form bracelet.
    All geometry, textures and the reflection environment are generated locally. */

@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
-import {resizeDrawingBuffer} from '../motion/render-budget.js';
+import {resizeDrawingBuffer} from '/price-demos/motion/render-budget.js';
 
 // Parse once per document. The optimized geometry needs no runtime decoder,
 // WASM, worker, or external script. Preserve paint/material names for controls.
@@ -11,7 +11,7 @@ function sourceCar() {
   if (!source) {
     const manager = new THREE.LoadingManager();
     manager.onProgress = (_, loaded, total) => listeners.forEach(fn => fn(`Loading 3D assets · ${loaded}/${total}`));
-    source = new GLTFLoader(manager).loadAsync(new URL('./assets/car-optimized/veloce.glb', import.meta.url).href);
+    source = new GLTFLoader(manager).loadAsync(new URL('./assets/car-optimized/veloce.glb', import.meta.url).href).catch(error => { source = null; throw error; });
   }
   return source;
 }
@@ -35,6 +35,7 @@ function studioEnvironment(renderer) {
 }
 
 export async function mountCar(host, options = {}) {
+  if (!host?.isConnected || options.signal?.aborted) return null;
   const status = host.querySelector('.model-status');
   let renderer;
   try { renderer = new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'}); }
@@ -60,23 +61,50 @@ export async function mountCar(host, options = {}) {
   controls.enablePan = false; controls.enableZoom = false; controls.enableDamping = true; controls.dampingFactor = .09;
   controls.minPolarAngle = .25; controls.maxPolarAngle = Math.PI/2-.035; controls.update();
   if (options.scrollDriven) { controls.enabled = false; renderer.domElement.style.pointerEvents = 'none'; }
-  let car, visible = false, disposed = false, frame = 0, targetCamera = null, damping = 0, last = 0, manualOrbit = 0;
+  let car, visible = false, disposed = false, ready = false, frame = 0, targetCamera = null, damping = 0, last = 0, manualOrbit = 0;
   const paints = [], rims = [], interiors = [];
-  const request = () => { if (!frame && visible && !document.hidden && !disposed) frame = requestAnimationFrame(render); };
-  const resize = () => { const width = host.clientWidth, height = host.clientHeight; if (!width || !height) return;
+  const ownedMaterials = new Set(), events = new AbortController();
+  const request = () => { if (ready && !frame && visible && !document.hidden && !disposed) frame = requestAnimationFrame(render); };
+  const resize = () => { if (disposed) return; const width = host.clientWidth, height = host.clientHeight; if (!width || !height) return;
     const compact=innerWidth<720;resizeDrawingBuffer(renderer,width,height,{maxDpr:compact?1.25:1.6,compact}); camera.aspect = width/height; camera.fov = width/height < 1.05 ? 46 : 32; camera.updateProjectionMatrix(); request(); };
   const sizing = new ResizeObserver(resize); sizing.observe(host); resize();
   const observer = new IntersectionObserver(entries => { visible = entries[0].isIntersecting; if (visible) request(); else { cancelAnimationFrame(frame); frame = 0; } }); observer.observe(host);
   const setPaint = colour => { paints.forEach(m => { m.color.set(colour); m.metalness = .86; m.roughness = .23; m.clearcoat = 1; m.clearcoatRoughness = .1; }); request(); };
   const loading = message => { if (!disposed) status.textContent = message; }; listeners.add(loading);
+  // A scene can leave the DOM while the shared model or GPU programs are still
+  // loading. Own cleanup before the first await, not after the model is ready.
+  const visibility = () => { if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else request(); };
+  const restore = event => { if (event.persisted && !disposed) { last = 0; resize(); request(); } };
+  const detached = new MutationObserver(() => { if (!host.isConnected) leave({persisted:false}); });
+  const leave = event => {
+    if (event.persisted || disposed) return;
+    disposed = true; ready = false; cancelAnimationFrame(frame); frame = 0;
+    listeners.delete(loading); observer.disconnect(); sizing.disconnect(); detached.disconnect(); events.abort();
+    options.signal?.removeEventListener('abort',cancel);
+    document.removeEventListener('visibilitychange',visibility); reduced.removeEventListener('change',request);
+    window.removeEventListener('pageshow',restore); window.removeEventListener('pagehide',leave);
+    controls.dispose(); environment.dispose();
+    // Geometry and textures belong to the document's parsed GLB cache. Only
+    // cloned materials belong to this mount; hidden emblems still share source.
+    ownedMaterials.forEach(material => material.dispose()); ownedMaterials.clear();
+    ground.geometry.dispose(); ground.material.dispose(); key.shadow.dispose();
+    scene.clear(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
+    delete host.dataset.ready;
+  };
+  const cancel = () => leave({persisted:false});
+  options.signal?.addEventListener('abort',cancel,{once:true});
+  document.addEventListener('visibilitychange',visibility); reduced.addEventListener('change',request);
+  window.addEventListener('pagehide',leave); window.addEventListener('pageshow',restore);
+  detached.observe(host.closest('main') || host.parentElement,{childList:true,subtree:true});
   try {
     const gltf = await sourceCar(); if (disposed) return null;
+    if (!host.isConnected) { cancel(); return null; }
     car = gltf.scene.clone(true);
     car.traverse(o => { if (!o.isMesh) return;
       o.castShadow = !mobile; o.receiveShadow = true;
       if (/License|Emblem/i.test(o.name)) { o.visible = false; return; }
       const materials = (Array.isArray(o.material) ? o.material : [o.material]).map(material => {
-        const copy = material.clone();
+        const copy = material.clone(); ownedMaterials.add(copy);
         if (/^Paint [12]/.test(material.name)) { paints.push(copy); copy.map = null; copy.normalScale?.set(.08,.08); }
         if (/^Rim/.test(material.name)) rims.push(copy);
         if (/^Interior [123]/.test(material.name)) interiors.push(copy);
@@ -89,10 +117,12 @@ export async function mountCar(host, options = {}) {
     status.textContent = 'Preparing the studio materials…';
     await renderer.compileAsync(scene,camera);
     if (disposed) return null;
+    if (!host.isConnected) { cancel(); return null; }
+    ready = true;
     renderer.shadowMap.needsUpdate = true;
     renderer.render(scene,camera); host.dataset.ready = 'true';
     status.textContent = options.scrollDriven ? '' : 'DRAG TO EXPLORE · REAL-TIME 3D'; request();
-  } catch (error) { status.textContent = 'The interactive model could not load. Continue exploring the full site.'; renderer.domElement.style.opacity = '0'; console.warn('Veloce model unavailable',error.message); }
+  } catch (error) { if (!disposed) { status.textContent = 'The interactive model could not load. Continue exploring the full site.'; cancel(); console.warn('Veloce model unavailable',error.message); } return null; }
   finally { listeners.delete(loading); }
 
   const positions = {front:[.1,1.35,8.6],rear:[.1,1.6,-8.6],side:[8.3,1.7,.1],threequarter:[5.7,2,6.4],cabin:[2.8,2.8,2.5]};
@@ -110,9 +140,9 @@ export async function mountCar(host, options = {}) {
   controls.addEventListener('change',() => { damping = Math.max(damping,16); request(); });
   controls.addEventListener('end',() => { damping = 45; request(); });
   const rotate = step => { manualOrbit += step; const s = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target)); s.theta += step; targetCamera = new THREE.Vector3().setFromSpherical(s).add(controls.target); damping = 40; request(); };
-  host.querySelector('[data-rotate-left]')?.addEventListener('click',() => rotate(-.45)); host.querySelector('[data-rotate-right]')?.addEventListener('click',() => rotate(.45));
+  host.querySelector('[data-rotate-left]')?.addEventListener('click',() => rotate(-.45),{signal:events.signal}); host.querySelector('[data-rotate-right]')?.addEventListener('click',() => rotate(.45),{signal:events.signal});
   function render(time) {
-    frame = 0; if (!visible || document.hidden || disposed) return;
+    frame = 0; if (!ready || !visible || document.hidden || disposed) return;
     // The configurator sleeps at rest. Only the visible promotional turntable
     // needs an ambient cadence, capped at 30fps (24fps on a narrow device).
     const ambient = host.dataset.car === 'hero' && !reduced.matches && car && !targetCamera && damping <= 0;
@@ -124,13 +154,6 @@ export async function mountCar(host, options = {}) {
     renderer.render(scene,camera);
     if (targetCamera || changed || damping > 0 || ambient) request();
   }
-  const visibility = () => { if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else request(); };
-  document.addEventListener('visibilitychange',visibility); reduced.addEventListener('change',request);
-  const restore = event => { if (event.persisted) { last = 0; resize(); request(); } };
-  const leave = event => { if (event.persisted || disposed) return; disposed = true; cancelAnimationFrame(frame); listeners.delete(loading); observer.disconnect(); sizing.disconnect(); controls.dispose(); environment.dispose();
-    scene.traverse(o => { if (o.isMesh && o !== ground) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); }); ground.geometry.dispose(); ground.material.dispose(); renderer.dispose();
-    document.removeEventListener('visibilitychange',visibility); reduced.removeEventListener('change',request); window.removeEventListener('pageshow',restore); window.removeEventListener('pagehide',leave); };
-  window.addEventListener('pagehide',leave); window.addEventListener('pageshow',restore);
   api.dispose = () => leave({persisted:false});
   return api;
 }

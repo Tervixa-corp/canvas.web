@@ -160,3 +160,65 @@ pass strengthens the authored inner pages rather than extending the other homes.
 These are specific observed flows and layouts, not a claim that all 95 flagship
 views have been inspected at every scroll position or on every device. No FPS,
 Lighthouse score or slow-device benchmark is claimed.
+
+## Travel paper scenes and standalone 3D repair — 27 October
+
+Aero Atlas now gives its fare, itinerary and editorial routes different authored
+subjects: a sample boarding pass leaving an envelope, a three-panel itinerary
+map with a travelling marker and live manifest, and a large editorial foldout
+with a drawn route and chapter stops. The pass uses the selected fare's actual
+name, inclusions and price. The map uses the applied journey's destination,
+metadata and day headings; grouped extra days become individually numbered
+open days in the illustration, up to the existing fourteen-day limit. These
+sections extend inner pages only. Original forms, totals and actions retain
+their native containers and hit areas. Decorative duplicates are hidden from
+the accessibility tree.
+
+The paper compositions share the demand-driven scroll director. Authored SVG
+courses are sampled on mount, pointer bounds are cached, and cursor-only
+updates do not redraw the route's scroll artwork. Phone and reduced-motion
+layouts flatten the paper and show complete artwork. Disposal removes inserted
+scenes, disconnects observers, and restores original classes and inline values.
+The director also groups effects by element and caches repeated geometry reads
+within each measurement batch, preserving the existing progress calculations.
+
+Manual browser review exposed a separate loading error: relative imports of
+the shared render-budget module resolved under `/demo/7/motion/` when the car
+studio was opened through its public `/demo/7/site/` alias. The watch and
+architecture viewers had the same import pattern. All three now use the
+canonical `/price-demos/motion/render-budget.js` address, which the production
+asset versioner also fingerprints.
+
+Veloce now owns cancellation before model loading or shader compilation begins.
+Removed or aborted hosts dispose their renderer, observers and event handlers.
+Only cloned materials are released; shared source geometry and textures remain
+available to later mounts. The scene cannot start rendering before compilation
+is ready. These changes preserve the approved model and camera choreography.
+
+### Review evidence and limits
+
+- In the in-app browser at approximately 1440 × 900 CSS pixels, the standalone
+  car configurator rendered its real model; Pearl and Profile controls updated
+  the selection. ORA Meridian's Interactive 3D mode rendered the watch. AETHER's
+  masterplan rendered its procedural towers, and choosing Grove changed the
+  floor limit and residence cards.
+- At approximately 390 × 844 CSS pixels, each of those three viewers rendered
+  with no horizontal document overflow. AETHER's floor slider also changed the
+  displayed residences from G1201–G1203 to G0201–G0203 by keyboard.
+- Atlas Light and Flex selections updated both the sample pass and the actual
+  total to the same value. Each rerender retained one fare composition. Adding
+  a sample flight continued to the itinerary. Applying Kyoto, three travellers
+  and fourteen days updated the map metadata and existing estimate. A fresh
+  fourteen-day review showed fourteen distinct marker coordinates and manifest
+  entries ending at day 14.
+- Phone review displayed the unfolded map and the essay's complete LONG WAY
+  foldout with all three actual chapter headings. The inspected travel layouts
+  had no horizontal document overflow.
+- A separate read-only source review found no actionable regression in the car
+  lifecycle, canonical imports or director changes. JavaScript syntax checks,
+  CSS parsing and the production build passed. No automated tests were added
+  or run, in accordance with the repository instructions.
+
+Reduced-motion behavior has source and CSS coverage, but was not emulated in
+this browser pass. This is a reviewed release of these specific routes, not an
+FPS measurement or a completed visual/interaction audit of all 95 views.

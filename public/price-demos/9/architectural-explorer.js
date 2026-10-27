@@ -2,7 +2,7 @@ import * as THREE from './assets/three.module.js';
 import {Reflector} from './assets/Reflector.js';
 import {RoomEnvironment} from './assets/RoomEnvironment.js';
 import {residences,collections,readState,money} from './inventory.js';
-import {resizeDrawingBuffer} from '../motion/render-budget.js';
+import {resizeDrawingBuffer} from '/price-demos/motion/render-budget.js';
 const $=selector=>document.querySelector(selector),stage=$('#masterplan'),status=$('#canvas-status');
 let tower='Tide',floor=12,renderer,scene,camera,sun,water,animation=0,ambientTimer=0,hovered=null,auto=false,phase=0,last=0,visible=true,ready=false,stopped=false,reflectionDirty=true;
 const plates=[],floorTargets=[],litWindows=[],reduced=matchMedia('(prefers-reduced-motion: reduce)');

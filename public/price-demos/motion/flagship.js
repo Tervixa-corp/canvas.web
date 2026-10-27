@@ -126,7 +126,7 @@ function setupOpening(section, engine, current) {
   }, {signal:engine.signal}));
   const start = async () => {
     try {
-      if (id === 7) { const mod = await import('../7/car-scene.js'); if (dead) return; api = await mod.mountCar(host,{scrollDriven:true}); }
+      if (id === 7) { const mod = await import('../7/car-scene.js'); if (dead) return; api = await mod.mountCar(host,{scrollDriven:true,signal:engine.signal}); }
       if (id === 8) { const mod = await import('../8/watch3d.js'); if (dead) return; api = mod.startWatch(host,{dial:'#25333b',label:'MERIDIAN',story:true}); }
       if (id === 9) { const mod = await import('./spatial-story.js'); if (dead) return; api = mod.createSpatialStory(host,{type:'towers'}); }
       if (dead || current !== generation) { api?.dispose?.(); if (typeof api==='function') api(); return; }

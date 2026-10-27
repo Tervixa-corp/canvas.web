@@ -5,15 +5,14 @@ export const segment = (p, a, b) => clamp((p - a) / (b - a));
 export const smooth = n => { const p = clamp(n); return p * p * (3 - 2 * p); };
 
 export function directScroll(root) {
-  const abort = new AbortController(), effects = [], disposers = [], active = new Set();
+  const abort = new AbortController(), effects = [], disposers = [], active = new Set(), groups = new Map();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0, stopped = false, measurePending = true, viewport = innerHeight;
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
       // A section may coordinate several independent subjects (a contour,
       // caption and material surface). Pause every effect sharing its anchor.
-      for (const effect of effects) {
-        if (effect.element !== entry.target) continue;
+      for (const effect of groups.get(entry.target) || []) {
         effect.near = entry.isIntersecting;
         if (entry.isIntersecting) active.add(effect); else active.delete(effect);
       }
@@ -25,18 +24,31 @@ export function directScroll(root) {
   function add(element, paint, {pin = false, start = .88, end = .28, anchor = null} = {}) {
     if (!element) return;
     const effect = {element, paint, pin, start, end, anchor, pinTop:0, top: 0, height: 1, travel: 1, last: -2, near: true};
-    effects.push(effect); active.add(effect); observer.observe(element); measurePending = true;
+    effects.push(effect); active.add(effect);
+    if (!groups.has(element)) { groups.set(element, new Set()); observer.observe(element); }
+    groups.get(element).add(effect); measurePending = true;
     return effect;
   }
   function measure() {
     viewport = innerHeight;
     // Finish all layout reads before writing any transform, opacity or progress.
+    // Several channels can share a subject: read its geometry only once per batch.
+    const positions = new Map(), heights = new Map(), stages = new Map();
     for (const e of effects) {
-      const rect = (e.anchor||e.element).getBoundingClientRect();
-      e.top = rect.top + scrollY; e.height = e.element.offsetHeight;
-      const stage = e.pin ? e.element.querySelector('[data-pin-stage]') : null;
-      e.pinTop = stage ? parseFloat(getComputedStyle(stage).top)||0 : 0;
-      e.travel = e.pin ? Math.max(1, e.height - (stage?.offsetHeight || viewport)) : Math.max(1, e.height + viewport * (e.start - e.end));
+      const owner = e.anchor || e.element;
+      if (!positions.has(owner)) positions.set(owner, owner.getBoundingClientRect().top + scrollY);
+      if (!heights.has(e.element)) heights.set(e.element, e.element.offsetHeight);
+      e.top = positions.get(owner); e.height = heights.get(e.element);
+      let stage;
+      if (e.pin) {
+        if (!stages.has(e.element)) {
+          const node = e.element.querySelector('[data-pin-stage]');
+          stages.set(e.element, node ? { top: parseFloat(getComputedStyle(node).top) || 0, height: node.offsetHeight } : null);
+        }
+        stage = stages.get(e.element);
+      }
+      e.pinTop = stage?.top || 0;
+      e.travel = e.pin ? Math.max(1, e.height - (stage?.height || viewport)) : Math.max(1, e.height + viewport * (e.start - e.end));
       e.last = -2;
     }
     measurePending = false;
