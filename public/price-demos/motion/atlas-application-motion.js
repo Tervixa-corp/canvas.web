@@ -77,7 +77,7 @@ function mountFareDesk(root,engine,inserted,wide){
   if(!header||!options)return;
   const codes=readText(header,'h2').match(/\b[A-Z]{3}\b/g)||['—','—'];
   const scene=insertScene(options,'atl-fare-desk',`
-    <div class="atl-desk-caption"><span>THE FARE FILE / A CLOSER LOOK</span><h2>Your way<br>of <em>going.</em></h2><p>One route. A little room to choose how you travel.</p></div>
+    <div class="atl-desk-caption"><span>THE FARE FILE / A CLOSER LOOK</span><h2>Your way<br> of <em>going.</em></h2><p>One route. A little room to choose how you travel.</p></div>
     <div class="atl-ticket-workspace">
       <div class="atl-envelope"><i></i><span>AERO ATLAS / TRAVEL PAPERS</span></div>
       <div class="atl-fare-pass">
@@ -143,7 +143,7 @@ function mountDraftingDesk(root,engine,inserted,wide){
     <g class="atl-map-north" transform="translate(910 72)"><path d="M0 24V-22M-6-12 0-22 6-12"/><text y="-32">N</text><circle cy="24" r="2"/></g>
   </svg>`;
   const scene=insertScene(planner,'atl-draft-desk',`
-    <header><div><span>YOUR JOURNEY / A WORKING SKETCH</span><h2>Give your days<br>a little <em>shape.</em></h2></div><p data-draft-meta></p></header>
+    <header><div><span>YOUR JOURNEY / A WORKING SKETCH</span><h2>Give your days<br> a little <em>shape.</em></h2></div><p data-draft-meta></p></header>
     <div class="atl-draft-layout"><div class="atl-folded-map"><div class="atl-map-shadow"></div><div class="atl-map-paper">${[0,1,2].map(i=>`<div class="atl-map-panel atl-map-panel-${i}" style="--panel-index:${i}">${map}</div>`).join('')}<span class="atl-map-place" data-draft-place></span><span class="atl-map-disclaimer">A SKETCH OF YOUR DAYS / NOT A GEOGRAPHIC MAP</span></div><div class="atl-map-clip"></div><span class="atl-map-pencil"></span></div>
       <div class="atl-draft-manifest"><span>THE DAYS AHEAD</span><ol>${days.map((day,i)=>`<li style="--day-order:${i}"><b>${escape(day.number)}</b><span>${escape(day.title)}</span><i></i></li>`).join('')}</ol><div class="atl-draft-current"><small>FOLLOW THE THREAD</small><b data-draft-day></b></div></div></div>
     <div class="atl-draft-footer"><span>YOUR PLACE. YOUR PACE.</span><span>SHAPE THE DETAILS BELOW ↓</span></div>`,inserted);

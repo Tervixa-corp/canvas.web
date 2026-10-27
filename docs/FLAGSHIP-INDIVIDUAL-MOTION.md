@@ -213,7 +213,9 @@ is ready. These changes preserve the approved model and camera choreography.
   entries ending at day 14.
 - Phone review displayed the unfolded map and the essay's complete LONG WAY
   foldout with all three actual chapter headings. The inspected travel layouts
-  had no horizontal document overflow.
+  had no horizontal document overflow. A 320px fare review exposed joined words
+  where the existing mobile stylesheet hides line breaks; the two new paper
+  headings now retain literal spaces across those breaks.
 - A separate read-only source review found no actionable regression in the car
   lifecycle, canonical imports or director changes. JavaScript syntax checks,
   CSS parsing and the production build passed. No automated tests were added
