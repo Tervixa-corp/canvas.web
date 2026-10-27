@@ -29,7 +29,7 @@ function block(ctx,x,y,w,h,r,color){
 function text(ctx,value,x,y,size,color='#193b43',weight=600){
   ctx.font=`${weight} ${size}px Arial, sans-serif`;ctx.fillStyle=color;ctx.fillText(value,x,y);
 }
-function screenTexture(kind){
+export function screenTexture(kind){
   const canvas=document.createElement('canvas');
   canvas.width=kind==='phone'?640:kind==='site'?1536:768;
   canvas.height=kind==='phone'?1240:kind==='site'?960:540;
@@ -136,8 +136,9 @@ export function createStudioScene(canvas){
   const lose=event=>{event.preventDefault();lost=true;};canvas.addEventListener('webglcontextlost',lose);
   function resize(width,height){
     if(disposed||!width||!height)return;
-    compact=width<620;renderer.setPixelRatio(Math.min(devicePixelRatio||1,compact?1.25:1.65));
-    renderer.setSize(width,height,false);camera.aspect=width/height;
+    compact=width<620;
+    const ratio=Math.min(devicePixelRatio||1,compact?1.25:1.65,Math.sqrt((compact?800000:1600000)/(width*height)));
+    renderer.setDrawingBufferSize(Math.floor(width),Math.floor(height),ratio);camera.aspect=width/height;
     camera.position.z=compact?11.5:10;camera.updateProjectionMatrix();
   }
   function render(progress,time=0,pointer={x:0,y:0}){

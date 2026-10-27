@@ -2,6 +2,7 @@ import {directScroll, clamp, segment, smooth} from './scroll-director.js';
 import {directions, opening, wordStory, stacks, horizontal, kinetic, travelObject, retreatObject} from './stories.js';
 import {directPointer} from './pointer-director.js';
 import {orbitalGallery, mountOrbitalGallery} from './orbital-gallery.js';
+import {mountMaterialStudies} from './material-studies.js';
 
 const id = Number(location.pathname.match(/\/(?:demo|price-demos)\/([5-9])(?:\/|$)/)?.[1]);
 const brandFiles={5:'atlas',6:'auralis',7:'veloce',8:'ora',9:'aether'};
@@ -74,6 +75,7 @@ function boot() {
   }
   identity?.mountBrandMotion(root,director,{home});
   luxury?.mountLuxury(root,director,{home,id});
+  if(id>=7)mountMaterialStudies(root,director,{home,id});
   root.querySelectorAll('[data-cascade]').forEach(grid => [...grid.children].forEach((card, i) => director.add(card, (p, reduced) => {
     const t = reduced ? 1 : smooth(segment(p, 0, .5));
     // No opacity toggling. A visible card never disappears on initialisation.
