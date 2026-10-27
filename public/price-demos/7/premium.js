@@ -10,6 +10,17 @@ const defaults={model:'VX–01',paint:'Midnight',hex:'#182b46',wheels:'Graphite'
 const query=new URLSearchParams(location.search);
 let build={...defaults,...safe('veloce-v2-current',{})};const loaded=query.get('build');if(loaded){const stored=safe('veloce-v2-builds',[]),match=Array.isArray(stored)?stored.find(b=>b.id===loaded):null;if(match)build={...defaults,...match};}
 const requestedPackage=query.get('package');if(['Aero sport','Grand touring'].includes(requestedPackage)){build.package=requestedPackage;build.model=requestedPackage==='Aero sport'?'VX–01 R':'VX–01';}
+if($('[data-car=configure]')){
+ const paints=$$('button[data-paint][data-hex]'),hex=typeof build.hex==='string'?build.hex.trim().toLowerCase():'';
+ // Retain a current finish, or recover its renamed label from a known colour.
+ const paint=paints.find(button=>button.dataset.paint===build.paint)||paints.find(button=>button.dataset.hex.toLowerCase()===hex)||paints.find(button=>button.dataset.paint===defaults.paint)||paints[0];
+ build.paint=paint?.dataset.paint||defaults.paint;build.hex=paint?.dataset.hex||defaults.hex;
+ for(const key of ['package','wheels','interior']){
+  const choices=$$(`[data-choice="${key}"][data-value]`);
+  if(!choices.some(button=>button.dataset.value===build[key]))build[key]=(choices.find(button=>button.dataset.value===defaults[key])||choices[0])?.dataset.value||defaults[key];
+ }
+ build.model=build.package==='Aero sport'?'VX–01 R':'VX–01';
+}
 let selectedView='threequarter',storyProgress=0;
 const viewers=new Map();async function start3d(host){if(viewers.has(host))return;viewers.set(host,null);try{const {mountCar}=await import('./car-scene.js');if(!host.isConnected){viewers.delete(host);return;}const v=await mountCar(host);if(!host.isConnected){v?.dispose();viewers.delete(host);return;}if(!v){viewers.delete(host);return;}viewers.set(host,v);if(host.dataset.car==='configure'){syncBuild();v.view(selectedView);}if(host.dataset.car==='story')v.progress(storyProgress);}catch(error){viewers.delete(host);console.warn('Veloce studio initialization unavailable',error?.message);const status=host.querySelector('.model-status');if(status&&host.isConnected)status.textContent='The interactive view is unavailable. Continue exploring the full site.';}}
 const lazy3d=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){start3d(e.target);lazy3d.unobserve(e.target);}}),{rootMargin:'300px'});$$('[data-car]').forEach(h=>lazy3d.observe(h));
