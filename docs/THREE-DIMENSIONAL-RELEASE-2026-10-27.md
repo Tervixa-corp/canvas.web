@@ -74,6 +74,13 @@ This evidence does not establish a locked 60 FPS, a cross-device performance
 score, or completion of the wider 95-view visual/interaction audit. The active
 premium-site goal remains broader than this release.
 
+The production Veloce check subsequently exposed failed embedded GLB textures:
+ImageBitmapLoader fetches the locally created blob URLs, which requires the
+connect policy as well as the image policy. The worker now permits `blob:` in
+`connect-src` only for premium showcase documents under `/demo/5–9/site/` and
+their direct `/price-demos/5–9/` paths. Account, AI, payment, uploaded-preview
+isolation and offline-backup policies retain their existing restrictions.
+
 ## Primary technique references reviewed
 
 - GSAP ScrollTrigger: https://gsap.com/docs/v3/Plugins/ScrollTrigger/

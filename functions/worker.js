@@ -26,7 +26,11 @@ function securePage(response,path){
  result.headers.set('X-Content-Type-Options','nosniff');result.headers.set('Referrer-Policy','strict-origin-when-cross-origin');
  result.headers.set('Permissions-Policy','camera=(), microphone=(), geolocation=()');result.headers.set('Strict-Transport-Security','max-age=31536000');
  const offline=path==='/backup-reader.html'||path==='/backup-reader';
+ const spatialShowcase=/^\/(?:demo\/[5-9]\/site(?:\/|$)|price-demos\/[5-9](?:\/|$))/.test(path);
    result.headers.set('Content-Security-Policy',offline?"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'":"default-src 'self'; script-src 'self' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob: https://canvas-files.tervixa.in; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.razorpay.com https://canvas-files.tervixa.in https://www.googleapis.com; frame-src https: about:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+ // ImageBitmapLoader fetches blob URLs created from the trusted local GLB.
+ // Keep that capability on the spatial showcase documents, not account pages.
+ if(spatialShowcase&&!offline)result.headers.set('Content-Security-Policy',result.headers.get('Content-Security-Policy').replace("connect-src 'self' ","connect-src 'self' blob: "));
  return result;
 }
 function demoPage(data){
