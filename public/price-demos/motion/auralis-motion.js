@@ -3,6 +3,7 @@
  * visibility observer and demand scheduler; no second animation loop is used.
  */
 import {clamp, segment, smooth} from './scroll-director.js';
+import {mountSignatureChoreography} from './signature-choreography.js';
 
 const release = new URL(import.meta.url).searchParams.get('v');
 const image = name => './assets/' + name + (release ? '?v=' + release : '');
@@ -250,6 +251,7 @@ export function mountBrandMotion(root, engine, {home = false} = {}) {
     if (intro && !animated.has(intro)) { decorate(intro, 'auralis-grown-rule'); intro.classList.add('auralis-rule-surface'); score(intro, (p, reduce) => intro.style.setProperty('--auralis-trace', (reduce ? 1 : smooth(p)).toFixed(4))); }
   }
   mountWaterPointer(root, engine);
+  mountSignatureChoreography(root, engine, {id:6, home});
   root.dataset.brandMotionEffects = String(animated.size + extraEffects);
   engine.onDispose(() => { removals.forEach(node => node.remove()); delete root.dataset.pointerMode; });
   engine.refresh();

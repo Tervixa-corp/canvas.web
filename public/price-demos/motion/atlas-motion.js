@@ -1,5 +1,6 @@
 import {clamp,segment,smooth} from './scroll-director.js';
 import {mountAtlasApplication} from './atlas-application-motion.js';
+import {mountSignatureChoreography} from './signature-choreography.js';
 
 const release=new URL(import.meta.url).searchParams.get('v');
 const asset=name=>'./assets/'+name+(release?'?v='+encodeURIComponent(release):'');
@@ -88,6 +89,7 @@ export function mountBrandMotion(root,engine,{home=false}={}){
   });
   mountPostmark(root,engine,inserted);
   if(!home)mountAtlasApplication(root,engine);
+  mountSignatureChoreography(root,engine,{id:5,home});
   root.dataset.brandMotionEffects=String(effects);
   engine.onDispose(()=>{inserted.forEach(el=>el.remove());delete root.dataset.atlasMotion;delete root.dataset.pointerMode;});
 }

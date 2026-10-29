@@ -1,6 +1,7 @@
 /** Veloce: instruments, split bodywork and route geometry. Native scroll remains
  * the timeline; no hidden entrance state, autoplay, field movement or idle loop. */
 import {clamp, segment, smooth} from './scroll-director.js';
+import {mountSignatureChoreography} from './signature-choreography.js';
 
 const release = new URL(import.meta.url).searchParams.get('v');
 const asset = name => `./assets/${name}${release ? `?v=${release}` : ''}`;
@@ -404,5 +405,6 @@ export function mountBrandMotion(root,engine,{home=false}={}) {
     if(page==='ownership')query(root,'.faq details').forEach(el=>{el.classList.add('vx-service-interval');bindProperty(engine,el,'--vx-service',{start:.9,end:.22});});
     mountInnerStudies(root,engine,page);
   }
+  mountSignatureChoreography(root,engine,{id:7,home});
   bindInspection(root,engine);engine.refresh();
 }

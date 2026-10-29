@@ -1,5 +1,6 @@
 /** ORA's timeline is a watchmaker's bench: radial, measured, tactile.
  * No independent scroll loop, hidden text state, or additional GPU scene. */
+import {mountSignatureChoreography} from './signature-choreography.js';
 const clamp = n => Math.max(0, Math.min(1, n));
 const ease = n => { const x = clamp(n); return x * x * (3 - 2 * x); };
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -243,6 +244,7 @@ export function mountBrandMotion(root, engine, {home = false} = {}) {
   root.dataset.brandMotionRecipe=recipe;
   root.dataset.brandMotionEffects=String(effects.size);
   mountHorologyPointer(root,engine);
+  mountSignatureChoreography(root,engine,{id:8,home});
   engine.onDispose(()=>{
     for (const [el, props] of originalStyles) for (const [name,value] of props) value ? el.style.setProperty(name,value) : el.style.removeProperty(name);
     root.removeAttribute('data-ora-motion');

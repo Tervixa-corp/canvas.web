@@ -1,4 +1,5 @@
 import {clamp,segment,smooth} from './scroll-director.js';
+import {mountSignatureChoreography} from './signature-choreography.js';
 const release=new URL(import.meta.url).searchParams.get('v');
 const asset=name=>'./assets/'+name+(release?'?v='+encodeURIComponent(release):'');
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -81,6 +82,7 @@ export function mountBrandMotion(root,engine,{home=false}={}){
   }
   const closing=root.querySelector('.closing');if(closing){closing.classList.add('ae-closing-survey');add(closing,(p,reduced)=>closing.style.setProperty('--ae-close',reduced?1:p));}
   mountSurveyPointer(root,engine,inserted);
+  mountSignatureChoreography(root,engine,{id:9,home});
   root.dataset.brandMotionEffects=String(effects);
   engine.onDispose(()=>{inserted.forEach(el=>el.remove());delete root.dataset.aetherMotion;delete root.dataset.pointerMode;});
 }
