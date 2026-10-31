@@ -3,6 +3,8 @@ import {useCanvasMotion} from './canvas-motion';
 import {humanPlans,money} from './plans';
 import './cinematic-home.css';
 import {CanvasSpatialWorkshop} from './canvas-spatial-workshop';
+import {CanvasProjectTheatre} from './canvas-project-theatre';
+import {Premium3DHero} from './components/3d-hero/Premium3DHero';
 
 const chapters=[
   {label:'Imagine',eyebrow:'AN INDEPENDENT WEB STUDIO / BY HRITVIK',title:<>Your idea.<br/><em>Made real.</em></>,
@@ -294,18 +296,6 @@ function Services(){
   </div></section>;
 }
 
-function Work(){
-  return <section className="ch-work ch-wrap" data-ch-scene="work" aria-labelledby="ch-work-title">
-    <div className="ch-heading-row ch-work-heading"><SectionIndex number="3">A LITTLE OF OUR WORLD</SectionIndex><a className="ch-text-link" href="#/work">View our work <Arrow/></a></div>
-    <div className="ch-work-stage"><div className="ch-work-ruled" aria-hidden="true"><span>01 / SELECTED PROJECT</span><i/><span>DESIGN THAT FEELS PERSONAL.</span></div>
-      <div className="ch-work-paper" aria-hidden="true"><span>THE BRIEF</span><b>Little gestures.<br/><em>Lasting memories.</em></b><p>A thoughtful home for meaningful gifts.</p><span className="ch-work-paper-flower">✳</span></div>
-      <a className="ch-work-preview" href="https://lumiix.tervixa.in/" target="_blank" rel="noreferrer" data-home-follow aria-label="Explore the live LUMIIX gift catalogue (opens in a new tab)"><div className="ch-work-toolbar"><span className="ch-window-dots"><i/><i/><i/></span><span>lumiix.tervixa.in</span><Arrow/></div><img src="/lumiix-preview.png" alt="LUMIIX, a personal gift catalogue with bouquets, chocolate arrangements and photo keepsakes" width="1266" height="713" loading="lazy"/><span className="ch-work-pointer" aria-hidden="true">VIEW<br/>PROJECT <Arrow/></span></a>
-      <span className="ch-work-corner" aria-hidden="true">↗</span>
-    </div>
-    <div className="ch-work-caption"><div><h2 id="ch-work-title">LUMIIX</h2><span className="ch-small-label">GIFTING, WITH A LITTLE FEELING.</span></div><div className="ch-work-description"><p>Bouquets, chocolate arrangements and photo keepsakes. A personal gift catalogue that puts thoughtful discovery first.</p><div className="ch-tags"><span>Gift catalogue</span><span>Photo galleries</span><span>Mobile experience</span></div><a className="ch-text-link" href="https://lumiix.tervixa.in/" target="_blank" rel="noreferrer">Explore LUMIIX <Arrow/></a></div></div>
-  </section>;
-}
-
 function Pricing(){
   return <section className="ch-pricing" id="canvas-plans" aria-labelledby="ch-plans-title"><div className="ch-wrap">
     <div className="ch-heading-row"><div><SectionIndex number="4">A PLACE TO BEGIN</SectionIndex><h2 id="ch-plans-title">Big possibility.<br/><em>A clear starting point.</em></h2></div><div className="ch-heading-support"><p>A first home for your business, a signature presence, or something with more behind it. There’s room for your next chapter.</p><a className="ch-text-link" href="#/plans">All plans & domain options <Arrow/></a></div></div>
@@ -346,5 +336,5 @@ export function CinematicHome(){
   useHomeChoreography(root);
   const {enabled}=useCanvasMotion();
   useEffect(()=>{if(!enabled)return;let dead=false,cleanup=null;import('./creative-scroll').then(module=>{if(!dead&&root.current)cleanup=module.mountCreativeScroll(root.current);}).catch(()=>{});return()=>{dead=true;cleanup?.();};},[enabled]);
-  return <div ref={root} className="cinematic-home canvas-home-editorial"><ScrollIntroduction/><StudioStatement/><Services/><CanvasSpatialWorkshop/><Work/><Pricing/><Process/><Trial/><Outro/></div>;
+  return <div ref={root} className="cinematic-home canvas-home-editorial"><Premium3DHero/><StudioStatement/><Services/><CanvasSpatialWorkshop/><CanvasProjectTheatre/><Pricing/><Process/><Trial/><Outro/></div>;
 }
