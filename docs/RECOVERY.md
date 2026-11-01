@@ -4,7 +4,7 @@
 
 A pre-change application-record snapshot was saved on 10 October 2026 at:
 
-C:\Users\Remya\Documents\Websites\tervixa\Canvas Recovery\2026-10-10-before-free-pilot.dpapi
+C:\Users\Remya\Documents\Tervixa.Corp\Websites\tervixa\Canvas Recovery\2026-10-10-before-free-pilot.dpapi
 
 It is encrypted using Windows account protection (DPAPI). Opening it needs the same Windows user profile and its keys. A Windows reinstall or loss of that profile can make it unreadable. It is not a portable replacement for the browser's passphrase-protected exports.
 

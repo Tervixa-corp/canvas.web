@@ -1,0 +1,72 @@
+.canvas-home-editorial .ch-theatre-track{position:relative;height:350svh;background:#edf0e5;color:#173d31;border-top:1px solid #cbd6c3;border-bottom:1px solid #cbd6c3}
+.canvas-home-editorial .ch-theatre-stage{position:sticky;top:76px;height:calc(100svh - 76px);min-height:740px;max-height:1100px;overflow:clip;isolation:isolate}
+.canvas-home-editorial .ch-theatre-stage::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 49%,#fffdf6,transparent 65%);z-index:-1;pointer-events:none}
+.canvas-home-editorial .ch-theatre-heading{position:relative;width:min(1280px,calc(100% - 100px));margin:auto;padding-top:28px;z-index:2;pointer-events:none}
+.canvas-home-editorial .ch-theatre-heading>p{display:flex;justify-content:space-between;gap:20px;font:500 10px/1.6 var(--font-body,Arial,sans-serif);letter-spacing:.11em;border-bottom:1px solid #bdcdb9;padding-bottom:16px;margin:0 0 22px}
+.canvas-home-editorial .ch-theatre-heading>div{display:flex;justify-content:space-between;align-items:flex-end;gap:25px}
+.canvas-home-editorial .ch-theatre-heading h2{font-size:clamp(40px,5vw,76px);line-height:.99;letter-spacing:-.055em;margin:0;font-weight:500}
+.canvas-home-editorial .ch-theatre-heading h2 em{font-family:Georgia,serif;font-weight:400;letter-spacing:-.065em}
+.canvas-home-editorial .ch-theatre-heading a{pointer-events:auto;margin-bottom:9px}
+.canvas-home-editorial .ch-theatre-art{position:absolute;inset:22% -4% 24%;perspective:1300px}
+.canvas-home-editorial .ch-theatre-art>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .6s;touch-action:pan-y}
+.canvas-home-editorial .ch-theatre-art.is-ready>canvas{opacity:1}
+.canvas-home-editorial .ch-theatre-poster{position:absolute;inset:0;perspective:1300px;transition:opacity .5s;pointer-events:none}
+.canvas-home-editorial .ch-theatre-art.is-ready .ch-theatre-poster{opacity:0}
+.canvas-home-editorial .ch-theatre-poster>div{position:absolute;left:50%;top:21%;width:42%;background:#f8f7ef;border:4px solid #d3decd;border-radius:10px;box-shadow:0 24px 42px -24px #28452350;overflow:hidden;transform:translateX(calc(-50% + (var(--folio-index) - 2)*20%)) rotate(calc((var(--folio-index) - 2)*5deg)) scale(.83);transition:transform .5s,opacity .5s;opacity:.7}
+.canvas-home-editorial .ch-theatre-poster>div.is-active{z-index:10;opacity:1;transform:translateX(-50%) rotate(-2deg) scale(1)}
+.canvas-home-editorial .ch-theatre-poster>div>div{display:flex;justify-content:space-between;padding:7px 12px;font-size:9px;color:#62765c}
+.canvas-home-editorial .ch-theatre-poster img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.canvas-home-editorial .ch-theatre-poster b{display:flex;justify-content:space-between;padding:10px 14px;font-size:16px;font-weight:500}
+.canvas-home-editorial .ch-theatre-poster i{font-style:normal}
+.canvas-home-editorial .ch-theatre-guide{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font-size:8px;letter-spacing:.12em;color:#536e50;white-space:nowrap;pointer-events:none}
+.canvas-home-editorial .ch-theatre-caption{position:absolute;left:50%;transform:translateX(-50%);bottom:92px;width:min(1180px,calc(100% - 100px));display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:end}
+.canvas-home-editorial .ch-theatre-kind{font-size:9px;letter-spacing:.1em;color:#496d4d}
+.canvas-home-editorial .ch-theatre-caption h3{font-weight:500;font-size:clamp(30px,3.2vw,46px);line-height:1.1;letter-spacing:-.05em;margin:9px 0 5px}
+.canvas-home-editorial .ch-theatre-caption h3>span{color:#cc714b}
+.canvas-home-editorial .ch-theatre-caption p{font-size:14px;line-height:1.65;margin:0;max-width:440px}
+.canvas-home-editorial .ch-theatre-caption>div:last-child{justify-self:end}
+.canvas-home-editorial .ch-theatre-caption a{margin-top:12px;font-size:12px;min-height:30px}
+.canvas-home-editorial .ch-theatre-navigation{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:min(1180px,calc(100% - 100px));display:flex;align-items:center;gap:22px;border-top:1px solid #bfcfba;padding-top:12px}
+.canvas-home-editorial .ch-theatre-navigation>div{display:flex;justify-content:center;gap:clamp(15px,3vw,45px);flex:1;min-width:0}
+.canvas-home-editorial .ch-theatre-navigation button{font:inherit;background:none;border:0;color:#436042;cursor:pointer;padding:7px 0;position:relative;font-size:12px;min-height:40px}
+.canvas-home-editorial .ch-theatre-navigation button>span{font-size:8px;vertical-align:super;margin-right:7px;opacity:.75}
+.canvas-home-editorial .ch-theatre-navigation button>i{display:block;height:2px;background:#315e3d;transform:scaleX(0);transform-origin:left;transition:transform .3s}
+.canvas-home-editorial .ch-theatre-navigation button[aria-pressed=true]{color:#193f2c}
+.canvas-home-editorial .ch-theatre-navigation button[aria-pressed=true]>i{transform:scaleX(1)}
+.canvas-home-editorial .ch-theatre-navigation button:focus-visible{outline:2px solid #476d39;outline-offset:4px;border-radius:2px}
+.canvas-home-editorial .ch-theatre-navigation .ch-theatre-step{font-size:24px;width:32px;flex:none}
+.canvas-home-editorial .ch-theatre-step:disabled{opacity:.22;cursor:default}
+.canvas-home-editorial .ch-theatre-track.is-still{height:auto}
+.canvas-home-editorial .ch-theatre-track.is-still .ch-theatre-stage{position:relative;top:auto;height:850px}
+@media(max-width:900px),(max-height:740px){
+ .canvas-home-editorial .ch-theatre-track{height:auto}
+ .canvas-home-editorial .ch-theatre-stage{position:relative;top:auto;height:880px;min-height:0}
+ .canvas-home-editorial .ch-theatre-heading{width:calc(100% - 48px);padding-top:25px}
+ .canvas-home-editorial .ch-theatre-heading h2{font-size:54px}
+ .canvas-home-editorial .ch-theatre-art{inset:24% -7% 25%}
+ .canvas-home-editorial .ch-theatre-caption,.canvas-home-editorial .ch-theatre-navigation{width:calc(100% - 48px)}
+ .canvas-home-editorial .ch-theatre-caption{gap:25px}
+}
+@media(max-width:600px){
+ .canvas-home-editorial .ch-theatre-stage,.canvas-home-editorial .ch-theatre-track.is-still .ch-theatre-stage{height:970px}
+ .canvas-home-editorial .ch-theatre-heading{width:calc(100% - 40px)}
+ .canvas-home-editorial .ch-theatre-heading>p{font-size:8px;gap:15px;margin-bottom:22px}
+ .canvas-home-editorial .ch-theatre-heading>p>span:last-child{max-width:130px;text-align:right}
+ .canvas-home-editorial .ch-theatre-heading>div{display:block}
+ .canvas-home-editorial .ch-theatre-heading h2{font-size:clamp(36px,10.6vw,57px);line-height:1.05}
+ .canvas-home-editorial .ch-theatre-heading a{font-size:12px;min-height:38px;margin-top:12px}
+ .canvas-home-editorial .ch-theatre-art{inset:22% -35% 34%}
+ .canvas-home-editorial .ch-theatre-poster>div{width:58%;top:27%}
+ .canvas-home-editorial .ch-theatre-guide{font-size:6px;bottom:16px;letter-spacing:.05em}
+ .canvas-home-editorial .ch-theatre-caption{width:calc(100% - 40px);bottom:155px;grid-template-columns:1fr;gap:16px}
+ .canvas-home-editorial .ch-theatre-caption h3{font-size:39px;margin-top:8px}
+ .canvas-home-editorial .ch-theatre-caption p{font-size:13px;line-height:1.6}
+ .canvas-home-editorial .ch-theatre-caption>div:last-child{justify-self:stretch}
+ .canvas-home-editorial .ch-theatre-caption a{font-size:12px}
+ .canvas-home-editorial .ch-theatre-navigation{width:calc(100% - 40px);gap:10px;bottom:20px;align-items:center}
+ .canvas-home-editorial .ch-theatre-navigation>div{flex-wrap:wrap;gap:4px 16px}
+ .canvas-home-editorial .ch-theatre-navigation button{font-size:11px}
+ .canvas-home-editorial .ch-theatre-navigation button>span{font-size:7px;margin-right:4px}
+ .canvas-home-editorial .ch-theatre-navigation .ch-theatre-step{width:24px}
+}
+@media(prefers-reduced-motion:reduce){.canvas-home-editorial .ch-theatre-track{height:auto}.canvas-home-editorial .ch-theatre-stage{position:relative;top:auto;height:900px}.canvas-home-editorial .ch-theatre-poster>div{transition:none}}

@@ -2,7 +2,7 @@
 
 ## Folder structure
 
-The owner workspace is `C:\Users\Remya\Documents\Websites`.
+The owner workspace is `C:\Users\Remya\Documents\Tervixa.Corp\Websites`.
 
 ```text
 Websites/
