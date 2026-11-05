@@ -12,7 +12,7 @@ import {LocalFolders} from './local-folders';
 import {CloudflareSettings} from './cloudflare-settings';
 import {AiProviderSettings} from './ai-provider-settings';
 import './admin.css';
-import {ConsoleHeader,ConsoleRail,ConsoleOverview,ProjectBrowser} from './workspace-ui';
+import {ConsoleShell,ConsoleHeader,ConsoleRail,ConsoleOverview,ProjectBrowser} from './workspace-ui';
 import {MobileNavigation} from './mobile-nav';
 import './mobile.css';
 
@@ -35,13 +35,13 @@ export function AdminWorkspace({user,data,refresh,page,params,invoice}){
   async function task(fn){setError('');setBusy(true);try{await fn();await refresh();return true;}catch(e){setError(e.message);return false;}finally{setBusy(false);}}
   const labels={admin:'Studio overview',projects:'Projects',users:'Customers',chat:'Conversations',billing:'Payments & invoices',domains:'Domains & launches',new:'New customer project',operations:'Operations & recovery',security:'Owner security',settings:'Connections'};
   const nav=[['admin','◫','Studio overview'],['projects','▤','Projects'],['users','♙','Customers'],['chat','↗','Conversations'],['billing','✓','Payments & invoices'],['domains','◎','Domains & launches'],['operations','◉','Operations & recovery'],['security','◇','Owner security'],['settings','⚙','Connections']];
-  return <div className="workspace admin-workspace canvas-console">
-    <ConsoleHeader admin name={data.profile.full_name||'Hritvik'} onSearch={query=>route('/projects?q='+encodeURIComponent(query))}/>
+  return <ConsoleShell className="admin-workspace">
+    <ConsoleHeader admin current={view} name={data.profile.full_name||'Hritvik'} onSearch={query=>route('/projects?q='+encodeURIComponent(query))}/>
     <ConsoleRail admin current={view} items={nav.map(([id,,label])=>[id,label])} onSignOut={async()=>{const s=await connect();await s.auth.signOut();route('/');}}/>
     <div className="workspace-main"><header className="workspace-top"><div><h1>{invoice?'Customer invoice':labels[view]||labels.projects}</h1></div><span className="admin-role-badge">Owner access</span></header><Note error>{error}</Note>{!data.mfa_enabled&&<Note warning>Enable two-step sign in to protect customer records and studio tools. <a href="#/security">Open Owner security ↗</a></Note>}{busy&&<div className="busy-line" role="status">Saving the studio update…</div>}
       {invoice?<InvoicePage orderId={invoice[1]} admin/>:view==='admin'?<StudioOverview data={data}/>:view==='projects'?<AdminProjects data={data} params={params} task={task} busy={busy}/>:view==='users'?<AdminUsers user={user} selectedId={params.get('user')}/>:view==='chat'?<AccountChats user={user} data={data} initialCustomer={params.get('user')} initialProject={params.get('project')}/>:view==='billing'?<AdminPayments data={data} initialCustomer={params.get('user')}/>:view==='domains'?<AdminDomains data={data} params={params} task={task} busy={busy}/>:view==='new'?<CreateCustomerProject data={data} refresh={refresh} initialCustomer={params.get('user')}/>:view==='operations'?<Operations data={data}/>:view==='security'?<Security refresh={refresh} admin/>:view==='settings'?<StudioConnections data={data} task={task} busy={busy}/>:<StudioOverview data={data}/>}
       <div className="workspace-foot">Studio administration · <a href="#/status">Service status</a><a href="#/privacy">Service terms</a></div>
-    </div></div>;
+    </div></ConsoleShell>;
 }
 
 function StudioOverview({data}){

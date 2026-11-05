@@ -23,7 +23,7 @@ export function directScroll(root) {
 
   function add(element, paint, {pin = false, start = .88, end = .28, anchor = null} = {}) {
     if (!element) return;
-    const effect = {element, paint, pin, start, end, anchor, pinTop:0, top: 0, height: 1, travel: 1, last: -2, near: true};
+    const effect = {element, paint, pin, start, end, anchor, origin:0, top: 0, height: 1, travel: 1, last: -2, near: true};
     effects.push(effect); active.add(effect);
     if (!groups.has(element)) { groups.set(element, new Set()); observer.observe(element); }
     groups.get(element).add(effect); measurePending = true;
@@ -47,8 +47,12 @@ export function directScroll(root) {
         }
         stage = stages.get(e.element);
       }
-      e.pinTop = stage?.top || 0;
-      e.travel = e.pin ? Math.max(1, e.height - (stage?.height || viewport)) : Math.max(1, e.height + viewport * (e.start - e.end));
+      // A fixed header can make the first sticky stage's nominal start
+      // negative. Start at the first reachable scroll position and still
+      // finish as the stage reaches the end of its section.
+      const pinStart=e.top-(stage?.top||0);
+      e.origin=e.pin?Math.max(0,pinStart):e.top-viewport*e.start;
+      e.travel=e.pin?Math.max(1,e.height-(stage?.height||viewport)+Math.min(0,pinStart)):Math.max(1,e.height+viewport*(e.start-e.end));
       e.last = -2;
     }
     measurePending = false;
@@ -58,7 +62,7 @@ export function directScroll(root) {
     if (measurePending) measure();
     const y = scrollY;
     for (const e of active) {
-      const p = reduced.matches ? 1 : clamp((y - e.top + (e.pin ? e.pinTop : viewport * e.start)) / e.travel);
+      const p = reduced.matches ? 1 : clamp((y - e.origin) / e.travel);
       if (Math.abs(p - e.last) < .00005) continue;
       e.last = p; e.paint(p, reduced.matches);
     }

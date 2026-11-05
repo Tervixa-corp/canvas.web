@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useId,useRef,useState} from 'react';
 import {aiCreditRate,creditText} from '../shared/ai-usage.js';
 import {api,connect,visiblePoll} from './client';
 import './pilot.css';
@@ -19,6 +19,28 @@ async function protectedBackup(records,phrase){
   const derived=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},key,{name:'AES-GCM',length:256},false,['encrypt']);
   const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},derived,new TextEncoder().encode(JSON.stringify(records)));
   return new Blob([JSON.stringify({format:'canvas-encrypted-v1',algorithm:'AES-GCM',iterations:250000,salt:base64(salt),iv:base64(iv),cipher:base64(new Uint8Array(cipher))})],{type:'application/json'});
+}
+
+function VerificationCode({label='Verification code',value,onChange,disabled=false}){
+  const id=useId(),[focused,setFocused]=useState(false),[selection,setSelection]=useState({start:0,end:0});
+  const cells=useRef(null);
+  function updateSelection(input,length=value.length){
+    setSelection({start:Math.min(length,input.selectionStart??length),end:Math.min(length,input.selectionEnd??length)});
+  }
+  function placeCaret(event){
+    const field=event.currentTarget;
+    if(event.pointerType!=='mouse'||field.selectionStart!==field.selectionEnd)return;
+    const closest=Array.from(cells.current.children).findIndex(cell=>event.clientX<cell.getBoundingClientRect().right);
+    const index=closest<0?value.length:Math.min(closest,value.length);
+    field.setSelectionRange(index,index);updateSelection(field);
+  }
+  return <div className="canvas-code-field">
+    <label htmlFor={id}>{label}</label>
+    <div className={'canvas-code-control'+(focused?' is-focused':'')} data-disabled={disabled}>
+      <div className="canvas-code-slots" ref={cells} aria-hidden="true">{Array.from({length:6},(_,index)=><span key={index} data-filled={Boolean(value[index])} data-selected={focused&&index>=selection.start&&index<selection.end} data-caret={focused&&selection.start===selection.end&&index===Math.min(5,selection.start)}>{value[index]||''}</span>)}</div>
+      <input id={id} name="code" value={value} onChange={event=>{const next=normalizeVerificationCode(event.target.value);onChange(next);updateSelection(event.currentTarget,next.length);}} disabled={disabled} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength="12" required onFocus={event=>{setFocused(true);updateSelection(event.currentTarget);}} onBlur={()=>setFocused(false)} onSelect={event=>updateSelection(event.currentTarget)} onPointerUp={placeCaret}/>
+    </div>
+  </div>;
 }
 
 export function SecondStep({onReady,admin=false}){
@@ -42,7 +64,7 @@ export function SecondStep({onReady,admin=false}){
       setCode('');await onReady();
     }catch(e){setError(e.message);}finally{verifying.current=false;setBusy(false);}
   }
-  return <section className="section wrap"><div className="auth-card"><p className="eyebrow">A SECOND SIGN-IN STEP</p><h2>Confirm it’s you.</h2><p>Enter the six-digit code from your authenticator app to open your private workspace.</p><Note error>{error}</Note><form onSubmit={confirm} aria-busy={busy}>{factors.length>1&&<label>Authenticator<select value={selected} disabled={busy} onChange={e=>{setSelected(e.target.value);setCode('');setError('');}}>{factors.map(f=><option key={f.id} value={f.id}>{f.friendly_name||'Authenticator'}</option>)}</select></label>}<label>Verification code<input name="code" value={code} onChange={e=>setCode(normalizeVerificationCode(e.target.value))} disabled={busy} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength="12" required/></label><button className="button" disabled={busy||!selected||code.length!==6}>{busy?'Confirming…':admin?'Open the studio ↗':'Open my workspace ↗'}</button></form><p className="small">{admin?'Lost the owner authenticator? Recover access through the protected Supabase project account.':'Lost your authenticator? Contact Hritvik to discuss account recovery.'}</p><button className="text-link" disabled={busy} onClick={async()=>{const s=await connect();await s.auth.signOut();location.hash='/login';}}>Sign out</button></div></section>;
+  return <section className="section wrap canvas-verification-screen"><div className="auth-card"><p className="eyebrow">A SECOND SIGN-IN STEP</p><h2>Confirm it’s you.</h2><p>Enter the six-digit code from your authenticator app to open your private workspace.</p><Note error>{error}</Note><form onSubmit={confirm} aria-busy={busy}>{factors.length>1&&<label>Authenticator<select value={selected} disabled={busy} onChange={e=>{setSelected(e.target.value);setCode('');setError('');}}>{factors.map(f=><option key={f.id} value={f.id}>{f.friendly_name||'Authenticator'}</option>)}</select></label>}<VerificationCode value={code} onChange={setCode} disabled={busy}/><button className="button" disabled={busy||!selected||code.length!==6}>{busy?'Confirming…':admin?'Open the studio ↗':'Open my workspace ↗'}</button></form><p className="small">{admin?'Lost the owner authenticator? Recover access through the protected Supabase project account.':'Lost your authenticator? Contact Hritvik to discuss account recovery.'}</p><button className="text-link" disabled={busy} onClick={async()=>{const s=await connect();await s.auth.signOut();location.hash='/login';}}>Sign out</button></div></section>;
 }
 
 export function Security({refresh,admin=false}){
@@ -107,7 +129,7 @@ export function Security({refresh,admin=false}){
           <p className="small">Paste only this key into the key field. It contains letters A–Z and digits 2–7. The six-digit verification code is entered on Canvas after the authenticator account is added.</p>
           {keyNote&&<p className="small" role="status">{keyNote}</p>}
         </details>
-        <label>Six-digit verification code<input className="authenticator-code" name="code" value={code} onChange={e=>setCode(normalizeVerificationCode(e.target.value))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength="12" placeholder="123456" required/></label>
+        <VerificationCode label="Six-digit verification code" value={code} onChange={setCode}/>
         <div className="authenticator-setup-actions"><button className="button" disabled={busy||code.length!==6}>{busy?'Confirming…':'Enable two-step sign in ↗'}</button><button className="text-link" type="button" disabled={busy} onClick={cancelSetup}>Cancel setup</button><button className="text-link" type="button" disabled={busy} onClick={begin}>Start a new setup</button></div>
         <p className="small">A new setup creates a different key. If you restart, use the newest QR code or key and remove the unfinished older Canvas entry from your authenticator.</p>
       </form>}

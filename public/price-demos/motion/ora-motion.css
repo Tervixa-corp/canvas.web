@@ -1,5 +1,20 @@
 /* ORA / horological motion vocabulary. All editorial content is visible at rest. */
-body[data-motion-brand="8"] main{--ora-ink:#dce8e9;--ora-muted:#a5bbc3;--ora-metal:#c2ab88;--ora-line:#afc4c839;--ora-paper:#0a1721;--ora-turn:0deg;--ora-draw:.3}
+body[data-motion-brand="8"] main{--ora-ink:#f0ebe3;--ora-muted:#b5bebc;--ora-metal:#c5ac82;--ora-line:#d5cab83c;--ora-paper:#131719;--ora-turn:0deg;--ora-draw:.3}
+
+/* Keep the Meridian viewer in the same type and material palette as the
+   bezel introduction and the movement drawings below it. */
+#ora-watch-study .motion-hero-title,#ora-watch-study .motion-copy-step h2 {
+  font-family:"Cormorant Garamond",Georgia,serif;
+  font-weight:500;
+  letter-spacing:-.045em;
+  line-height:.9;
+}
+#ora-watch-study .motion-copy-step h2 {font-size:clamp(47px,6.3vw,106px)}
+#ora-watch-study .motion-copy-step p {color:#d1d1c8}
+#ora-watch-study .motion-chapters button[aria-pressed=true] {background:#dfd2bc;color:#29251f}
+@media(max-width:700px) {
+  #ora-watch-study .motion-copy-step h2 {font-size:clamp(42px,12vw,65px)}
+}
 body[data-motion-brand="8"] .ora-arrival,body[data-motion-brand="8"] .ora-chapter-index,body[data-motion-brand="8"] .ora-calibration{color:var(--ora-ink);background:var(--ora-paper);box-sizing:border-box;isolation:isolate}
 body[data-motion-brand="8"] .ora-kicker{font-family:"DM Sans",sans-serif;font-size:9px;letter-spacing:.17em;color:var(--ora-metal);display:block;line-height:1.8}
 body[data-motion-brand="8"] .ora-link{display:inline-flex;align-items:center;justify-content:space-between;gap:42px;color:inherit;text-decoration:none;border-bottom:1px solid var(--ora-line);padding:12px 0;font-size:12px;min-height:44px;position:relative;z-index:2}

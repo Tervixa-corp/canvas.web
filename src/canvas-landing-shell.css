@@ -1,0 +1,17 @@
+/* Only the public Canvas landing route. Account and auth pages own their palettes. */
+#root>.canvas-landing-main{padding-top:0;min-height:100svh;background:#000000;color:#f7f7f7;color-scheme:dark}
+.canvas-landing-main>.cinematic-home{margin-top:0}
+html:has(.canvas-landing-main){background:#000000}
+.canvas-landing-main>.loading{padding-top:var(--canvas-nav-space);color:#dcdcdc}
+.public-header-shell.is-landing,html[data-canvas-scrolled=true] .public-header-shell.is-landing{color:#f3f3f3;border-color:#b9b9b92e;background:#0b0b0be8;box-shadow:0 15px 50px #09090961,inset 0 1px #f7f7f712;backdrop-filter:blur(28px) saturate(145%);-webkit-backdrop-filter:blur(28px) saturate(145%)}
+.public-header-shell.is-landing .public-header{min-height:68px}
+.public-header-shell.is-landing .brand,.public-header-shell.is-landing .brand:hover{color:#f7f7f7}
+.public-header-shell.is-landing .brand small{color:#c0c0c0}
+.public-header-shell.is-landing .public-header nav>a:not(.button){color:#dedede}
+.public-header-shell.is-landing .public-header nav>a:is(:hover,[aria-current=page]){color:#cecece}
+.public-header-shell.is-landing .public-header .button{color:#222222;background:#dddddd;border-color:#dddddd;box-shadow:none}
+.public-header-shell.is-landing .public-header .button:hover:not(:disabled){color:#222222;background:#f5f5f5;border-color:#f5f5f5}
+.public-header-shell.is-landing .mobile-menu-toggle{color:#ececec;border-color:#c0c0c059;background:#ffffff08}
+.public-header-shell.is-landing:has(.public-menu[data-open=true]){background:#101010fa}
+.public-header-shell.is-landing a:focus-visible,.public-header-shell.is-landing button:focus-visible{outline:2px solid #ffba99;outline-offset:4px}
+@media(max-width:900px){.public-header-shell.is-landing .public-header{min-height:62px}}

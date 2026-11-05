@@ -4,6 +4,7 @@
  */
 import {clamp, segment, smooth} from './scroll-director.js';
 import {mountSignatureChoreography} from './signature-choreography.js';
+import {mountMeadowFooter} from './auralis-meadow.js';
 
 const release = new URL(import.meta.url).searchParams.get('v');
 const image = name => './assets/' + name + (release ? '?v=' + release : '');
@@ -46,6 +47,7 @@ export function composeHome(root, config) {
 
 /** Called after the shared engine is created on every home/hash-route render. */
 export function mountBrandMotion(root, engine, {home = false} = {}) {
+  mountMeadowFooter(document.querySelector('.auralis-meadow'), engine);
   const route = (location.hash.slice(1) || '/').split('?')[0];
   root.dataset.auralisMotion = home ? 'home' : route.split('/').filter(Boolean)[0] || 'home';
   root.dataset.pointerMode = 'water';

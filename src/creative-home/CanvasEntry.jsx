@@ -1,114 +1,162 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {motion,useReducedMotion} from 'framer-motion';
+import {motion} from 'framer-motion';
 import {connect} from '../client';
+import {useCanvasMotion} from '../canvas-motion';
+import {CanvasSearch} from './CanvasHomeDialogs';
 import './creative-entry.css';
 
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const MAX_PROMPT=3000;
-const press={type:'spring',stiffness:520,damping:30};
+const press={type:'spring',stiffness:490,damping:33};
+const image=id=>'/price-demos/previews/'+id+'.jpg';
+const projects=[
+  {id:3,name:'Stillwater House',type:'HOSPITALITY',price:'₹20,000'},
+  {id:4,name:'Atelier Form',type:'ARCHITECTURE',price:'₹30,000'},
+  {id:6,name:'Auralis Retreats',type:'WELLNESS',price:'₹60,000'},
+  {id:7,name:'Veloce Motors',type:'AUTOMOTIVE',price:'₹80,000'},
+  {id:8,name:'ORA Atelier',type:'COMMERCE',price:'₹1,00,000'},
+  {id:9,name:'AETHER',type:'REAL ESTATE',price:'₹1,50,000'}
+];
 
-export function useSceneProgress(ref,progress){
+// A single scroll sample per frame; content stays in normal flow on smaller screens.
+export function useSceneProgress(ref,{pinned=false,progressRef=null}={}){
+  const {enabled}=useCanvasMotion();
   useEffect(()=>{
-    const el=ref.current;if(!el)return;
-    let frame=0;
-    const paint=()=>{
+    const el=ref.current;
+    if(!el||!enabled)return;
+    const sticky=matchMedia('(min-width: 941px) and (min-height: 730px)');
+    let frame=0,visible=true;
+    function paint(){
       frame=0;
-      const box=el.getBoundingClientRect();
-      const p=clamp(-box.top/Math.max(1,box.height-innerHeight));
-      progress.current=p;
+      if(!visible||document.hidden)return;
+      const box=el.getBoundingClientRect(),stage=el.firstElementChild;
+      const p=pinned&&sticky.matches?clamp(-box.top/Math.max(1,box.height-stage.offsetHeight)):clamp((innerHeight*.96-box.top)/(box.height+innerHeight*.45));
+      if(progressRef)progressRef.current=p;
       el.style.setProperty('--scene-p',p.toFixed(4));
-      el.style.setProperty('--scene-open',clamp((p-.12)/.7).toFixed(4));
-      if(el.classList.contains('cx-entry'))el.toggleAttribute('data-copy-past',p>=.265);
-    };
-    const schedule=()=>{if(!frame)frame=requestAnimationFrame(paint)};
-    const observer=new ResizeObserver(schedule);observer.observe(el);
-    addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule,{passive:true});paint();
-    return()=>{cancelAnimationFrame(frame);observer.disconnect();removeEventListener('scroll',schedule);removeEventListener('resize',schedule)};
-  },[ref,progress]);
+    }
+    function schedule(){if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(paint);}
+    const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)schedule();},{rootMargin:'160px 0px'});
+    const resize=new ResizeObserver(schedule);
+    observer.observe(el);resize.observe(el);
+    addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule,{passive:true});
+    document.addEventListener('visibilitychange',schedule);schedule();
+    return()=>{observer.disconnect();resize.disconnect();cancelAnimationFrame(frame);removeEventListener('scroll',schedule);removeEventListener('resize',schedule);document.removeEventListener('visibilitychange',schedule);el.style.removeProperty('--scene-p');};
+  },[ref,enabled,pinned,progressRef]);
+}
+
+function DotField({surface,progress}){
+  const drawing=useRef(null);
+  const {enabled}=useCanvasMotion();
+  useEffect(()=>{
+    const canvas=drawing.current,host=surface.current;
+    if(!host||!canvas||!enabled||navigator.connection?.saveData)return;
+    const ctx=canvas.getContext('2d');if(!ctx)return;
+    const controller=new AbortController(),opts={signal:controller.signal,passive:true};
+    let raf=0,visible=false,width=0,height=0,x=-1000,y=-1000,decay=0;
+    function draw(time){
+      raf=0;if(!visible||document.hidden)return;
+      const strength=Math.max(0,Math.min(1,(decay-time)/400));
+      ctx.clearRect(0,0,width,height);
+      const gap=width<430?16:21,phase=progress.current,fold=Math.sin(phase*Math.PI*.8);
+      for(let yy=gap*.5;yy<height;yy+=gap)for(let xx=gap*.5;xx<width;xx+=gap){
+        const dx=xx-x,dy=yy-y,d=Math.hypot(dx,dy),power=Math.max(0,1-d/155)*strength;
+        const edge=Math.max(.12,1-Math.abs(xx/width-.56)*1.1-Math.abs(yy/height-.49)*.68);
+        const ax=xx-width*.55,ay=yy-height*.48,flow=Math.max(0,1-Math.hypot(ax,ay)/Math.max(width,height))*.21*fold;
+        ctx.beginPath();ctx.arc(xx+dx*power*.19-ax*flow+ay*flow*.34,yy+dy*power*.19-ay*flow-ax*flow*.34,.85+power*2.15+flow*.7,0,Math.PI*2);
+        ctx.fillStyle=power>.18?'#ffa679':'#cdcdcd';ctx.globalAlpha=edge*(.27+power*.72);ctx.fill();
+      }
+      ctx.globalAlpha=1;
+      if(strength>0)schedule();
+    }
+    function schedule(){if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(draw);}
+    function resize(){const dpr=Math.min(devicePixelRatio||1,1.5);width=canvas.clientWidth;height=canvas.clientHeight;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);schedule();}
+    function point(e){const bounds=canvas.getBoundingClientRect();x=e.clientX-bounds.left;y=e.clientY-bounds.top;decay=performance.now()+400;schedule();}
+    function leave(){decay=performance.now()+360;schedule();}
+    const io=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)schedule();else{cancelAnimationFrame(raf);raf=0;}});
+    const ro=new ResizeObserver(resize);io.observe(canvas);ro.observe(canvas);resize();
+    host.addEventListener('pointermove',point,opts);host.addEventListener('pointerdown',point,opts);host.addEventListener('pointerleave',leave,opts);
+    document.addEventListener('visibilitychange',schedule,opts);window.addEventListener('scroll',schedule,opts);
+    return()=>{controller.abort();ro.disconnect();io.disconnect();cancelAnimationFrame(raf);ctx.clearRect(0,0,width,height);};
+  },[surface,enabled,progress]);
+  return <canvas ref={drawing} className="cx-dot-field" aria-hidden="true"/>;
+}
+
+function PreviewStage({progress}){
+  const surface=useRef(null);
+  return <figure ref={surface} className="cx-entry-art" aria-label="Website design previews from the Canvas demo collection">
+    <div className="cx-art-grid" aria-hidden="true"/>
+    <DotField surface={surface} progress={progress}/>
+    <div className="cx-tilted-grid" aria-hidden="true">{[3,6,9,4,7,5].map(id=><img key={id} src={image(id)} alt="" width="640" height="430" decoding="async" fetchPriority="low"/>)}</div>
+    <div className="cx-entry-window">
+      <div className="cx-window-bar" aria-hidden="true"><span><i/><i/><i/></span><span>ORA ATELIER / WEB CONCEPT</span></div>
+      <img src={image('8-watch')} alt="ORA Atelier watch website preview" width="1271" height="574" fetchPriority="high" decoding="async"/>
+    </div>
+    <div className="cx-glass-mark" aria-hidden="true"><i/><img src="/canvas-mark.png" alt="" width="40" height="40"/></div>
+    <figcaption><span><i/> CANVAS DEMO COLLECTION</span><a href="/demo/8/">See the watch demo <span aria-hidden="true">↗</span></a></figcaption>
+  </figure>;
 }
 
 export function CanvasEntry(){
-  const section=useRef(null),canvas=useRef(null),progress=useRef(0),input=useRef(null);
-  const reduced=useReducedMotion();
-  const [prompt,setPrompt]=useState(''),[opening,setOpening]=useState(false),[expanded,setExpanded]=useState(false);
-  useSceneProgress(section,progress);
-  useEffect(()=>{
-    const el=section.current;
-    if(!el||reduced||navigator.connection?.saveData)return;
-    let dead=false,dispose;
-    const observer=new IntersectionObserver(entries=>{
-      if(!entries.some(e=>e.isIntersecting)||dispose)return;
-      observer.disconnect();
-      import('./canvas-entry-scene.js').then(({mountCanvasEntry})=>{
-        if(!dead)dispose=mountCanvasEntry(canvas.current,el,()=>progress.current);
-      }).catch(()=>{el.dataset.scene='poster'});
-    },{rootMargin:'300px'});
-    observer.observe(el);
-    return()=>{dead=true;observer.disconnect();dispose?.()};
-  },[reduced]);
+  const section=useRef(null),input=useRef(null),progress=useRef(0);
+  const {enabled}=useCanvasMotion();
+  const [prompt,setPrompt]=useState(''),[opening,setOpening]=useState(false);
+  useSceneProgress(section,{pinned:true,progressRef:progress});
   async function start(e){
     e.preventDefault();const value=prompt.trim();if(!value||opening)return;
     setOpening(true);
     try{sessionStorage.setItem('canvas-start-prompt',value.slice(0,MAX_PROMPT))}catch{}
-    try{
-      const client=await connect();
-      const {data}=await client.auth.getSession();
-      location.hash=data?.session?'#/ai':'#/signup?next=%2Fai';
-    }catch{location.hash='#/signup?next=%2Fai'}
-    finally{setOpening(false)}
+    try{const client=await connect();const {data}=await client.auth.getSession();location.hash=data?.session?'#/ai':'#/signup?next=%2Fai';}
+    catch{location.hash='#/signup?next=%2Fai';}
+    finally{setOpening(false);}
   }
   return <section className="cx-entry" ref={section} aria-labelledby="cx-entry-title">
-    <div className="cx-entry-stage">
-      <div className="cx-entry-atmosphere" aria-hidden="true"><i/><i/><i/></div>
-      <div className="cx-entry-copy">
-        <p className="cx-eyebrow"><span/> A WEB STUDIO FOR YOUR NEXT CHAPTER</p>
-        <h1 id="cx-entry-title"><span className="cx-title-line"><span>An idea today.</span></span><span className="cx-title-line"><span>A world <em>tomorrow.</em></span></span></h1>
-        <p className="cx-entry-description">A business. A personal story. Something the world hasn’t seen.<br/> Let’s give it a place of its own.</p>
-        <motion.form className="cx-start" layout={!reduced} transition={press} onSubmit={start} onFocus={()=>setExpanded(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setExpanded(false)}}>
-          <label className="cx-visually-hidden" htmlFor="canvas-first-idea">Describe the website you want to create</label>
-          <textarea ref={input} id="canvas-first-idea" value={prompt} onChange={e=>setPrompt(e.target.value)} maxLength={MAX_PROMPT} rows={2} placeholder="What would you love to build?" required
-            onKeyDown={e=>{if(!e.nativeEvent.isComposing&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
-          <div className="cx-start-toolbar"><span><i aria-hidden="true">✦</i> Start with Canvas AI</span><span className="cx-start-count" aria-hidden="true">{(expanded||prompt)&&`${prompt.length}/${MAX_PROMPT}`}</span><motion.button type="submit" disabled={!prompt.trim()||opening} aria-label="Continue with your website idea" whileTap={reduced?undefined:{scale:.94}} transition={press}>{opening?'Opening…':'Let’s make it'}<span aria-hidden="true">↗</span></motion.button></div>
-        </motion.form>
-        <div className="cx-suggestions" aria-label="Ideas to start with">{['A website for my business','A portfolio that feels like me','A place to take bookings'].map(text=><motion.button type="button" key={text} whileTap={reduced?undefined:{scale:.94}} transition={press} onClick={()=>{setPrompt(text);input.current?.focus()}}>{text}<span aria-hidden="true">↗</span></motion.button>)}</div>
-        <p className="cx-entry-alternative">Prefer a human touch? <a href="#/plans">Build with Hritvik <span aria-hidden="true">↗</span></a></p>
+    <div className="cx-entry-stage"><div className="cx-entry-atmosphere" aria-hidden="true"/>
+      <div className="cx-entry-layout ch-wrap">
+        <div className="cx-entry-copy">
+          <p className="cx-eyebrow"><i/> INDEPENDENT WEB STUDIO / BY HRITVIK</p>
+          <h1 id="cx-entry-title" aria-label="Your idea. Built for the web."><span className="cx-title-line" aria-hidden="true"><span>Your idea.</span></span><span className="cx-title-line" aria-hidden="true"><span>Built for <em>the web.</em></span></span></h1>
+          <p className="cx-entry-description">Custom websites for businesses, brands and independent creators. Start with your idea, and we’ll find the right way to build it.</p>
+          <motion.form className="cx-start" layout={enabled?'position':false} transition={press} onSubmit={start}>
+            <label className="canvas-sr-only" htmlFor="canvas-first-idea">Describe the website you want to create</label>
+            <textarea ref={input} id="canvas-first-idea" value={prompt} onChange={e=>setPrompt(e.target.value)} maxLength={MAX_PROMPT} rows={2} placeholder="What would you love to build?" required onKeyDown={e=>{if(!e.nativeEvent.isComposing&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
+            <div className="cx-start-toolbar"><span><i aria-hidden="true">✦</i> Canvas AI</span><motion.button className="ch-shiny" type="submit" disabled={!prompt.trim()||opening} aria-label="Continue with your website idea" whileTap={enabled?{scale:.96}:undefined} transition={press}>{opening?'Opening…':'Continue'} <span aria-hidden="true">↗</span></motion.button></div>
+          </motion.form>
+          <div className="cx-suggestions" aria-label="Ideas to start with">{['Business website','Portfolio','Booking website'].map((text,i)=><motion.button type="button" key={text} whileTap={enabled?{scale:.96}:undefined} transition={press} onClick={()=>{setPrompt(['A website for my business','A portfolio that feels like me','A website where customers can make bookings'][i]);input.current?.focus();}}>{text}<span aria-hidden="true">↗</span></motion.button>)}</div>
+          <div className="cx-entry-actions"><a className="ch-text-link" href="#/plans">Build with Hritvik <span aria-hidden="true">↗</span></a><CanvasSearch/></div>
+        </div>
+        <PreviewStage progress={progress}/>
       </div>
-      <div className="cx-entry-visual" aria-hidden="true">
-        <div className="cx-browser-poster"><div>● ● ● <span>YOUR NEXT BIG THING</span></div><img src="/price-demos/previews/8-watch.jpg" alt="" fetchPriority="low"/></div>
-        <canvas ref={canvas}/>
-      </div>
-      <div className="cx-entry-second"><span className="cx-eyebrow">FROM A FIRST THOUGHT</span><h2>To your own corner<br/>of the <em>internet.</em></h2><p>Designed with character. Built to do something.</p></div>
-      <div className="cx-entry-bottom"><span>DESIGN + DEVELOPMENT + A LITTLE POSSIBILITY</span><span className="cx-scroll-cue"><i/> SCROLL TO OPEN IT UP</span><b>01 — CANVAS</b></div>
+      <div className="cx-entry-bottom ch-wrap"><span>01 / INTRODUCTION</span><span className="cx-scroll-cue"><i/> SCROLL TO EXPLORE</span><b>DESIGN • DEVELOPMENT • LAUNCH</b></div>
     </div>
   </section>;
 }
 
-const projects=[
-  {id:3,name:'Stillwater House',type:'HOSPITALITY',price:'₹20,000',x:-1.15,y:-1,r:-7},
-  {id:4,name:'Atelier Form',type:'ARCHITECTURE',price:'₹30,000',x:1.15,y:-1,r:6},
-  {id:6,name:'Auralis Retreats',type:'WELLNESS',price:'₹60,000',x:-2,y:0,r:-9},
-  {id:7,name:'Veloce Motors',type:'AUTOMOTIVE',price:'₹80,000',x:2,y:0,r:9},
-  {id:8,name:'ORA Atelier',type:'COMMERCE',price:'₹1,00,000',x:-1.15,y:1,r:5},
-  {id:9,name:'AETHER',type:'REAL ESTATE',price:'₹1,50,000',x:1.15,y:1,r:-5}
-];
 export function ProjectSpread(){
-  const section=useRef(null),progress=useRef(0);
-  useSceneProgress(section,progress);
-  return <section ref={section} className="cx-spread" aria-labelledby="cx-spread-title">
-    <div className="cx-spread-stage">
-      <div className="cx-spread-index"><span>THE CANVAS WEBSITE COLLECTION</span><span>01 — 09 / DESIGN STUDIES</span></div>
-      <div className="cx-spread-heading"><p className="cx-eyebrow">NINE DIFFERENT BRIEFS</p><h2 id="cx-spread-title">There’s a world<br/>for <em>every idea.</em></h2><p>Explore the demos and find your direction.</p></div>
-      <div className="cx-spread-deck">{projects.map((project,index)=><a className="cx-spread-card" href={'/demo/'+project.id} key={project.id} style={{'--i':index-2.5,'--layer':index,'--slot-x':project.x,'--slot-y':project.y,'--turn':`${project.r}deg`}} aria-label={`Explore ${project.name}, ${project.price} demonstration website`}>
-        <div className="cx-spread-card-top"><span>{String(index+1).padStart(2,'0')} / {project.type}</span><span aria-hidden="true">↗</span></div>
-        <img src={'/price-demos/previews/'+project.id+'.jpg'} alt={project.name+' website preview'} loading="lazy" width="640" height="430"/>
-        <div className="cx-spread-card-bottom"><b>{project.name}</b><span>{project.price}</span></div>
-      </a>)}</div>
-      <div className="cx-spread-foot"><span>DEMONSTRATION WEBSITES · SCOPE AGREED FOR EACH BUILD</span><a href="/demo/">Explore all nine worlds <span aria-hidden="true">↗</span></a></div>
-    </div>
+  const section=useRef(null);useSceneProgress(section);
+  return <section ref={section} className="cx-spread ch-wrap" aria-labelledby="cx-spread-title">
+    <div className="ch-heading-row"><div><p className="cx-eyebrow"><i/> THE DEMO COLLECTION</p><h2 id="cx-spread-title">Find your <em>direction.</em></h2></div><a className="ch-text-link" href="/demo/">Explore all nine demos <span aria-hidden="true">↗</span></a></div>
+    <div className="cx-spread-deck">{projects.map((project,index)=><a className="cx-spread-card" href={'/demo/'+project.id+'/'} key={project.id} style={{'--i':index%3,'--turn':index%2?'3deg':'-3deg'}} aria-label={'Explore '+project.name+', '+project.price+' demonstration website'}>
+      <img src={image(project.id)} alt="" loading="lazy" decoding="async" width="640" height="430"/>
+      <div className="cx-spread-meta"><div><small>{project.type}</small><b>{project.name}</b></div><span>{project.price}<i aria-hidden="true">↗</i></span></div>
+    </a>)}</div>
+    <p className="cx-spread-note">Demonstration websites. The scope for your own site is agreed before work begins.</p>
   </section>;
 }
 
 export function CanvasBridge(){
-  const section=useRef(null),progress=useRef(0);useSceneProgress(section,progress);
-  return <section className="cx-bridge" ref={section} aria-label="From your idea to your launch"><div className="cx-bridge-stage"><p className="cx-eyebrow">ONE CONNECTED JOURNEY</p><div className="cx-bridge-words" aria-hidden="true">{['IMAGINE.','MAKE.','MATTER.'].map((word,index)=><span key={word} style={{'--row':index}}>{word}</span>)}</div><div className="cx-bridge-caption"><span>YOUR IDEA</span><i aria-hidden="true"/><span>OUR CRAFT</span><i aria-hidden="true"/><span>YOUR WEBSITE</span></div></div></section>;
+  const section=useRef(null);useSceneProgress(section);
+  const {enabled}=useCanvasMotion();
+  useEffect(()=>{
+    const text=section.current?.querySelector('.cx-bridge-words');
+    if(!text||!enabled)return;
+    const letters=[...text.querySelectorAll('.cx-split-letter')],fine=matchMedia('(pointer:fine) and (hover:hover)');
+    let frame=0,x=0,y=0,centers=[];
+    function enter(){centers=letters.map(letter=>{const r=letter.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];});}
+    function paint(){frame=0;centers.forEach(([cx,cy],i)=>{const dx=cx-x,dy=cy-y,range=Math.hypot(dx,dy),force=Math.max(0,1-range/120)**2*17;letters[i].style.setProperty('--split-x',(dx/(range||1)*force).toFixed(1)+'px');letters[i].style.setProperty('--split-y',(dy/(range||1)*force).toFixed(1)+'px');});}
+    function move(event){if(!fine.matches||event.pointerType==='touch')return;if(!centers.length)enter();x=event.clientX;y=event.clientY;if(!frame)frame=requestAnimationFrame(paint);}
+    function reset(){cancelAnimationFrame(frame);frame=0;centers=[];letters.forEach(letter=>{letter.style.removeProperty('--split-x');letter.style.removeProperty('--split-y');});}
+    text.addEventListener('pointermove',move,{passive:true});text.addEventListener('pointerleave',reset);window.addEventListener('scroll',reset,{passive:true});
+    return()=>{text.removeEventListener('pointermove',move);text.removeEventListener('pointerleave',reset);window.removeEventListener('scroll',reset);reset();};
+  },[enabled]);
+  return <section className="cx-bridge" ref={section} aria-label="Imagine, make, matter"><div className="ch-wrap cx-bridge-inner"><p className="cx-eyebrow"><i/> ONE CONNECTED JOURNEY</p><div className="cx-bridge-words" aria-hidden="true">{['Imagine.','Make.','Matter.'].map((word,index)=><span key={word} style={{'--row':index-1}}>{[...word].map((letter,i)=><span className="cx-split-letter" key={i}>{letter}</span>)}</span>)}</div><div className="cx-bridge-caption"><span>YOUR IDEA</span><i aria-hidden="true"/><span>OUR CRAFT</span><i aria-hidden="true"/><span>YOUR WEBSITE</span></div></div></section>;
 }

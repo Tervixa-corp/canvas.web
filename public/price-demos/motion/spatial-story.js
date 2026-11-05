@@ -4,7 +4,7 @@ import {resizeDrawingBuffer} from './render-budget.js';
 
 /** Original architectural models. The camera, daylight and exploded construction
  * are controlled by page progress, not an autoplay loop or a zoomed photograph. */
-export function createSpatialStory(host,{type='towers'}={}) {
+export function createSpatialStory(host,{type='towers',survey=false}={}) {
   let compact=innerWidth<700;
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
   const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
@@ -12,7 +12,7 @@ export function createSpatialStory(host,{type='towers'}={}) {
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
   renderer.shadowMap.enabled=!compact;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
   host.append(renderer.domElement);renderer.domElement.setAttribute('role','img');
-  renderer.domElement.setAttribute('aria-label',type==='towers'?'AETHER architectural model. Scrolling or the chapter buttons orbit the towers and separate the floors.':'Auralis pavilion model. Scrolling separates the roof, interior and terraces to reveal the architectural composition.');
+  renderer.domElement.setAttribute('aria-label',type==='towers'?(survey?'AETHER’s Tide and Grove towers above the waterfront gardens.':'AETHER architectural model. Scrolling or the chapter buttons orbit the towers and separate the floors.'):'Auralis pavilion model. Scrolling separates the roof, interior and terraces to reveal the architectural composition.');
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(compact?40:31,1,.1,800),model=new THREE.Group();scene.add(model);
   const resources=new Set(),materials=new Set();
   const geometry=g=>{resources.add(g);return g;};
@@ -63,7 +63,7 @@ export function createSpatialStory(host,{type='towers'}={}) {
   const target=new THREE.Vector3(),position=new THREE.Vector3();
   function compose(p) {
     progress=p;const q=reduced.matches?0:p;
-    const separate=Math.sin(Math.PI*Math.min(1,Math.max(0,(q-.12)/.76)));
+    const separate=survey?0:Math.sin(Math.PI*Math.min(1,Math.max(0,(q-.12)/.76)));
     if(type==='towers') {
       for(const b of floorBatches)for(let level=0;level<b.count;level++){
         const tilt=separate*.1*Math.sin(level*.18),spread=separate*level*.25,taper=level>b.count-4?1-(level-(b.count-4))*.025:1;
@@ -71,7 +71,10 @@ export function createSpatialStory(host,{type='towers'}={}) {
         dummy.position.y+=.4;dummy.updateMatrix();b.glass.setMatrixAt(level,dummy.matrix);dummy.position.y+=1.05;dummy.updateMatrix();b.rails.setMatrixAt(level,dummy.matrix);
       }
       floorBatches.forEach(b=>{b.slabs.instanceMatrix.needsUpdate=true;b.glass.instanceMatrix.needsUpdate=true;b.rails.instanceMatrix.needsUpdate=true;});
-      const angle=.72+q*2.35,distance=(compact?155:179)+separate*12;target.set(0,26+separate*4,0);position.set(Math.sin(angle)*distance,72+Math.sin(q*Math.PI)*30,Math.cos(angle)*distance);
+      const angle=survey?-.12+q*.83:.72+q*2.35;
+      const distance=survey?151:((compact?155:179)+separate*12);
+      target.set(0,26+separate*4,0);
+      position.set(Math.sin(angle)*distance,survey?64+q*12:72+Math.sin(q*Math.PI)*30,Math.cos(angle)*distance);
     } else {
       const angle=.7+q*1.95,distance=compact?73:71;target.set(0,3+separate*2,0);position.set(Math.sin(angle)*distance,39+Math.sin(q*Math.PI)*18,Math.cos(angle)*distance);
     }

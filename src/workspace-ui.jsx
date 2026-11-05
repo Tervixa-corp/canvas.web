@@ -1,6 +1,7 @@
-import React,{forwardRef,useEffect,useId,useMemo,useRef,useState} from 'react';
-import {motion,useReducedMotion} from 'framer-motion';
+import React,{createContext,forwardRef,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {LayoutGroup,motion,useReducedMotion} from 'framer-motion';
 import './workspace-ui.css';
+import './console-theme.css';
 
 const paths={
  grid:'M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h6v6h-6z',
@@ -22,56 +23,219 @@ const paths={
  close:'m6 6 12 12M18 6 6 18',
  file:'M6 3h8l4 4v14H6zM14 3v5h4',
  attach:'m8 13 6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l9-9',
- check:'m5 12 4 4L19 6'
+ check:'m5 12 4 4L19 6',
+ sun:'M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+ moon:'M20.9 13.2A9 9 0 1 1 10.8 3.1a7 7 0 0 0 10.1 10.1Z',
+ system:'M3 4h18v13H3zM8 21h8m-4-4v4',
+ image:'M3 4h18v16H3zM3 16l5-5 4 4 2-2 7 6M16 9h.1',
+ up:'M12 19V5m-6 6 6-6 6 6'
 };
 export function ConsoleIcon({name='grid',size=20,...props}){
  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}><path d={paths[name]||paths.grid}/></svg>;
 }
 
-export function ConsoleHeader({admin=false,name='Your Canvas',onSearch}){
+const themeKey='canvas-dashboard-theme';
+const themes=[['light','sun','Light'],['dark','moon','Dark'],['auto','system','Auto']];
+const ConsoleTheme=createContext(null);
+
+function storedTheme(){
+ try{const value=localStorage.getItem(themeKey);return themes.some(([mode])=>mode===value)?value:'light';}catch{return 'light';}
+}
+
+export function ConsoleShell({className='',children}){
+ const [theme,setTheme]=useState(storedTheme);
+ const [systemDark,setSystemDark]=useState(()=>matchMedia('(prefers-color-scheme: dark)').matches);
+ useEffect(()=>{
+  const media=matchMedia('(prefers-color-scheme: dark)'),update=()=>setSystemDark(media.matches);
+  media.addEventListener('change',update);update();
+  return()=>media.removeEventListener('change',update);
+ },[]);
+ function changeTheme(mode){
+  setTheme(mode);
+  try{localStorage.setItem(themeKey,mode);}catch{}
+ }
+ return <ConsoleTheme.Provider value={{theme,changeTheme}}><div className={`workspace canvas-console ${className}`} data-console-theme={theme} data-console-tone={theme==='auto'?(systemDark?'dark':'light'):theme}>{children}</div></ConsoleTheme.Provider>;
+}
+
+function Appearance(){
+ const context=useContext(ConsoleTheme),name=useId(),reduce=useReducedMotion();
+ if(!context)return null;
+ return <LayoutGroup id={name}><div className="cc-appearance cc-segment" role="radiogroup" aria-label="Dashboard appearance">
+  {themes.map(([mode,icon,label])=><label key={mode} title={`${label} appearance`} className={context.theme===mode?'is-active':''}>
+   <input className="sr-only" type="radio" name={name} value={mode} checked={context.theme===mode} onChange={()=>context.changeTheme(mode)}/>
+   {context.theme===mode&&<ConsoleIndicator id="appearance" reduce={reduce}/>}
+   <span><ConsoleIcon name={icon} size={17}/><span className="sr-only">{label}</span></span>
+  </label>)}
+ </div></LayoutGroup>;
+}
+
+export function ConsoleIndicator({id,reduce}){
+ return <motion.span aria-hidden="true" className="cc-indicator" layoutId={reduce?undefined:id} initial={false} transition={reduce?{duration:0}:{type:'spring',stiffness:430,damping:35,mass:.75}}/>;
+}
+
+export function ConsoleHeader({admin=false,name='Your Canvas',current,onSearch}){
  const [query,setQuery]=useState('');
+ const reduce=useReducedMotion(),group=useId();
+ const tabs=admin?[['admin','Overview'],['projects','Projects'],['chat','Conversations']]:[['workspace','Projects'],['ai','Canvas AI'],['chat','Conversations']];
  return <header className="cc-topbar">
-  <a className="cc-top-brand" href={admin?'#/admin':'#/workspace'}><img src="/canvas-mark.png" alt=""/><span>Canvas<small>{admin?'Studio administration':'Your creative workspace'}</small></span></a>
-  <div className="cc-top-switch"><a className="is-active" href={admin?'#/projects':'#/workspace'}>Projects</a><a href="#/chat">Conversations</a></div>
-  <form className="cc-top-search" role="search" onSubmit={e=>{e.preventDefault();onSearch?.(query);}}><ConsoleIcon name="search" size={17}/><input aria-label="Find a project" placeholder="Find a project" maxLength={100} value={query} onChange={e=>setQuery(e.target.value)}/><button type="submit" aria-label="Search projects"><ConsoleIcon name="arrow" size={16}/></button></form>
-  <a className="cc-top-security" href="#/security" aria-label="Account security"><ConsoleIcon name="shield"/></a>
-  <a className="cc-new-button" href="#/new"><ConsoleIcon name="plus" size={17}/><span>New project</span></a>
-  <a className="cc-profile" href="#/security"><span>{name.trim().slice(0,1).toUpperCase()||'C'}</span><div><small>{admin?'Owner access':'Welcome back'}</small><b>{name}</b></div></a>
+  <a className="cc-top-brand" href={admin?'#/admin':'#/workspace'}><span className="cc-brand-mark"><img src="/canvas-mark.png" alt=""/></span><span>Canvas<small>{admin?'Studio administration':'Your creative workspace'}</small></span></a>
+  <LayoutGroup id={group}><nav className="cc-top-switch cc-segment" aria-label="Quick navigation">{tabs.map(([id,label])=><a key={id} className={current===id?'is-active':''} href={'#/'+id} aria-current={current===id?'page':undefined}>{current===id&&<ConsoleIndicator id="top-tab" reduce={reduce}/>}<span>{label}</span></a>)}</nav></LayoutGroup>
+  <div className="cc-top-actions">
+   <form className="cc-top-search" role="search" onSubmit={e=>{e.preventDefault();onSearch?.(query);}}><ConsoleIcon name="search" size={17}/><input aria-label="Find a project" placeholder="Find a project" maxLength={100} value={query} onChange={e=>setQuery(e.target.value)}/><button type="submit" aria-label="Search projects"><ConsoleIcon name="arrow" size={16}/></button></form>
+   <a className="cc-top-security" href="#/security" aria-label="Account security"><ConsoleIcon name="shield"/></a>
+   <a className="cc-new-button" href="#/new"><ConsoleIcon name="plus" size={17}/><span>New project</span></a>
+   <a className="cc-profile" href="#/security" aria-label={`${name} · account security`}><span>{name.trim().slice(0,1).toUpperCase()||'C'}</span><div><small>{admin?'Owner access':'Welcome back'}</small><b>{name}</b></div></a>
+  </div>
  </header>;
 }
 const navIcons={admin:'grid',workspace:'grid',projects:'folder',ai:'spark',users:'users',chat:'chat',billing:'receipt',domains:'globe',operations:'activity',security:'shield',settings:'settings'};
 export function ConsoleRail({items,current,admin=false,onSignOut}){
- const [open,setOpen]=useState(false),id=useId();
- useEffect(()=>{const close=()=>setOpen(false),escape=e=>{if(e.key==='Escape')close();};window.addEventListener('hashchange',close);window.addEventListener('keydown',escape);return()=>{window.removeEventListener('hashchange',close);window.removeEventListener('keydown',escape);};},[]);
- return <aside className={'cc-rail'+(open?' is-open':'')}><nav id={id} aria-label={admin?'Studio administration':'Customer workspace'}>{items.map(([id,label])=><a key={id} href={'#/'+id} className={current===id?'is-active':''} aria-current={current===id?'page':undefined}><ConsoleIcon name={navIcons[id]}/><span className="cc-rail-label">{label}</span></a>)}</nav><div className="cc-rail-bottom"><a href="#/status"><ConsoleIcon name="activity"/><span className="cc-rail-label">Service status</span></a><button type="button" onClick={onSignOut}><ConsoleIcon name="logout"/><span className="cc-rail-label">Sign out</span></button></div><button className="cc-rail-expand" type="button" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(v=>!v)}><ConsoleIcon name={open?'close':'list'}/><span>{open?'Close':'More'}</span></button></aside>;
+ const [open,setOpen]=useState(false),id=useId(),reduce=useReducedMotion(),toggle=useRef(null);
+ const moreActive=items.findIndex(([page])=>page===current)>=5;
+ useEffect(()=>{const close=()=>setOpen(false),escape=e=>{if(e.key==='Escape'&&open){close();toggle.current?.focus();}};window.addEventListener('hashchange',close);window.addEventListener('keydown',escape);return()=>{window.removeEventListener('hashchange',close);window.removeEventListener('keydown',escape);};},[open]);
+ return <aside className={'cc-rail'+(open?' is-open':'')}>
+  <Appearance/>
+  <LayoutGroup id={id}><nav id={id} className="cc-rail-links cc-segment" aria-label={admin?'Studio administration':'Customer workspace'}>
+   {items.map(([page,label])=><a key={page} href={'#/'+page} className={current===page?'is-active':''} aria-current={current===page?'page':undefined}>
+    {current===page&&<ConsoleIndicator id="rail-tab" reduce={reduce}/>}<ConsoleIcon name={navIcons[page]}/><span className="cc-rail-label">{label}</span>
+   </a>)}
+  </nav></LayoutGroup>
+  <div className="cc-rail-bottom"><a href="#/status"><ConsoleIcon name="activity"/><span className="cc-rail-label">Service status</span></a><button type="button" onClick={onSignOut}><ConsoleIcon name="logout"/><span className="cc-rail-label">Sign out</span></button></div>
+  <button ref={toggle} className={'cc-rail-expand'+(!open&&moreActive?' is-current':'')} type="button" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(v=>!v)}><ConsoleIcon name={open?'close':'list'}/><span>{open?'Close':'More'}</span></button>
+ </aside>;
 }
 
-function versionDays(projects){
- const today=new Date();today.setHours(0,0,0,0);
- const days=Array.from({length:7},(_,i)=>{const at=new Date(today);at.setDate(at.getDate()-6+i);return {at,value:0};});
- for(const p of projects){for(const v of p.versions||[]){const at=new Date(v.created_at);const day=days.find(d=>at>=d.at&&at<new Date(+d.at+86400000));if(day)day.value++;}}
+const dateKey=at=>`${at.getFullYear()}/${at.getMonth()}/${at.getDate()}`;
+const intFormat=new Intl.NumberFormat('en-IN');
+const chartDate=new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short'});
+const chartDay=new Intl.DateTimeFormat('en-IN',{weekday:'short'});
+
+function activityDays(projects,length){
+ const now=new Date(),year=now.getFullYear(),month=now.getMonth(),date=now.getDate();
+ const days=Array.from({length},(_,i)=>({at:new Date(year,month,date-length+1+i),versions:0,projects:0}));
+ const dates=new Map(days.map(day=>[dateKey(day.at),day]));
+ const add=(value,type)=>{if(!value)return;const day=dates.get(dateKey(new Date(value)));if(day)day[type]++;};
+ for(const project of projects){
+  add(project.created_at,'projects');
+  for(const version of project.versions||[])add(version.created_at,'versions');
+ }
  return days;
 }
-function chartPoints(values,width=520,height=126,pad=13){
- const max=Math.max(1,...values);return values.map((n,i)=>`${pad+i*(width-pad*2)/Math.max(1,values.length-1)},${height-pad-n/max*(height-pad*2)}`).join(' ');
+
+function CountUp({value}){
+ const reduce=useReducedMotion(),text=useRef(null),last=useRef(0);
+ useLayoutEffect(()=>{
+  const from=last.current;
+  if(!text.current)return;
+  if(reduce||from===value){text.current.textContent=intFormat.format(value);last.current=value;return;}
+  const factor=Number.isInteger(value)?1:100;
+  text.current.textContent=intFormat.format(Math.round(from*factor)/factor);
+  const start=performance.now();let raf;
+  function tick(now){
+   const t=Math.min(1,(now-start)/620);
+   const next=t===1?value:from+(value-from)*(1-(1-t)**3);
+   last.current=next;text.current.textContent=intFormat.format(t===1?value:Math.round(next*factor)/factor);
+   if(t<1)raf=requestAnimationFrame(tick);
+  }
+  raf=requestAnimationFrame(tick);
+  return()=>cancelAnimationFrame(raf);
+ },[value,reduce]);
+ return <><span className="sr-only">{intFormat.format(value)}</span><span ref={text} aria-hidden="true">{intFormat.format(value)}</span></>;
 }
+
 function ActivityChart({projects}){
- const days=useMemo(()=>versionDays(projects),[projects]),values=days.map(d=>d.value),total=values.reduce((a,b)=>a+b,0),reduce=useReducedMotion();
- const points=chartPoints(values),line='M'+points.replaceAll(' ',' L'),fill=`${line} L507,126 L13,126 Z`;
- return <section className="cc-activity"><div className="cc-chart-title"><div><span className="cc-kicker">SAVED VERSION ACTIVITY</span><h3>{total} <small>{total===1?'version':'versions'} this week</small></h3></div><span className="cc-period">Last 7 days</span></div><svg viewBox="0 0 520 144" role="img" aria-label={`${total} saved versions in the last seven days, from loaded project records`}><defs><linearGradient id="cc-chart-fill" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#be5526" stopOpacity=".2"/><stop offset="1" stopColor="#be5526" stopOpacity="0"/></linearGradient></defs>{[30,65,100].map(y=><path key={y} d={`M13 ${y}H507`} stroke="#dde3dc" strokeDasharray="3 6"/>)}<path d={fill} fill="url(#cc-chart-fill)"/><motion.path d={line} fill="none" stroke="#b6542c" strokeWidth="2.6" initial={{pathLength:reduce?1:0}} animate={{pathLength:1}} transition={{duration:1.1,ease:'easeOut'}}/>{days.map((d,i)=><text key={i} x={13+i*494/6} y="143" textAnchor={i===0?'start':i===6?'end':'middle'}>{d.at.toLocaleDateString('en',{weekday:'short'})}</text>)}</svg>{!total&&<p className="cc-chart-empty">Your saved versions will shape this chart as work progresses.</p>}</section>;
+ const [period,setPeriod]=useState(7),[selected,setSelected]=useState(null);
+ const days=useMemo(()=>activityDays(projects,period),[projects,period]);
+ const total=days.reduce((sum,day)=>sum+day.versions+day.projects,0);
+ const max=Math.max(1,...days.flatMap(day=>[day.versions,day.projects]));
+ const step=Math.max(1,Math.ceil(max/3)),scale=3*step;
+ const active=days[selected]??days.at(-1);
+ return <section className="cc-activity">
+  <div className="cc-chart-title">
+   <div><span className="cc-kicker">STUDIO ACTIVITY</span><h3>Project activity</h3></div>
+   <label className="cc-period"><span className="sr-only">Activity period</span><select value={period} onChange={e=>{setPeriod(Number(e.target.value));setSelected(null);}}><option value={7}>Last 7 days</option><option value={14}>Last 14 days</option></select></label>
+  </div>
+  <div className="cc-chart-meta"><div className="cc-chart-legend"><span><i/>Projects started</span><span><i/>Versions saved</span></div><p>{chartDate.format(active.at)} · {active.projects} started · {active.versions} saved</p></div>
+  <div className="cc-bars-chart">
+   <div className="cc-chart-axis" aria-hidden="true">{[3,2,1,0].map(n=><span key={n}>{n*step}</span>)}</div>
+   <div className="cc-chart-columns" role="group" aria-label="Project activity by day">
+    {days.map((day,i)=><button key={dateKey(day.at)} type="button" aria-label={`${chartDate.format(day.at)}: ${day.projects} projects started, ${day.versions} versions saved`} aria-pressed={(selected??days.length-1)===i} onClick={()=>setSelected(i)} onFocus={()=>setSelected(i)} onPointerEnter={e=>{if(e.pointerType==='mouse')setSelected(i);}}>
+     <span className="cc-day-bars" aria-hidden="true">{['projects','versions'].map(series=><i key={series} style={{'--cc-height':`${day[series]/scale*100}%`}}/>)}</span>
+     <span className="cc-day-label" aria-hidden="true">{period===7?chartDay.format(day.at):(i%2===0||i===days.length-1)?day.at.getDate():''}</span>
+    </button>)}
+   </div>
+  </div>
+  <p className="cc-chart-empty">{total?'From projects and versions loaded in this workspace.':'No projects or versions were saved in this period.'}</p>
+ </section>;
 }
+
+function ProjectMix({projects}){
+ const types=[['Human websites','human','var(--cc-accent-line)'],['Canvas AI','ai','var(--cc-teal-line)'],['Domain requests','domain','var(--cc-gold-line)']];
+ const slices=types.map(([label,kind,color])=>({label,color,count:projects.filter(p=>p.kind===kind).length}));
+ const total=slices.reduce((sum,item)=>sum+item.count,0);
+ let end=0;
+ const gradient=slices.filter(item=>item.count>0).map(item=>{
+  const start=end;end+=item.count/total*100;
+  return `${item.color} ${start}% ${end}%`;
+ }).join(', ');
+ return <section className="cc-distribution">
+  <span className="cc-kicker">WORKSPACE BREAKDOWN</span><h3>Project mix</h3>
+  <div className="cc-distribution-body">
+   <div className="cc-type-ring" style={{'--cc-mix':gradient||'var(--cc-line) 0% 100%'}} aria-hidden="true"><div><strong><CountUp value={total}/></strong><span>{total===1?'project':'projects'}</span></div></div>
+   <dl>{slices.map(({label,color,count})=><div className="cc-type-row" key={label}><dt><i style={{background:color}}/>{label}</dt><dd>{count}</dd></div>)}</dl>
+  </div>
+  <small>{total?'Projects by type.':'Your project mix appears when you start a project.'}</small>
+ </section>;
+}
+
 export function ConsoleOverview({data,admin=false}){
- const projects=data.projects||[],waiting=projects.filter(p=>p.latest_version_id&&p.approved_version_id!==p.latest_version_id),live=projects.filter(p=>p.public_url),ai=projects.filter(p=>p.kind==='ai');
- const values=admin?[[projects.length,'Recent projects','folder'],[waiting.length,'Ready for review','check'],[live.length,'Published websites','globe'],[(data.clients||[]).length,'Loaded customers','users']]:[[projects.length,'Your projects','folder'],[waiting.length,'Ready for review','check'],[live.length,'Live websites','globe'],[Number(data.profile?.credits)||0,'Account credits','spark']];
- const types=[['Human websites',projects.filter(p=>p.kind==='human').length,'#b75328'],['Canvas AI',ai.length,'#44756b'],['Domain requests',projects.filter(p=>p.kind==='domain').length,'#a6925e']];
- return <div className="cc-overview"><div className="cc-metrics">{values.map(([value,label,icon],i)=><motion.article key={label} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:i*.035,duration:.3}}><span className={'cc-metric-icon cc-tone-'+i}><ConsoleIcon name={icon} size={17}/></span><span>{label}</span><strong>{value.toLocaleString('en-IN')}</strong></motion.article>)}</div><div className="cc-overview-charts"><ActivityChart projects={projects}/><section className="cc-distribution"><span className="cc-kicker">PROJECT MIX</span><h3>One place for every idea.</h3><div className="cc-type-bar" role="img" aria-label={types.map(([l,n])=>`${l}: ${n}`).join(', ')}>{projects.length?types.filter(([,n])=>n>0).map(([label,n,color])=><span key={label} style={{flex:n,background:color}}/>):<span style={{flex:1,background:'#e0e7db'}}/>}</div>{types.map(([label,n,color])=><div className="cc-type-row" key={label}><i style={{background:color}}/><span>{label}</span><b>{n}</b></div>)}<small>{admin?'Counts reflect the loaded workspace records.':'Your projects stay together as they grow.'}</small></section></div></div>;
+ const projects=data.projects||[],waiting=projects.filter(p=>p.latest_version_id&&p.approved_version_id!==p.latest_version_id),live=projects.filter(p=>p.public_url),reduce=useReducedMotion();
+ const firstName=data.profile?.full_name?.trim().split(/\s+/)[0];
+ const values=[
+  [projects.length,admin?'Recent projects':'Your projects','folder','In this workspace'],
+  [waiting.length,'Ready for review','check','New drafts or demos'],
+  [live.length,'Live websites','globe','Published online'],
+  admin?[(data.clients||[]).length,'Loaded customers','users','In recent records']:[Number(data.profile?.credits)||0,'Account credits','spark','Available balance']
+ ];
+ return <div className="cc-overview">
+  <section className="cc-welcome"><div><span className="cc-kicker cc-welcome-badge"><i/>{admin?'STUDIO OVERVIEW':'WORKSPACE OVERVIEW'}</span><h2>Welcome back{firstName?', '+firstName:''}.</h2><p>{admin?'Review your projects, customer requests and launches.':'Review your websites, saved drafts and launch progress.'}</p></div><a className="cc-new-button" href={admin?'#/projects':'#/new'}><ConsoleIcon name={admin?'folder':'plus'} size={17}/>{admin?'Browse projects':'New project'}</a></section>
+  <div className="cc-metrics">{values.map(([value,label,icon,caption],i)=><motion.article key={label} initial={reduce?false:{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{delay:reduce?0:i*.04,duration:reduce?0:.28}}>
+   <span>{label}</span><span className={'cc-metric-icon cc-tone-'+i}><ConsoleIcon name={icon} size={17}/></span><strong><CountUp value={value}/></strong><small>{caption}</small>
+  </motion.article>)}</div>
+  <div className="cc-overview-charts"><ActivityChart projects={projects}/><ProjectMix projects={projects}/></div>
+ </div>;
 }
 
 export function ProjectBrowser({projects,active,onSelect,admin=false,customerName=()=>'',initialQuery='',showFilters=true}){
  const [query,setQuery]=useState(initialQuery),[filter,setFilter]=useState('all'),[layout,setLayout]=useState('grid'),reduce=useReducedMotion();
+ const filterGroup=useId(),layoutGroup=useId();
  useEffect(()=>setQuery(initialQuery),[initialQuery]);
  const shown=projects.filter(p=>(filter==='all'||p.kind===filter)&&[p.title,p.brief,customerName(p)].join(' ').toLowerCase().includes(query.toLowerCase()));
- return <section className="cc-browser" aria-label="Project browser"><div className="cc-browser-toolbar">{showFilters?<><div className="cc-filter-pills">{[['all','All projects'],['human','Human builds'],['ai','Canvas AI']].map(([id,label])=><button key={id} type="button" className={filter===id?'is-active':''} aria-pressed={filter===id} onClick={()=>setFilter(id)}>{label}<span>{id==='all'?projects.length:projects.filter(p=>p.kind===id).length}</span></button>)}</div><label className="cc-project-search"><ConsoleIcon name="search" size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Project name or brief…" aria-label="Filter projects"/></label></>:<span className="cc-browser-count">{shown.length} {shown.length===1?'project':'projects'}</span>}<div className="cc-view-toggle" role="group" aria-label="Project layout">{[['grid','Card grid'],['list','Compact list']].map(([id,label])=><button key={id} className={layout===id?'is-active':''} type="button" aria-label={label} aria-pressed={layout===id} onClick={()=>setLayout(id)}><ConsoleIcon name={id} size={17}/></button>)}</div></div><motion.div layout={!reduce} className={'cc-project-grid is-'+layout}>{shown.map((p,i)=>{const versions=p.versions?.length||0,selected=active===p.id;return <motion.button layout={!reduce} type="button" className={'cc-project-card'+(selected?' is-selected':'')} key={p.id} onClick={()=>onSelect(p)} aria-pressed={selected} whileHover={reduce?undefined:{y:-3}} transition={{duration:.2}}><div className="cc-project-card-top"><span className={'cc-project-avatar cc-avatar-'+i%4}>{(p.title||'C').split(/\s/).map(w=>w[0]).join('').slice(0,2).toUpperCase()}</span><div><h3>{p.title}</h3><small>{admin?customerName(p):p.kind==='ai'?'Canvas AI project':p.kind==='domain'?'Website address':'Human website project'}</small></div><ConsoleIcon name="arrow" size={16}/></div><span className={'cc-status cc-status-'+p.status}>{String(p.status||'new').replaceAll('_',' ')}</span><p>{p.brief||'Your next website starts with a conversation.'}</p><div className="cc-card-facts"><span><small>{p.public_url?'Website':'Current stage'}</small><b>{p.public_url?'Published':p.latest_version_id?'Demo available':'Brief & planning'}</b></span><span><small>Saved versions</small><b>{versions||'—'}</b></span></div><div className="cc-card-foot"><span>{p.kind==='ai'?'Open AI workspace':admin?'Manage project':'Review project'}</span><ConsoleIcon name={p.kind==='ai'?'spark':'folder'} size={16}/></div></motion.button>;})}</motion.div>{!shown.length&&<div className="cc-browser-empty"><ConsoleIcon name="folder" size={28}/><h3>{projects.length?'No projects match this view.':'A fresh canvas.'}</h3><p>{projects.length?'Try another search or filter.':'Create your first project when you’re ready.'}</p></div>}</section>;
+ return <section className="cc-browser" aria-label="Project browser">
+  <div className="cc-browser-toolbar">
+   {showFilters?<><LayoutGroup id={filterGroup}><div className="cc-filter-pills cc-segment" role="group" aria-label="Project type">
+    {[['all','All projects'],['human','Human builds'],['ai','Canvas AI'],['domain','Domains']].map(([id,label])=><button key={id} type="button" className={filter===id?'is-active':''} aria-pressed={filter===id} onClick={()=>setFilter(id)}>
+     {filter===id&&<ConsoleIndicator id="project-filter" reduce={reduce}/>}<span>{label} <small>{id==='all'?projects.length:projects.filter(p=>p.kind===id).length}</small></span>
+    </button>)}
+   </div></LayoutGroup><label className="cc-project-search"><ConsoleIcon name="search" size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Project name or brief…" aria-label="Filter projects"/></label></>:<span className="cc-browser-count">{shown.length} {shown.length===1?'project':'projects'}</span>}
+   <LayoutGroup id={layoutGroup}><div className="cc-view-toggle cc-segment" role="group" aria-label="Project layout">
+    {[['grid','Card grid'],['list','Compact list']].map(([id,label])=><button key={id} className={layout===id?'is-active':''} type="button" aria-label={label} aria-pressed={layout===id} onClick={()=>setLayout(id)}>
+     {layout===id&&<ConsoleIndicator id="project-layout" reduce={reduce}/>}<ConsoleIcon name={id} size={17}/>
+    </button>)}
+   </div></LayoutGroup>
+  </div>
+  <motion.div layout={!reduce} className={'cc-project-grid is-'+layout}>{shown.map((p,i)=>{
+   const versions=p.versions?.length||0,selected=active===p.id;
+   return <motion.button layout={!reduce} type="button" className={'cc-project-card'+(selected?' is-selected':'')} key={p.id} onClick={()=>onSelect(p)} aria-pressed={selected} whileHover={reduce?undefined:{y:-2}} transition={{duration:.2}}>
+    <div className="cc-project-card-top"><span className={'cc-project-avatar cc-avatar-'+i%4}>{(p.title||'C').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase()}</span><div><h3>{p.title}</h3><small>{admin?customerName(p):p.kind==='ai'?'Canvas AI project':p.kind==='domain'?'Website address':'Human website project'}</small></div><ConsoleIcon name="arrow" size={16}/></div>
+    <span className={'cc-status cc-status-'+p.status}>{String(p.status||'new').replaceAll('_',' ')}</span>
+    <p>{p.brief||'No project brief has been added.'}</p>
+    <div className="cc-card-facts"><span><small>{p.public_url?'Website':'Current stage'}</small><b>{p.public_url?'Published':p.latest_version_id?'Demo available':'Brief & planning'}</b></span><span><small>Saved versions</small><b>{versions}</b></span></div>
+    <div className="cc-card-foot"><span>{p.kind==='ai'?'Open AI workspace':admin?'Manage project':'Review project'}</span><ConsoleIcon name={p.kind==='ai'?'spark':'folder'} size={16}/></div>
+   </motion.button>;
+  })}</motion.div>
+  {!shown.length&&<div className="cc-browser-empty"><ConsoleIcon name="folder" size={26}/><h3>{projects.length?'No projects match this view.':'No projects yet.'}</h3><p>{projects.length?'Try another search or filter.':'Create your first project when you’re ready.'}</p></div>}
+ </section>;
 }
 
 export const AnimatedField=forwardRef(function AnimatedField({label,value,defaultValue='',onChange,onFocus,onBlur,className='',id:providedId,...props},ref){
@@ -80,9 +244,53 @@ export const AnimatedField=forwardRef(function AnimatedField({label,value,defaul
  return <div className={'cc-field '+className+(raised?' is-raised':'')}><label htmlFor={id} className="cc-field-label" aria-label={label}><span className="sr-only">{label}</span><span aria-hidden="true">{label.split('').map((letter,index)=><motion.span key={index} animate={{y:raised?-22:0,scale:raised?.84:1}} transition={reduce?{duration:0}:{type:'spring',stiffness:400,damping:30,delay:index*.009}}>{letter===' '?'\u00a0':letter}</motion.span>)}</span></label><input {...props} ref={ref} id={id} {...(controlled?{value}:{defaultValue})} placeholder=" " onFocus={e=>{setFocused(true);onFocus?.(e);}} onBlur={e=>{setFocused(false);setLocalValue(e.target.value);onBlur?.(e);}} onChange={e=>{setLocalValue(e.target.value);onChange?.(e);}} onAnimationStart={e=>{if(e.animationName==='cc-autofill')setLocalValue(e.currentTarget.value);}}/></div>;
 });
 
-export const PromptComposer=forwardRef(function PromptComposer({value,onChange,disabled,canSubmit,busy,attachments,onAttachments,onRemove},ref){
- const [focused,setFocused]=useState(false),[preview,setPreview]=useState(null),fileRef=useRef(),dialogRef=useRef(),reduce=useReducedMotion();
- const expanded=focused||value.length>110||attachments.length>0;
+export const PromptComposer=forwardRef(function PromptComposer({value,onChange,disabled,canSubmit,workingText,attachments=[],onAttachments,onRemove,compact=false,label='Describe your website',submitLabel='Create my website',placeholder='Describe your business, the pages you need and the style you have in mind…'},ref){
+ const [dragging,setDragging]=useState(false),[preview,setPreview]=useState(null);
+ const field=useRef(null),fileRef=useRef(null),imageRef=useRef(null),dialogRef=useRef(null);
+ const id=useId(),reduce=useReducedMotion(),fileDisabled=disabled||attachments.length>=6;
+ useLayoutEffect(()=>{
+  if(!field.current)return;
+  field.current.style.height='auto';
+  field.current.style.height=Math.min(compact?154:220,Math.max(compact?60:96,field.current.scrollHeight))+'px';
+ },[value,compact]);
  useEffect(()=>{if(preview)dialogRef.current?.showModal();},[preview]);
- return <motion.div layout={!reduce} className={'cc-prompt '+(expanded?'is-expanded':'')}><div className="cc-prompt-topline"><span><ConsoleIcon name="spark" size={15}/> CANVAS AI</span><b>Your idea, made visible.</b></div>{attachments.length>0&&<div className="cc-prompt-files">{attachments.map(item=><motion.div layout key={item.id} initial={{opacity:0,scale:.8}} animate={{opacity:1,scale:1}} className="cc-prompt-file"><button type="button" onClick={()=>setPreview(item)} aria-label={'Preview '+item.file.name}>{item.url?<img src={item.url} alt=""/>:<ConsoleIcon name="file"/>}<span>{item.file.name}</span></button><button type="button" disabled={disabled} aria-label={'Remove '+item.file.name} onClick={()=>onRemove(item.id)}><ConsoleIcon name="close" size={13}/></button></motion.div>)}</div>}<textarea ref={ref} id="canvas-ai-new-prompt" aria-label="Describe your website" value={value} onChange={e=>{onChange(e.target.value);e.target.style.height='auto';e.target.style.height=Math.min(240,Math.max(96,e.target.scrollHeight))+'px';}} required maxLength={3000} rows={4} disabled={disabled} onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)} placeholder="Tell us what you want to create. Your business, the pages, the feeling…" onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/><div className="cc-prompt-bottom"><div><input ref={fileRef} type="file" multiple hidden disabled={disabled} onChange={e=>{onAttachments(Array.from(e.target.files||[]));e.target.value='';}}/><button className="cc-add-files" type="button" disabled={disabled||attachments.length>=6} onClick={()=>fileRef.current?.click()} aria-label="Add private project reference files"><ConsoleIcon name="plus" size={20}/></button><span className="cc-prompt-count">{value.length}/3000</span></div><button className="cc-prompt-submit" type="submit" disabled={disabled||!canSubmit||!value.trim()}>{busy?<><i/>Preparing…</>:<>Create my website<ConsoleIcon name="arrow" size={17}/></>}</button></div><p className="cc-reference-note">{attachments.length?'Reference files are shared privately with Hritvik. AI uses your written prompt.':'Add reference files, or start with a clear description.'}</p>{preview&&<dialog ref={dialogRef} className="cc-file-dialog" onCancel={()=>setPreview(null)} onClick={e=>{if(e.target===e.currentTarget){dialogRef.current?.close();setPreview(null);}}}><button type="button" aria-label="Close file preview" onClick={()=>{dialogRef.current?.close();setPreview(null);}}><ConsoleIcon name="close"/></button>{preview.url?<img src={preview.url} alt={preview.file.name}/>:<div><ConsoleIcon name="file" size={48}/><h3>{preview.file.name}</h3><p>{Math.ceil(preview.file.size/1024).toLocaleString()} KB · Private project reference</p></div>}</dialog>}</motion.div>;
+ function receive(event){
+  const files=Array.from(event.target.files||[]);event.target.value='';
+  if(files.length)onAttachments(files);
+ }
+ function dragOver(event){
+  if(!Array.from(event.dataTransfer.types).includes('Files'))return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect=fileDisabled?'none':'copy';
+  if(!fileDisabled)setDragging(true);
+ }
+ function drop(event){
+  if(!event.dataTransfer.files.length)return;
+  event.preventDefault();setDragging(false);
+  if(!fileDisabled)onAttachments(Array.from(event.dataTransfer.files));
+ }
+ function closePreview(){dialogRef.current?.close();setPreview(null);}
+ return <div className={'cc-prompt'+(compact?' is-compact':'')+(dragging?' is-dropping':'')} onDragOver={onAttachments?dragOver:undefined} onDragLeave={e=>{if(!(e.relatedTarget instanceof Node)||!e.currentTarget.contains(e.relatedTarget))setDragging(false);}} onDrop={onAttachments?drop:undefined}>
+  {attachments.length>0&&<div className="cc-prompt-files" aria-label="Selected references">{attachments.map(item=><motion.div key={item.id} initial={reduce?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} transition={{duration:reduce?0:.16}} className="cc-prompt-file">
+   <button type="button" onClick={()=>setPreview(item)} aria-label={'Preview '+item.file.name}>{item.url?<img src={item.url} alt=""/>:<ConsoleIcon name="file"/>}<span>{item.file.name}</span></button><button type="button" disabled={disabled} aria-label={'Remove '+item.file.name} onClick={()=>onRemove(item.id)}><ConsoleIcon name="close" size={14}/></button>
+  </motion.div>)}</div>}
+  <textarea ref={node=>{field.current=node;if(typeof ref==='function')ref(node);else if(ref)ref.current=node;}} id={id} aria-label={label} aria-describedby={onAttachments?id+'-references':undefined} value={value} onChange={e=>onChange(e.target.value)} required maxLength={3000} rows={compact?2:3} disabled={disabled} placeholder={placeholder} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
+  <div className="cc-prompt-bottom">
+   <div className="cc-prompt-controls">
+    {onAttachments&&<>
+     <input ref={fileRef} type="file" multiple hidden disabled={fileDisabled} onChange={receive}/>
+     <input ref={imageRef} type="file" accept="image/*" multiple hidden disabled={fileDisabled} onChange={receive}/>
+     <button className="cc-add-files" type="button" disabled={fileDisabled} onClick={()=>fileRef.current?.click()} aria-label="Attach private reference files" title="Attach files"><ConsoleIcon name="attach" size={17}/></button>
+     <button className="cc-add-files" type="button" disabled={fileDisabled} onClick={()=>imageRef.current?.click()} aria-label="Attach private reference images" title="Attach images"><ConsoleIcon name="image" size={17}/></button>
+    </>}
+    {workingText?<span className="cc-prompt-state is-working" role="status"><i aria-hidden="true"/><span>{workingText}</span></span>:<span className="cc-prompt-state" title="Canvas selects an available model automatically"><ConsoleIcon name="spark" size={14}/><span>Auto model</span></span>}
+   </div>
+   <div className="cc-prompt-actions"><span className="cc-prompt-count">{value.length}/3000</span><button className="cc-prompt-submit" type="submit" aria-label={submitLabel} title={submitLabel} disabled={disabled||!canSubmit||!value.trim()}>{!compact&&<span>{submitLabel}</span>}<ConsoleIcon name="up" size={17}/></button></div>
+  </div>
+  {onAttachments&&<p className="cc-reference-note" id={id+'-references'}>{dragging?'Drop your reference files here.':attachments.length?'References are shared privately with Hritvik. Canvas AI uses your written prompt.':'Files and images are private project references.'}</p>}
+  {preview&&<dialog ref={dialogRef} className="cc-file-dialog" aria-label={'File preview: '+preview.file.name} onCancel={e=>{e.preventDefault();closePreview();}} onClick={e=>{if(e.target===e.currentTarget)closePreview();}}>
+   <button type="button" aria-label="Close file preview" onClick={closePreview}><ConsoleIcon name="close"/></button>
+   {preview.url?<img src={preview.url} alt={preview.file.name}/>:<div><ConsoleIcon name="file" size={48}/><h3>{preview.file.name}</h3><p>{Math.ceil(preview.file.size/1024).toLocaleString()} KB · Private project reference</p></div>}
+  </dialog>}
+ </div>;
 });

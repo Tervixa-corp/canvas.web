@@ -1,4 +1,4 @@
-import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useRef} from 'react';
 import {useCanvasMotion} from './canvas-motion';
 import {humanPlans,money} from './plans';
 import './cinematic-home.css';
@@ -6,20 +6,11 @@ import {CanvasSpatialWorkshop} from './canvas-spatial-workshop';
 import {CanvasProjectTheatre} from './canvas-project-theatre';
 import {HalftoneWordmarkFooter} from './components/ui/HalftoneWordmarkFooter';
 import {CanvasEntry,ProjectSpread,CanvasBridge} from './creative-home/CanvasEntry';
+import {CanvasFaq} from './creative-home/CanvasHomeDialogs';
 
-const chapters=[
-  {label:'Imagine',eyebrow:'AN INDEPENDENT WEB STUDIO / BY HRITVIK',title:<>Your idea.<br/><em>Made real.</em></>,
-    body:'A website with your character. Thoughtful design, useful features and one person to bring it all together.',tags:['Human made','Built around you']},
-  {label:'Design',eyebrow:'01 / GIVE IT A PERSONALITY',title:<>Made to make<br/><em>you feel.</em></>,
-    body:'Quiet and considered, or bold and full of movement. We shape the style together, with a great experience on every screen.',tags:['Your own style','Every screen']},
-  {label:'Connect',eyebrow:'02 / MAKE THE BEAUTY USEFUL',title:<>Beautiful outside.<br/><em>Connected inside.</em></>,
-    body:'Accounts, bookings, payment flows and admin tools when your project needs them. Advanced features are agreed in your individual quote.',tags:['Backend, when needed','Scope agreed with you']},
-  {label:'Launch',eyebrow:'03 / OPEN YOUR NEXT CHAPTER',title:<>From your idea<br/><em>to your world.</em></>,
-    body:'See your demos, share feedback and launch when you’re ready. Every human website plan includes care after launch.',tags:['Private project demos','Care included']}
-];
 const clamp=value=>Math.max(0,Math.min(1,value));
 function LinkButton({href,children,secondary=false}){
-  return <a className={'ch-button'+(secondary?' is-secondary':'')} href={href} data-home-magnetic><span>{children}</span><span className="ch-button-arrow" aria-hidden="true">↗</span></a>;
+  return <a className={'ch-button'+(secondary?' is-secondary':' ch-shiny')} href={href} data-home-magnetic><span>{children}</span><span className="ch-button-arrow" aria-hidden="true">↗</span></a>;
 }
 function Arrow(){return <span aria-hidden="true">↗</span>;}
 function SectionIndex({number,children}){return <p className="ch-section-index"><span>{number.padStart(2,'0')}</span><span>{children}</span></p>;}
@@ -67,11 +58,11 @@ function useHomeChoreography(root){
           put(scene.element,'--emblem-turn',`${(progress*95-35).toFixed(2)}deg`);
         }
         if(scene.type==='craft'){
-          const assembled=clamp(progress*1.5);
+          const assembled=clamp(progress*1.5),compact=innerWidth<=700;
           scene.cards.forEach((card,index)=>{
-            put(card,'--card-x',`${((1-assembled)*(index-1)*30).toFixed(2)}px`);
-            put(card,'--card-y',`${((1-assembled)*(44+index*28)).toFixed(2)}px`);
-            put(card,'--card-turn',`${((1-assembled)*[-4,2.5,5][index]).toFixed(2)}deg`);
+            put(card,'--card-x',`${((1-assembled)*(index-1)*(compact?0:24)).toFixed(2)}px`);
+            put(card,'--card-y',`${((1-assembled)*(compact?15:38+index*18)).toFixed(2)}px`);
+            put(card,'--card-turn',`${((1-assembled)*(compact?0:[-3,2,3][index])).toFixed(2)}deg`);
           });
           put(scene.element,'--craft-line',String(assembled.toFixed(3)));
         }
@@ -121,148 +112,6 @@ function useHomeChoreography(root){
       delete page.dataset.homeMotion;
     };
   },[root,enabled]);
-}
-
-function ScenePoster(){
-  return <div className="cinema-poster" aria-hidden="true">
-    <div className="poster-orbit"/><div className="poster-orbit second"/>
-    <span className="poster-sphere"/>
-    <div className="poster-sheet rear"/><div className="poster-sheet middle"/>
-    <div className="poster-browser">
-      <div className="poster-toolbar"><span>● ● ●</span><span>your-next-chapter.com</span></div>
-      <div className="poster-page"><small>YOUR WORLD, ON THE WEB.</small><b>canvas.</b><strong>Made for<br/><em>you.</em></strong><span>A little thought. A lot of possibility.</span><i>Explore your world ↗</i><div className="poster-logo"><img src="/canvas-mark.png" alt=""/></div></div>
-    </div>
-    <div className="poster-phone"><span>canvas.</span><b>A world of<br/>possibility.</b><img src="/canvas-mark.png" alt=""/><small>Made to feel at home.</small></div>
-  </div>;
-}
-
-function ScrollIntroduction(){
-  const {enabled}=useCanvasMotion();
-  const track=useRef(null),stage=useRef(null),canvas=useRef(null),panels=useRef([]);
-  const [active,setActive]=useState(0),[ready,setReady]=useState(false);
-  const [short,setShort]=useState(()=>matchMedia('(max-height: 680px)').matches);
-  const [saveData]=useState(()=>Boolean(navigator.connection?.saveData));
-  const animated=enabled&&!short;
-  useEffect(()=>{
-    const query=matchMedia('(max-height: 680px)'),change=()=>setShort(query.matches);
-    query.addEventListener('change',change);return()=>query.removeEventListener('change',change);
-  },[]);
-  useEffect(()=>{
-    const section=track.current,viewport=stage.current,drawing=canvas.current;
-    if(!section||!viewport)return;
-    let disposed=false,frame=0,visible=true,scene=null,previousTime=0,loading=false;
-    let top=0,distance=1,width=1,height=1,target=0,progress=0,chapter=-1;
-    const pointer={x:0,y:0};
-    function paintText(p){
-      viewport.style.setProperty('--story-progress',String(p));
-      viewport.style.setProperty('--story-turn',`${(p*100).toFixed(2)}deg`);
-      viewport.style.setProperty('--story-lift',`${(p*-110).toFixed(2)}px`);
-      const current=Math.min(3,Math.floor(p*3+.5));
-      if(current!==chapter){chapter=current;setActive(current);}
-      panels.current.forEach((panel,index)=>{
-        if(!panel)return;
-        // One readable chapter remains visible even if scrolling stops at a boundary.
-        const delta=p*3-index;
-        panel.style.opacity=index===current?'1':'0';
-        panel.style.transform=index===current?'translate3d(0,0,0)':`translate3d(0,${delta>0?-35:35}px,-35px)`;
-      });
-    }
-    function dimensions(){
-      const bounds=section.getBoundingClientRect();
-      top=scrollY+bounds.top;distance=Math.max(1,section.offsetHeight-viewport.offsetHeight);
-      const art=drawing?.parentElement?.getBoundingClientRect();
-      width=art?.width||1;height=art?.height||1;
-      scene?.resize(width,height);scroll();
-    }
-    function tick(time){
-      frame=0;if(disposed||document.hidden||!visible)return;
-      if(time-previousTime<1000/(innerWidth<700?30:60)-.7){frame=requestAnimationFrame(tick);return;}
-      const step=Math.min(1,(time-previousTime)/100);previousTime=time;
-      progress=animated?progress+(target-progress)*Math.max(.15,step):0;
-      if(Math.abs(target-progress)<.0002)progress=target;
-      paintText(progress);
-      if(scene&&!scene.render(progress,progress*22000,pointer)){
-        scene.dispose();scene=null;setReady(false);
-      }
-      // The original scene is advanced by the reader; idle time costs no frames.
-      if(animated&&Math.abs(target-progress)>.0002)frame=requestAnimationFrame(tick);
-    }
-    function schedule(){if(!frame&&!disposed&&visible&&!document.hidden)frame=requestAnimationFrame(tick);}
-    function scroll(){target=animated?clamp((scrollY-top)/distance):0;schedule();}
-    function move(event){
-      if(!animated||event.pointerType==='touch')return;
-      pointer.x=Math.max(-1,Math.min(1,event.clientX/innerWidth*2-1));
-      pointer.y=Math.max(-1,Math.min(1,event.clientY/innerHeight*2-1));schedule();
-    }
-    function leave(){pointer.x=0;pointer.y=0;schedule();}
-    function visibility(){if(document.hidden){cancelAnimationFrame(frame);frame=0;}else{previousTime=0;scroll();}}
-    const observer='IntersectionObserver' in window?new IntersectionObserver(entries=>{
-      visible=entries[0].isIntersecting;
-      if(visible){previousTime=0;loadScene();scroll();}else{cancelAnimationFrame(frame);frame=0;}
-    }):null;
-    observer?.observe(section);
-    const resizeObserver='ResizeObserver' in window?new ResizeObserver(dimensions):null;
-    resizeObserver?.observe(viewport);
-    window.addEventListener('scroll',scroll,{passive:true});window.addEventListener('resize',dimensions,{passive:true});
-    viewport.addEventListener('pointermove',move,{passive:true});viewport.addEventListener('pointerleave',leave);
-    document.addEventListener('visibilitychange',visibility);
-    function loadScene(){
-      if(!animated||saveData||!drawing||loading||scene||disposed)return;
-      loading=true;
-      import('./studio-scene').then(({createStudioScene})=>{
-        if(disposed)return;
-        try{
-          scene=createStudioScene(drawing);scene.resize(width,height);
-          if(!scene.render(target,target*22000,pointer))throw new Error('Scene unavailable');
-          setReady(true);schedule();
-        }catch{scene?.dispose();scene=null;setReady(false);}
-      }).catch(()=>{if(!disposed)setReady(false);});
-    }
-    dimensions();paintText(0);setReady(false);
-    if(!observer)loadScene();
-    return()=>{
-      disposed=true;cancelAnimationFrame(frame);observer?.disconnect();resizeObserver?.disconnect();
-      scene?.dispose();
-      window.removeEventListener('scroll',scroll);window.removeEventListener('resize',dimensions);
-      viewport.removeEventListener('pointermove',move);viewport.removeEventListener('pointerleave',leave);
-      document.removeEventListener('visibilitychange',visibility);
-    };
-  },[animated,saveData]);
-  function jump(index){
-    if(!animated)return;
-    const section=track.current,viewport=stage.current;
-    window.scrollTo({top:scrollY+section.getBoundingClientRect().top+(section.offsetHeight-viewport.offsetHeight)*index/3,behavior:'smooth'});
-  }
-  function skip(){document.getElementById('canvas-plans')?.scrollIntoView({behavior:animated?'smooth':'auto',block:'start'});}
-  return <>
-    <section ref={track} className={'cinema-track'+(animated?'':' is-static')} aria-label="Your Canvas, from idea to launch">
-      <div ref={stage} className="cinema-stage" data-chapter={active}>
-        <div className="cinema-stage-light" aria-hidden="true"/><div className="cinema-stage-grid" aria-hidden="true"/>
-        <div className="ch-hero-drafting" aria-hidden="true"><span/><span/><i>THE SHAPE OF YOUR NEXT CHAPTER</i><b>+</b><b>+</b></div>
-        <div className={'cinema-visual'+(ready?' is-ready':'')} aria-hidden="true">
-          <ScenePoster/><canvas ref={canvas}/>
-          <div className="cinema-object-caption"><span className="cinema-live-dot"/> AN IDEA, TAKING SHAPE.</div>
-        </div>
-        <div className="cinema-copy wrap">
-          <h1 className="canvas-sr-only">Tervixa Canvas. Websites made for you, by Hritvik.</h1>
-          <div className="cinema-copy-stack">
-            {chapters.map((part,index)=><div ref={element=>{panels.current[index]=element;}} key={part.label} className="cinema-copy-panel" aria-hidden={(animated?active:0)!==index} inert={(animated?active:0)!==index}>
-              <p className="eyebrow"><span/> {part.eyebrow}</p>
-              <h2>{part.title}</h2><p className="cinema-lead">{part.body}</p>
-              <div className="cinema-tags">{part.tags.map(tag=><span key={tag}>{tag}</span>)}</div>
-            </div>)}
-          </div>
-          <div className="cinema-hero-actions"><LinkButton href="#/signup">Let’s make something</LinkButton><button className="cinema-skip" onClick={skip}>Explore plans <span aria-hidden="true">↓</span></button></div>
-          <div className="cinema-human-note"><span>H</span><p>Your designer. Your developer.<b>Your direct point of contact: Hritvik.</b></p></div>
-        </div>
-        <div className="cinema-stage-footer wrap">
-          {animated?<><div className="cinema-scroll-hint"><span aria-hidden="true">↓</span><p>Scroll to unfold the possibilities<small>You set the pace.</small></p></div><nav className="cinema-chapters" aria-label="Introduction chapters">{chapters.map((part,index)=><button key={part.label} onClick={()=>jump(index)} aria-current={active===index?'step':undefined} aria-label={`Chapter ${index+1}: ${part.label}`}><span>{String(index+1).padStart(2,'0')}</span><b>{part.label}</b></button>)}</nav><span className="ch-hero-edition" aria-hidden="true">A PERSONAL WEB STUDIO</span></>:<p className="cinema-static-note">YOUR IDEA. YOUR OWN SPACE. A HUMAN TOUCH.</p>}
-        </div>
-        {animated&&<div className="cinema-sequence-progress" aria-hidden="true"><span/></div>}
-      </div>
-    </section>
-    {!animated&&<section className="cinema-static-chapters wrap" aria-label="Design, connection and launch">{chapters.slice(1).map(part=><article key={part.label}><p className="eyebrow">{part.label}</p><h2>{part.title}</h2><p>{part.body}</p></article>)}</section>}
-  </>;
 }
 
 function StudioStatement(){
@@ -329,13 +178,13 @@ function Trial(){
 }
 
 function Outro(){
-  return <section className="ch-outro ch-wrap" aria-labelledby="ch-outro-title"><div className="ch-outro-top"><span className="ch-small-label">THE NEXT CHAPTER IS YOURS.</span><span className="ch-outro-asterisk" aria-hidden="true">✳</span></div><h2 id="ch-outro-title">Let’s make<br/><em>something matter.</em></h2><div className="ch-outro-bottom"><p>A new idea. A fresh direction.<br/>A website that feels like you.</p><LinkButton href="#/signup">Start your project</LinkButton><a className="ch-text-link" href="mailto:hritvikkrishnansajeev@gmail.com">Say hello to Hritvik <Arrow/></a></div><div className="ch-outro-signature" aria-hidden="true"><img src="/canvas-mark.png" alt=""/><span>canvas.</span><span>DESIGNED & BUILT<br/>BY HRITVIK.</span></div></section>;
+  return <section className="ch-outro ch-wrap" aria-labelledby="ch-outro-title"><div className="ch-outro-top"><span className="ch-small-label">THE NEXT CHAPTER IS YOURS.</span><span className="ch-outro-asterisk" aria-hidden="true">✳</span></div><h2 id="ch-outro-title">Let’s make<br/><em>something matter.</em></h2><div className="ch-outro-bottom"><p>A new idea. A fresh direction.<br/>A website that feels like you.</p><LinkButton href="#/signup">Start your project</LinkButton><a className="ch-text-link" href="mailto:hritvikkrishnansajeev@gmail.com">Say hello to Hritvik <Arrow/></a></div></section>;
 }
 
-export function CinematicHome(){
+export function CinematicHome({footer}){
   const root=useRef(null);
   useHomeChoreography(root);
   const {enabled}=useCanvasMotion();
   useEffect(()=>{if(!enabled)return;let dead=false,cleanup=null;import('./creative-scroll').then(module=>{if(!dead&&root.current)cleanup=module.mountCreativeScroll(root.current);}).catch(()=>{});return()=>{dead=true;cleanup?.();};},[enabled]);
-  return <div ref={root} className="cinematic-home canvas-home-editorial"><CanvasEntry/><StudioStatement/><Services/><CanvasBridge/><CanvasSpatialWorkshop/><CanvasProjectTheatre/><ProjectSpread/><Pricing/><Process/><Trial/><Outro/><HalftoneWordmarkFooter/></div>;
+  return <div ref={root} className="cinematic-home canvas-home-editorial"><CanvasEntry/><StudioStatement/><Services/><CanvasBridge/><CanvasSpatialWorkshop/><CanvasProjectTheatre/><ProjectSpread/><Pricing/><Process/><Trial/><CanvasFaq/><Outro/>{footer}<HalftoneWordmarkFooter columns={[]} label="" meta="" backToTop={false} height="clamp(145px,23vw,345px)" palette={{background:'#000000',ink:'#f4f4f4',warm:'#f19253'}} className="ch-end-wordmark"/></div>;
 }

@@ -3,6 +3,7 @@
  * contexts, synthetic scrolling, or hidden first-paint editorial content.
  */
 import {clamp,segment,smooth} from './scroll-director.js';
+import {bindSceneChapters} from './reference-scenes.js';
 const release=new URL(import.meta.url).search;
 const img=name=>'./assets/'+name+release;
 const fragment=source=>{const t=document.createElement('template');t.innerHTML=source;return t.content;};
@@ -25,12 +26,66 @@ function oraCraft(){return `<section class="ln-ora-craft" data-ln-flow="craft"><
 function oraCare(){return `<section class="ln-ora-care" data-ln-flow="care"><header><small>THE RELATIONSHIP CONTINUES</small><h2>Good things.<br><em>Kept close.</em></h2><p>Discover the object, make it yours, and find a considered way to care for it.</p></header><div class="ln-care-ledger">${[['01','DISCOVER','Look a little closer.','Explore the details and find an object that fits the way you live.','#/collection','The collection'],['02','MAKE IT YOURS','Your own expression.','Compare the material directions and save your favourite pieces.','#/account','Your collection'],['03','CARE','A longer conversation.','Explore the care guide and talk through the details at an appointment.','#/services','Care & attention']].map(c=>`<article><span>${c[0]}</span><div><small>${c[1]}</small><h3>${c[2]}</h3><p>${c[3]}</p><a class="ora-link" href="${c[4]}">${c[5]} <span>↗</span></a></div><i aria-hidden="true"></i></article>`).join('')}</div></section>`;}
 
 function aetherWord(){return `<section class="ln-scene ln-ae-word" data-ln-scene="ae-word"><div class="ln-stage" data-pin-stage><div class="ln-scene-top"><span>AETHER / A WAY OF LIVING</span><span>SPACE, WITHOUT THE DISTANCE</span></div><h2><span>ABOVE</span><span>THE EVERYDAY.</span><em>Connected to it all.</em></h2><div class="ln-ae-word-orbit" aria-hidden="true"><i></i><i></i><i></i><b>+</b></div><p>A different perspective.<br>The same feeling of belonging.</p><a class="text-link" href="./vision.html">The vision <span>↗</span></a></div></section>`;}
-function building(){return `<div class="ln-building" aria-hidden="true">${Array.from({length:7},(_,i)=>`<div class="ln-building-floor" style="--floor:${i}"><div class="ln-floor-slab"><i></i><b></b><span></span></div><div class="ln-floor-glazing"></div></div>`).join('')}<div class="ln-building-ground"><i></i><b></b></div><div class="ln-building-axis"></div></div>`;}
-function aetherSection(){return `<section class="ln-scene ln-ae-section" data-ln-scene="ae-section"><div class="ln-stage" data-pin-stage><div class="ln-section-copy"><small>THE ARCHITECTURAL SECTION</small><h2>A whole.<br>Made of<br><em>possibilities.</em></h2><p>A terrace above a garden. A private room beside an open living space. Different levels, held together by a clear idea.</p><a class="text-link" href="./architecture.html">Read the architecture <span>↗</span></a></div><div class="ln-section-model" data-ln-pointer="architecture">${building()}<span>ORIGINAL SPATIAL STUDY / ILLUSTRATIVE LEVELS</span><div class="ln-section-coordinate"><b>01</b><span>GROUND / CONNECTION</span><b>02</b><span>LEVEL / PERSPECTIVE</span><b>03</b><span>ROOF / POSSIBILITY</span></div></div><div class="ln-scene-meter" aria-hidden="true"><i></i></div></div></section>`;}
+const architectureViews=[
+  ['Waterfront','aether-dawn.webp','The Tide and Grove towers opening onto the estuary','Tide and Grove share a landscaped edge along the water.'],
+  ['Twin towers','aether-facade.webp','Curved limestone balconies and bronze fins on an AETHER tower','The 24-level Tide tower rises beside the 14-level Grove.'],
+  ['Sky terrace','aether-sky.webp','The planted AETHER sky terrace above the water','Deep balconies and planted terraces make shade part of the architecture.']
+];
+function aetherSection(){
+  return `<section class="ln-scene ln-ae-section ln-ae-survey" data-ln-scene="ae-section" aria-labelledby="ae-survey-title">
+    <div class="ln-stage" data-pin-stage>
+      <div class="ln-section-copy">
+        <small>THE ARCHITECTURE / KOCHI</small><h2 id="ae-survey-title">Two towers.<br><em>One shoreline.</em></h2>
+        <p>Curved limestone, planted balconies and the changing light of the estuary. Two buildings shaped by where they stand.</p>
+        <a class="text-link" href="./architecture.html">Read the architecture <span aria-hidden="true">↗</span></a>
+        <a class="text-link" href="./explore.html">Explore the interactive masterplan <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="ln-section-model">
+        <figure class="ae-survey-frame" data-reference-gesture>
+          ${architectureViews.map(([label,file,alt],i)=>`<img src="${img(file)}" alt="${alt}" data-survey-image="${i}" ${i?'aria-hidden="true"':''} loading="lazy" decoding="async">`).join('')}
+          <div class="ae-survey-model" data-ae-survey-model aria-hidden="true"><span class="model-status"></span></div>
+          <span class="ae-survey-grid" aria-hidden="true"><i></i><i></i><i></i></span>
+          <figcaption><span data-reference-count>01 / 03</span><span data-ae-survey-caption>${architectureViews[0][3]}</span></figcaption>
+        </figure>
+        <nav class="reference-chapters" aria-label="Architecture perspectives">${architectureViews.map(([label],i)=>`<button type="button" data-reference-chapter="${i}" aria-pressed="${i===0}" aria-label="${label}"><b>0${i+1}</b><span>${label}</span></button>`).join('')}</nav>
+      </div>
+      <div class="ln-scene-meter" aria-hidden="true"><i></i></div>
+    </div>
+  </section>`;
+}
 function aetherPlan(){return `<section class="ln-scene ln-ae-plan" data-ln-scene="ae-plan"><div class="ln-stage" data-pin-stage><div class="ln-plan-copy"><small>THE HOME, LAYER BY LAYER</small><h2>Room for<br><em>your world.</em></h2><p>From the first outline to the way a room connects. Discover a conceptual home as a relationship between space, furniture and the outdoors.</p><div class="ln-plan-legend"><span>01 / THE FOOTPRINT</span><span>02 / THE ROOMS</span><span>03 / THE EVERYDAY</span></div><a class="text-link" href="./residence-1201.html">Walk through the plan <span>↗</span></a></div><div class="ln-plan-assembly" data-ln-pointer="plan"><div class="ln-plan-sheet ln-plan-ground">${floorSvg}</div><div class="ln-plan-sheet ln-plan-walls">${floorSvg}</div><div class="ln-plan-sheet ln-plan-life">${floorSvg}</div><span class="ln-plan-measure">YOUR LIFE / A NEW PERSPECTIVE</span></div></div></section>`;}
 function aetherDay(){return `<section class="ln-scene ln-ae-day" data-ln-scene="ae-day"><div class="ln-stage" data-pin-stage><div class="ln-day-photo"><img src="${img('aether-dawn.webp')}" alt="AETHER's original waterfront architecture and the light over the water" loading="lazy" decoding="async"><i aria-hidden="true"></i></div><div class="ln-day-clock" aria-hidden="true"><svg viewBox="0 0 600 600"><circle cx="300" cy="300" r="270"/><path d="M300 30V570M30 300H570"/></svg><i></i></div><div class="ln-day-copy"><small>THE DAY FINDS ITS OWN RHYTHM</small><h2>Light moves.<br><em>Life follows.</em></h2><p>Morning across the terrace. An afternoon by the water. The city finding its evening glow.</p><a class="text-link" href="./landscape.html">The world around you <span>↗</span></a></div><div class="ln-day-hours"><span>06:30 / FIRST LIGHT</span><span>12:00 / OPEN HORIZON</span><span>19:30 / HOME AGAIN</span></div></div></section>`;}
 function aetherLife(){return `<section class="ln-ae-life" data-ln-flow="ae-life"><header><small>MORE ROOM FOR THE WAY YOU LIVE</small><h2>Step out.<br><em>Stay connected.</em></h2><p>A shared landscape.<br>A life with its own rhythm.</p></header><div class="ln-life-rail">${[['THE LANDSCAPE','Room to breathe.','landscape.webp','landscape.html'],['WELLBEING','A little more balance.','wellbeing.webp','wellbeing.html'],['THE WATERFRONT CLUB','A shared rhythm.','pool.webp','club.html']].map((c,i)=>`<a href="./${c[3]}" class="ln-life-card"><figure><img src="${img(c[2])}" alt="${c[1]} — illustrative AETHER lifestyle" loading="lazy" decoding="async"><span>0${i+1}</span></figure><div><small>${c[0]}</small><h3>${c[1]} <span>↗</span></h3></div></a>`).join('')}</div></section>`;}
 function aetherMaterial(){return `<section class="ln-ae-material" data-ln-flow="ae-material"><div class="ln-material-title"><small>A TACTILE LANGUAGE</small><h2>Quiet materials.<br><em>A lasting feeling.</em></h2></div><div class="ln-material-panels">${[['01 / MINERAL','Light, held in stone.','aether-facade.webp'],['02 / CRAFT','Warmth in every detail.','craft.webp'],['03 / HOME','Room to settle in.','aether-interior.webp']].map((c,i)=>`<figure style="--material:${i}"><img src="${img(c[2])}" alt="${c[1]}" loading="lazy" decoding="async"><figcaption><small>${c[0]}</small><h3>${c[1]}</h3></figcaption></figure>`).join('')}</div><a class="text-link" href="./architecture.html">Explore the material palette <span>↗</span></a></section>`;}
+
+function mountArchitecturalSurvey(scene,engine,pinned) {
+  const host=scene.querySelector('[data-ae-survey-model]'),caption=scene.querySelector('[data-ae-survey-caption]');
+  const images=[...scene.querySelectorAll('[data-survey-image]')];
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  let model,dead=false,current=-1;
+  const controls=bindSceneChapters(scene,engine,[0,.5,1],(p,still,index)=>{
+    if(current!==index){
+      current=index;
+      caption.textContent=architectureViews[index][3];
+      images.forEach((image,i)=>image.setAttribute('aria-hidden',String(index!==i)));
+    }
+    scene.style.setProperty('--scene-p',p);
+    model?.progress(segment(p,.25,.75));
+  },pinned);
+  const warm=new IntersectionObserver(async entries=>{
+    if(!entries.some(entry=>entry.isIntersecting))return;
+    warm.disconnect();
+    if(reduced.matches||navigator.connection?.saveData)return;
+    try{
+      const {createSpatialStory}=await import('./spatial-story.js');
+      if(dead||reduced.matches)return;
+      model=createSpatialStory(host,{type:'towers',survey:true});
+      model.progress(segment(controls.progress(),.25,.75));
+    }catch{host.classList.add('reference-fallback');}
+  },{rootMargin:'500px'});
+  warm.observe(scene);
+  engine.onDispose(()=>{dead=true;warm.disconnect();model?.dispose();});
+}
 
 /** Compose only the two top-tier homes. This changes real reading/tab order. */
 export function composeLuxury(root,id){
@@ -47,7 +102,7 @@ export function composeLuxury(root,id){
   }else if(id===9){
     root.querySelector('.orbital-gallery')?.after(fragment(aetherWord()));
     root.querySelector('.ae-collections')?.after(fragment(aetherSection()));
-    const depth=root.querySelector('.ae-depth-chapter');depth?.after(fragment(aetherPlan()));
+    root.querySelector('.image-plan-story')?.after(fragment(aetherPlan()));
     root.querySelector('.ae-elevation-note')?.before(fragment(aetherDay()+aetherLife()));
     root.querySelector('.v3-journal-teaser')?.before(fragment(aetherMaterial()));
   }
@@ -82,8 +137,7 @@ export function mountLuxury(root,engine,{home,id}){
       const words=[...scene.querySelectorAll('h2>span')],orbit=scene.querySelector('.ln-ae-word-orbit');channels+=7;
       bind(scene,(p,reduced,wide)=>{const q=reduced ? .5 :smooth(p);words.forEach((word,i)=>{word.style.translate=`${wide?(q-.5)*(i?-20:18):0}vw 0`;set(word,'--word-fill',segment(q,i*.18,.5+i*.18));});orbit.style.transform=`rotateX(55deg) rotateZ(${q*150}deg)`;set(scene,'--scene-p',q);});
     }else if(kind==='ae-section'){
-      const model=scene.querySelector('.ln-building'),floors=[...scene.querySelectorAll('.ln-building-floor')];channels+=18;
-      bind(scene,(p,reduced,wide)=>{const q=reduced?1:smooth(segment(p,.05,.85));floors.forEach((floor,i)=>{const local=reduced?1:smooth(segment(q,i*.05,.55+i*.05));floor.style.transform=`translate3d(${(1-local)*(i%2?-42:42)}px,${(1-local)*-i*(wide?34:12)}px,${i*45+(1-local)*i*(wide?48:18)}px)`;});model.style.transform=`translateY(${wide?30+(1-q)*140:25}px) rotateX(${wide?58-q*7:57}deg) rotateZ(${wide?-34+q*18:-28}deg) scale3d(${wide ? .42+q*.46 : .8},${wide ? .42+q*.46 : .8},${wide ? .42+q*.46 : .8})`;set(scene,'--scene-p',q);});
+      mountArchitecturalSurvey(scene,engine,media);channels+=7;
     }else if(kind==='ae-plan'){
       const sheets=[...scene.querySelectorAll('.ln-plan-sheet')],assembly=scene.querySelector('.ln-plan-assembly');channels+=11;
       scene.querySelectorAll('.ln-floor-outline path,.ln-floor-furniture path').forEach(path=>path.setAttribute('pathLength','1'));
@@ -120,7 +174,7 @@ function mountChapterNavigation(root,engine,id,media){
   const definitions=id===8?[
     ['.motion-opening','The watch'],['.ln-ora-time','Personal time'],['.ln-ora-light','Material light'],['.ln-ora-mechanics','Inside the movement'],['.ln-ora-edit','Your own rhythm'],['.ln-ora-craft','The details'],['.ln-ora-care','Care and attention']
   ]:[
-    ['.ae-arrival','The waterfront'],['.ln-ae-word','A different perspective'],['.ln-ae-section','Architecture layers'],['.ln-ae-plan','Room by room'],['.ln-ae-day','The changing light'],['.ln-ae-life','A shared rhythm'],['.ln-ae-material','The material palette']
+    ['.reference-panorama','The waterfront'],['.ln-ae-word','A different perspective'],['.ln-ae-section','The two towers'],['.ln-ae-plan','Room by room'],['.ln-ae-day','The changing light'],['.ln-ae-life','A shared rhythm'],['.ln-ae-material','The material palette']
   ];
   const chapters=definitions.map(([selector,label])=>({element:root.querySelector(selector),label})).filter(x=>x.element);
   const nav=document.createElement('nav');nav.className='ln-story-index';nav.setAttribute('aria-label','Story chapters');

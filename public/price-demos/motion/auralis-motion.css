@@ -269,3 +269,49 @@ body[data-motion-brand="6"] [data-auralis-motion="room"] .space-index>p:not(.spa
   body[data-motion-brand="6"] .property-arrival-visual.auralis-window>.property-photo-inset,
   body[data-motion-brand="6"] .dining-hero-visual.auralis-window>div{translate:none}
 }
+.footer.auralis-meadow-footer {padding-top:0;background:#254e3f;color:#e8eee1}
+.auralis-meadow {
+  position:relative;
+  isolation:isolate;
+  min-height:clamp(390px,46vw,690px);
+  margin:0 -8.15% clamp(18px,4vw,72px);
+  padding:clamp(47px,8vw,110px) 6% clamp(145px,20vw,275px);
+  overflow:clip;
+  background:radial-gradient(ellipse at 71% 5%,#f4ead5,transparent 54%),linear-gradient(#eff0e4,#d7e1d1 67%,#254e3f);
+  color:#244437;
+}
+.auralis-meadow-canvas,.auralis-meadow-fallback {position:absolute;inset:0;width:100%;height:100%;display:block;z-index:-1}
+.auralis-meadow-canvas {opacity:0}
+.auralis-meadow[data-meadow-ready=true] .auralis-meadow-canvas {opacity:1}
+.auralis-meadow[data-meadow-ready=true] .auralis-meadow-fallback {visibility:hidden}
+.auralis-meadow-copy {max-width:880px;margin-inline:auto;text-align:center}
+.auralis-meadow-copy .eyebrow {color:#3b6252;font-size:10px;letter-spacing:.14em}
+.auralis-meadow-copy h2 {margin:.16em auto .12em;color:#244437;font-size:clamp(58px,8vw,136px);font-weight:500;line-height:.88;letter-spacing:-.07em;text-wrap:balance}
+.auralis-meadow-copy h2 em {font:400 italic 1em/.85 Georgia,serif;color:#4a6a51;letter-spacing:-.08em}
+.footer.auralis-meadow-footer .auralis-meadow-copy p {margin:16px auto;color:#3d5d51;font-size:clamp(13px,1.35vw,18px);line-height:1.55;max-width:37ch}
+.footer.auralis-meadow-footer .auralis-meadow-cta {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:24px;
+  min-height:44px;
+  padding:0 18px;
+  border:1px solid #254e3f;
+  border-radius:2px;
+  color:#f3f4e9;
+  background:#254e3f;
+  font-size:12px;
+  font-weight:600;
+  transition:background-color .2s,color .2s;
+}
+.footer.auralis-meadow-footer .auralis-meadow-cta:hover {background:#e2ead9;color:#254e3f}
+.footer.auralis-meadow-footer .auralis-meadow-cta:focus-visible {outline:2px solid #254e3f;outline-offset:4px}
+.footer.auralis-meadow-footer .footer-main {gap:clamp(25px,4vw,60px)}
+.footer.auralis-meadow-footer :is(.footer-main a,.footer-main .eyebrow,.footer-bottom a) {color:#eef2e8}
+.footer.auralis-meadow-footer .footer-links a {display:block;padding-block:5px;font-size:12px;line-height:1.4}
+.footer.auralis-meadow-footer .footer-main p,.footer.auralis-meadow-footer .footer-main .footer-note p {color:#d5e2d1!important}
+.footer.auralis-meadow-footer .footer-bottom {border-color:#c7dccc53;color:#d5e2d1;font-size:10px}
+@media(max-width:700px) {
+  .auralis-meadow {min-height:0;padding-block:56px 145px}
+  .auralis-meadow-copy h2 {font-size:clamp(48px,12.4vw,78px)}
+}

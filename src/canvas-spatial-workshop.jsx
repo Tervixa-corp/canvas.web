@@ -1,43 +1,63 @@
 import React,{useEffect,useRef,useState} from 'react';
+import {AnimatePresence,motion} from 'framer-motion';
 import {useCanvasMotion} from './canvas-motion';
 import './canvas-spatial-workshop.css';
-const clamp=n=>Math.max(0,Math.min(1,n));
+
 const chapters=[
-  ['01 / THE STRUCTURE','A place for every idea.','Pages, content and the important journeys. We begin with what your website needs to do.'],
-  ['02 / THE CHARACTER','Give the idea a shape.','Type, colour, space and motion. A considered visual language that belongs to your brand.'],
-  ['03 / THE CONNECTIONS','Beauty, layer by layer.','A thoughtful experience outside. The right connections and features when included in your quote.'],
-  ['04 / EVERY SCREEN','Your world. Everywhere.','A connected experience across desktop and mobile, with care for the details in between.']
+  {name:'Brief',title:'Start with what people need.',copy:'For a boutique stay, that means finding a room, understanding the place and asking about a visit.',proof:'A clear brief',detail:'Find a room • Explore the property • Enquire'},
+  {name:'Design',title:'Make the experience feel right.',copy:'The design gives the property a voice. Photography, a readable type scale and a simple route to the rooms do the work.',proof:'An editorial direction',detail:'Warm materials • Quiet typography • Room photography'},
+  {name:'Build',title:'Turn a good idea into a working site.',copy:'Build the pages and enquiry flow so guests can explore comfortably from a desktop or a phone.',proof:'A website people can use',detail:'Responsive pages • Stay enquiries'},
+  {name:'Launch',title:'Give the finished work a home.',copy:'Review the site together, agree the final details and connect its address when you’re ready to go live.',proof:'A site ready to share',detail:'Final review • Domain setup • Included care'},
 ];
+const clamp=p=>Math.max(0,Math.min(1,p));
+
 export function CanvasSpatialWorkshop(){
-  const {enabled}=useCanvasMotion(),track=useRef(null),stage=useRef(null),drawing=useRef(null);
-  const [active,setActive]=useState(0),[ready,setReady]=useState(false);
+  const {enabled}=useCanvasMotion(),track=useRef(null),activeRef=useRef(0),jump=useRef(()=>{});
+  const [active,setActive]=useState(0);
+  const change=index=>{if(activeRef.current!==index){activeRef.current=index;setActive(index);}};
   useEffect(()=>{
-    const root=track.current,viewport=stage.current,canvas=drawing.current;if(!root||!viewport||!canvas)return;
-    let scene=null,dead=false,frame=0,visible=false,started=false,needsMeasure=true,top=0,travel=1,pose=0,target=0;
-    let bounds=null,width=1,height=1,px=0,py=0,tx=0,ty=0,last=0;
-    const fine=matchMedia('(hover:hover) and (pointer:fine)'),wide=matchMedia('(min-width:901px) and (min-height:701px)');
-    const saveData=Boolean(navigator.connection?.saveData);
-    function measure(){const r=root.getBoundingClientRect(),b=canvas.parentElement.getBoundingClientRect();top=r.top+scrollY;travel=wide.matches?Math.max(1,root.offsetHeight-viewport.offsetHeight):root.offsetHeight+innerHeight*.65;width=b.width;height=b.height;bounds=null;needsMeasure=false;scene?.resize(width,height);}
-    function tick(time){frame=0;if(dead||!visible||document.hidden)return;if(time-last<(innerWidth<700?32.6:16)){request();return;}last=time;if(needsMeasure)measure();target=enabled?clamp((scrollY-top+(wide.matches?0:innerHeight*.7))/travel):.32;pose+=(target-pose)*.2;px+=(tx-px)*.18;py+=(ty-py)*.18;if(Math.abs(pose-target)<.0003)pose=target;const index=enabled?Math.min(3,Math.floor(pose*3.999)):0;setActive(old=>old===index?old:index);viewport.style.setProperty('--assembly-progress',String(pose));if(scene&&!scene.render(pose,{x:px,y:py})){scene.dispose();scene=null;setReady(false);}if(Math.abs(pose-target)+Math.abs(px-tx)+Math.abs(py-ty)>.001)request();}
-    function request(){if(!frame&&!dead&&visible&&!document.hidden)frame=requestAnimationFrame(tick);}
-    function resize(){needsMeasure=true;request();}
-    function scroll(){bounds=null;request();}
-    function move(e){if(!enabled||!fine.matches)return;if(!bounds)bounds=viewport.getBoundingClientRect();tx=Math.max(-1,Math.min(1,(e.clientX-bounds.left)/bounds.width*2-1));ty=Math.max(-1,Math.min(1,(e.clientY-bounds.top)/bounds.height*2-1));request();}
-    function leave(){tx=ty=0;bounds=null;request();}
-    function visibility(){if(document.hidden){cancelAnimationFrame(frame);frame=0;}else{needsMeasure=true;request();}}
-    async function load(){if(started||dead||saveData)return;started=true;try{const {createAssemblyScene}=await import('./assembly-scene');if(dead)return;scene=createAssemblyScene(canvas);measure();if(!scene.render(enabled?pose:.32))throw new Error('Scene unavailable');setReady(true);request();}catch{scene?.dispose();scene=null;if(!dead)setReady(false);}}
-    const intersection=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible){load();request();}else{cancelAnimationFrame(frame);frame=0;}},{rootMargin:'100px'});intersection.observe(root);
-    const sizing=new ResizeObserver(resize);sizing.observe(viewport);
-    window.addEventListener('scroll',scroll,{passive:true});window.addEventListener('resize',resize,{passive:true});wide.addEventListener('change',resize);
-    viewport.addEventListener('pointermove',move,{passive:true});viewport.addEventListener('pointerleave',leave);document.addEventListener('visibilitychange',visibility);
-    measure();
-    return()=>{dead=true;cancelAnimationFrame(frame);intersection.disconnect();sizing.disconnect();scene?.dispose();window.removeEventListener('scroll',scroll);window.removeEventListener('resize',resize);wide.removeEventListener('change',resize);viewport.removeEventListener('pointermove',move);viewport.removeEventListener('pointerleave',leave);document.removeEventListener('visibilitychange',visibility);};
+    const el=track.current;if(!el)return;
+    const wide=matchMedia('(min-width: 941px) and (min-height: 730px)');
+    let frame=0,holdUntil=0,visible=true;
+    const stage=el.firstElementChild;
+    function paint(time){
+      frame=0;if(!visible||document.hidden)return;
+      const r=el.getBoundingClientRect();
+      const sticky=wide.matches&&enabled;
+      const p=sticky?clamp(-r.top/Math.max(1,r.height-stage.offsetHeight)):clamp((innerHeight-r.top)/(r.height+innerHeight*.36));
+      el.style.setProperty('--workshop-p',p.toFixed(4));
+      if(sticky&&time>=holdUntil&&r.top<=0&&r.bottom>=stage.offsetHeight-2)change(Math.min(chapters.length-1,Math.floor(p*chapters.length)));
+    }
+    function schedule(){if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(paint);}
+    jump.current=index=>{
+      change(index);
+      if(wide.matches&&enabled){
+        holdUntil=performance.now()+600;
+        window.scrollTo({top:scrollY+el.getBoundingClientRect().top+Math.max(0,el.offsetHeight-stage.offsetHeight)*(index+.16)/chapters.length,behavior:'smooth'});
+      }
+    };
+    const io=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)schedule();},{rootMargin:'120px 0px'});
+    io.observe(el);
+    addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule,{passive:true});document.addEventListener('visibilitychange',schedule);
+    schedule();return()=>{jump.current=()=>{};io.disconnect();cancelAnimationFrame(frame);removeEventListener('scroll',schedule);removeEventListener('resize',schedule);document.removeEventListener('visibilitychange',schedule);el.style.removeProperty('--workshop-p');};
   },[enabled]);
-  return <section className={'ch-assembly-track'+(enabled?'':' is-static')} ref={track} aria-label="A website, in every dimension">
-    <div className="ch-assembly-stage" ref={stage}><div className="ch-assembly-top"><span>THE CANVAS WORKSHOP / A DIMENSIONAL STUDY</span><span>YOUR SCROLL. THE NEXT PERSPECTIVE.</span></div>
-      <div className="ch-assembly-copy"><p>{chapters[active][0]}</p><h2>{chapters[active][1]}</h2><p>{chapters[active][2]}</p><a href="#/how">How we bring it together <span aria-hidden="true">↗</span></a></div>
-      <div className={'ch-assembly-art'+(ready?' is-ready':'')} aria-hidden="true"><div className="ch-assembly-fallback"><i/><i/><i/><b>canvas.</b><span>YOUR IDEA, TAKING SHAPE.</span></div><canvas ref={drawing}/></div>
-      <div className="ch-assembly-bottom"><span>STRUCTURE. CHARACTER. CONNECTION. POSSIBILITY.</span><div>{chapters.map((c,i)=><span key={c[0]} className={i===active?'is-active':''}>{String(i+1).padStart(2,'0')}<i/></span>)}</div></div><div className="ch-assembly-meter" aria-hidden="true"><i/></div>
-    </div>
+  const item=chapters[active];
+  return <section ref={track} className="cx-workshop" aria-labelledby="cx-workshop-title">
+    <div className="cx-workshop-stage"><div className="ch-wrap cx-workshop-inner">
+      <div className="cx-workshop-label"><p className="cx-eyebrow"><i/> 03 / HOW WE BUILD</p><span>EXAMPLE BRIEF: STILLWATER HOUSE</span></div>
+      <div className="cx-workshop-layout">
+        <div className="cx-workshop-copy"><h2 id="cx-workshop-title">From the first brief to <em>the live site.</em></h2>
+          <AnimatePresence initial={false} mode="wait"><motion.div key={item.name} className="cx-workshop-step-copy" initial={enabled?{opacity:0,y:8}:false} animate={{opacity:1,y:0}} exit={enabled?{opacity:0,y:-6}:undefined} transition={{duration:enabled?.2:0}}><h3>{item.title}</h3><p>{item.copy}</p></motion.div></AnimatePresence>
+          <a href="#/how" className="ch-text-link">See how it works <span aria-hidden="true">↗</span></a>
+        </div>
+        <div className="cx-workshop-art" data-step={active} aria-hidden="true">
+          <div className="cx-workshop-paper"><div className="cx-workshop-paper-top"><span>STILLWATER HOUSE</span><span>0{active+1} / 04</span></div><div className="cx-workshop-media">
+            <img src="/price-demos/previews/3.jpg" alt="" loading="lazy" decoding="async" width="640" height="430"/>
+            <div className="cx-workshop-blueprint"><i/><i/><i/><i/></div>
+          </div><div className="cx-workshop-paper-foot"><b>{item.proof}</b><span>{item.detail}</span></div></div>
+        </div>
+      </div>
+      <div className="cx-workshop-tabs" role="group" aria-label="Explore the website build stages">{chapters.map(({name},i)=><button type="button" key={name} aria-pressed={i===active} onClick={()=>jump.current(i)}><span>{String(i+1).padStart(2,'0')}</span>{name}<i aria-hidden="true"/></button>)}</div>
+    </div></div>
   </section>;
 }

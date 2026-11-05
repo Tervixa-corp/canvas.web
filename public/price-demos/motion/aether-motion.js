@@ -16,13 +16,9 @@ export function composeHome(root,c){
   const gallery=root.querySelector('[data-orbital-gallery]');if(gallery)root.querySelector('.ae-arrival').after(gallery);
   gallery?.querySelectorAll('img').forEach(img=>{if(/\/garden\.webp(?:\?|$)/.test(img.getAttribute('src')))img.src=asset('aether-dawn.webp');});
   root.querySelector('.motion-stack-section')?.replaceWith(markup(collections(c)));
-  const depth=root.querySelector('.motion-opening'),plan=root.querySelector('.image-plan-story');
-  if(depth){
-    depth.classList.add('ae-depth-chapter');depth.setAttribute('aria-label','AETHER architectural construction study');
-    const title=depth.querySelector('h1');if(title){const replacement=document.createElement('h2');replacement.className=title.className;replacement.innerHTML='<span>A level.</span><span>A whole world.</span>';title.replaceWith(replacement);}
-    const lead=depth.querySelector('.motion-hero-lead');if(lead){lead.querySelector('p').textContent='See the architecture from the waterfront to your floor. A whole made from individual perspectives.';lead.querySelector('a').href='./explore.html';lead.querySelector('a').innerHTML='Explore in three dimensions <span>↗</span>';}
-    if(plan)plan.after(depth);
-  }
+  // The actual twin tower study now follows the collections; there is a single
+  // architecture viewer on the home page.
+  root.querySelector('.motion-opening')?.remove();
   const journal=root.querySelector('.v3-journal-teaser,.v3-journal,.v3-journal-section,.journal-section');
   const closing=root.querySelector('.closing');(journal||closing)?.before(markup(note()));
 }

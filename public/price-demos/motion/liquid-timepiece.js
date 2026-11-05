@@ -79,24 +79,24 @@ export function mountLiquidTimepiece(host,{signal}={}){
   const events=new AbortController();
   let visible=false,disposed=false,frame=0,last=0,p=0,targetX=0,targetY=0,x=0,y=0,hover=0;
   const schedule=()=>{if(!frame&&!disposed&&visible&&!document.hidden)frame=requestAnimationFrame(render);};
-  const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;resizeDrawingBuffer(renderer,w,h,{maxDpr:innerWidth<700?1.2:1.5,compact:innerWidth<700});camera.aspect=w/h;camera.updateProjectionMatrix();schedule();};
+  const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;resizeDrawingBuffer(renderer,w,h,{maxDpr:innerWidth<700?1.2:1.5,compact:innerWidth<700});camera.aspect=w/h;camera.position.z=Math.max(6.1,5.65/camera.aspect);camera.updateProjectionMatrix();schedule();};
   const sizing=new ResizeObserver(resize);sizing.observe(host);
   const visibility=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)schedule();else{cancelAnimationFrame(frame);frame=0;}},{rootMargin:'40px'});visibility.observe(host);
   function render(time){
     frame=0;if(disposed||!visible||document.hidden)return;
     if(!reduced.matches&&time-last<33){schedule();return;}last=time;
     x+=(targetX-x)*.08;y+=(targetY-y)*.08;
-    uniforms.uFlow.value=reduced.matches?0:time*.00028;
+    uniforms.uFlow.value=reduced.matches?0:p*5.7+x*1.2-y*.8;
     uniforms.uResolve.value=p;
     grainUniforms.uPointer.value.set(x,-y);
     grainUniforms.uPressure.value+=(hover-grainUniforms.uPressure.value)*.08;
     group.rotation.x=.82-p*.72+y*.18;group.rotation.y=-.55+p*1.15+x*.24;group.rotation.z=-.2+p*.34;
-    group.position.x=.5+p*.36;group.position.y=.02+p*.12;
+    group.position.x=(p-.5)*.24;group.position.y=.02+p*.12;
     group.scale.setScalar(1+p*.09);
     echo.position.z=-.34-p*.18;echo.rotation.z=p*1.2;line.position.z=.05+p*.13;
     renderer.render(scene,camera);
     if(host.dataset.ready!=='true')host.dataset.ready='true';
-    if(!reduced.matches||Math.abs(targetX-x)+Math.abs(targetY-y)>.002)schedule();
+    if(!reduced.matches&&Math.abs(targetX-x)+Math.abs(targetY-y)+Math.abs(hover-grainUniforms.uPressure.value)>.002)schedule();
   }
   const dispose=()=>{
     if(disposed)return;disposed=true;cancelAnimationFrame(frame);events.abort();sizing.disconnect();visibility.disconnect();
