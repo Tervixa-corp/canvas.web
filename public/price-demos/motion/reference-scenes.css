@@ -16,8 +16,13 @@ section.reference-scrub{height:420svh;background:#e2e5e9;color:#132238}
 .reference-car-frame{position:absolute;inset:0;z-index:2;overflow:hidden;transform:translate3d(0,8vh,0) scale(.66);transform-origin:50% 50%;background:#bfc9d6;border-radius:28px;box-shadow:0 20px 70px #2337521a;will-change:transform}
 .reference-car-host{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 32%,#c1cddc,#a4b2c3);overflow:hidden}
 .reference-car-host canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
-.reference-car-poster{width:100%;height:100%;object-fit:cover;display:block;opacity:1}
-.reference-car-host[data-ready=true]>.reference-car-poster{opacity:0;transition:opacity .45s}
+.reference-car-posters{position:absolute;inset:0;transition:opacity .45s}
+.reference-car-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .38s}
+.reference-car-poster:first-child{opacity:1}
+.reference-car-host[data-poster="1"] .reference-car-poster:nth-child(2),.reference-car-host[data-poster="2"] .reference-car-poster:nth-child(3){opacity:1}
+.reference-car-host[data-ready=true]>.reference-car-posters{opacity:0}
+.reference-scrub-stage:has(.reference-car-host:not([data-ready=true])) .reference-scrub-captions article{color:#fff;text-shadow:0 2px 12px #07111e}
+.reference-scrub-stage:has(.reference-car-host:not([data-ready=true])) .reference-scrub-captions article p{color:#f2f5ff}
 .reference-car-host[data-ready=true]>.model-status{display:none}
 .reference-car-host .model-status{position:absolute;z-index:4;left:28px;bottom:25px;font:500 10px/1.4 sans-serif;letter-spacing:.06em;color:#17263c}
 .reference-frame-cross{position:absolute;z-index:5;color:#3e526d;font-size:22px;line-height:1;pointer-events:none}

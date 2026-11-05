@@ -8,6 +8,7 @@ export async function applyFlagshipMotion(root='public/price-demos') {
       if (!file.endsWith('.html')) continue;
       const path=resolve(folder,file);let source=await readFile(path,'utf8');
       if (id===7) source=source.replace(/<script type="module" src="\.\/motion\.js"><\/script>/g,'');
+      if(id===7&&file==='index.html'&&!source.includes('veloce-opening.glb'))source=source.replace('</head>','<link rel="preload" as="fetch" type="model/gltf-binary" href="/price-demos/7/assets/car-optimized/veloce-opening.glb" crossorigin="anonymous" fetchpriority="low" media="(prefers-reduced-motion: no-preference)"></head>');
       if (!source.includes('/price-demos/motion/choreography.css')) source=source.replace('</head>','<link rel="stylesheet" href="/price-demos/motion/choreography.css"></head>');
       if (id===9 && !source.includes('/price-demos/motion/orbital-gallery.css')) source=source.replace('</head>','<link rel="stylesheet" href="/price-demos/motion/orbital-gallery.css"></head>');
       const brand={5:'atlas',6:'auralis',7:'veloce',8:'ora',9:'aether'}[id];

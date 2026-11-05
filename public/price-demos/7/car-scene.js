@@ -3,17 +3,21 @@ import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {resizeDrawingBuffer} from '/price-demos/motion/render-budget.js';
 
-// Parse once per document. The optimized geometry needs no runtime decoder,
-// WASM, worker, or external script. Preserve paint/material names for controls.
-let source;
+// Each edition is parsed once per document. The opening uses a lighter
+// silhouette; the configurator still uses the full geometry and materials.
+const sources=new Map();
 const listeners = new Set();
-function sourceCar() {
-  if (!source) {
+function sourceCar(opening=false) {
+  const url=(opening?new URL('./assets/car-optimized/veloce-opening.glb',import.meta.url):new URL('./assets/car-optimized/veloce.glb',import.meta.url)).href;
+  if (!sources.has(url)) {
     const manager = new THREE.LoadingManager();
     manager.onProgress = (_, loaded, total) => listeners.forEach(fn => fn(`Loading 3D assets · ${loaded}/${total}`));
-    source = new GLTFLoader(manager).loadAsync(new URL('./assets/car-optimized/veloce.glb', import.meta.url).href).catch(error => { source = null; throw error; });
+    const model=new GLTFLoader(manager).loadAsync(url,event=>{
+      if(event.lengthComputable&&event.total)listeners.forEach(fn=>fn(`Loading 3D model · ${Math.min(99,Math.round(event.loaded/event.total*100))}%`));
+    }).catch(error=>{sources.delete(url);throw error});
+    sources.set(url,model);
   }
-  return source;
+  return sources.get(url);
 }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -97,7 +101,7 @@ export async function mountCar(host, options = {}) {
   window.addEventListener('pagehide',leave); window.addEventListener('pageshow',restore);
   detached.observe(host.closest('main') || host.parentElement,{childList:true,subtree:true});
   try {
-    const gltf = await sourceCar(); if (disposed) return null;
+    const gltf = await sourceCar(options.scrollDriven===true); if (disposed) return null;
     if (!host.isConnected) { cancel(); return null; }
     car = gltf.scene.clone(true);
     car.traverse(o => { if (!o.isMesh) return;

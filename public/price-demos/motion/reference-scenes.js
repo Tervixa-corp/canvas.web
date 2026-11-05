@@ -20,7 +20,11 @@ function veloce() {
       <h1 class="reference-scrub-title" id="reference-veloce-title"><span>VELOCE</span><span>VX—01</span></h1>
       <div class="reference-car-frame">
         <div class="reference-car-host" data-reference-car data-car="scrub" data-paint="#1b324c">
-          <img src="${image('launch-studio.webp')}" alt="Veloce VX–01 electric grand touring concept" fetchpriority="high" class="reference-car-poster">
+          <div class="reference-car-posters">
+            <img src="${image('launch-studio.webp')}" alt="Veloce VX–01 electric grand touring concept" fetchpriority="high" class="reference-car-poster">
+            <img src="${image('precision-macro.webp')}" alt="" loading="lazy" fetchpriority="low" class="reference-car-poster">
+            <img src="${image('cabin.webp')}" alt="" loading="lazy" fetchpriority="low" class="reference-car-poster">
+          </div>
           <span class="model-status" role="status">Preparing the live vehicle study…</span>
         </div>
         <span class="reference-frame-cross reference-frame-cross-a" aria-hidden="true">+</span><span class="reference-frame-cross reference-frame-cross-b" aria-hidden="true">+</span>
@@ -115,6 +119,7 @@ function mountCar(section,engine){
       note.setAttribute('aria-hidden',String(!visible));note.inert=!visible;
     });
     section.style.setProperty('--reference-progress',progress);
+    host.dataset.poster=String(reduced?0:progress>=.68?2:progress>=.45?1:0);
     api?.progress?.(smooth(segment(progress,.04,.98)));
   },{pin:true});
   const begin=async()=>{try{const mod=await import('../7/car-scene.js');if(dead)return;api=await mod.mountCar(host,{scrollDriven:true,fitToViewport:true,signal:engine.signal});if(dead)api?.dispose?.();else api?.progress?.(progress);}catch{host.classList.add('reference-fallback');host.querySelector('.model-status').textContent='Explore the complete concept below.';}};
