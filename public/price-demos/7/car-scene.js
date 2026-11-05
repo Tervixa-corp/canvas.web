@@ -8,13 +8,18 @@ import {resizeDrawingBuffer} from '/price-demos/motion/render-budget.js';
 const sources=new Map();
 const listeners = new Set();
 function sourceCar(opening=false) {
-  const url=(opening?new URL('./assets/car-optimized/veloce-opening.glb',import.meta.url):new URL('./assets/car-optimized/veloce.glb',import.meta.url)).href;
+  const url=(opening?new URL('./assets/car-optimized/veloce-opening-meshopt.glb',import.meta.url):new URL('./assets/car-optimized/veloce.glb',import.meta.url)).href;
   if (!sources.has(url)) {
     const manager = new THREE.LoadingManager();
     manager.onProgress = (_, loaded, total) => listeners.forEach(fn => fn(`Loading 3D assets · ${loaded}/${total}`));
-    const model=new GLTFLoader(manager).loadAsync(url,event=>{
-      if(event.lengthComputable&&event.total)listeners.forEach(fn=>fn(`Loading 3D model · ${Math.min(99,Math.round(event.loaded/event.total*100))}%`));
-    }).catch(error=>{sources.delete(url);throw error});
+    const model=(async()=>{
+      const loader=new GLTFLoader(manager);
+      // The compact opening is decoded locally without a WASM or worker policy change.
+      if(opening)loader.setMeshoptDecoder((await import('./vendor/meshopt-decoder-reference.js')).MeshoptDecoder);
+      return loader.loadAsync(url,event=>{
+        if(event.lengthComputable&&event.total)listeners.forEach(fn=>fn(`Loading 3D model · ${Math.min(99,Math.round(event.loaded/event.total*100))}%`));
+      });
+    })().catch(error=>{sources.delete(url);throw error});
     sources.set(url,model);
   }
   return sources.get(url);
