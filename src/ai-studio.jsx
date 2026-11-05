@@ -6,6 +6,8 @@ import {checkout,date} from './commerce';
 import {DemoPreview} from './folder-demos';
 import './ai-studio.css';
 import {AiWorkbench} from './ai-workbench';
+import {PromptComposer} from './workspace-ui';
+import {uploadFile} from './file-transfer';
 import {cloudflareModelKeys} from '../shared/ai-models';
 import {creditQuote,creditText,aiCreditRate} from '../shared/ai-usage.js';
 
@@ -19,6 +21,7 @@ const ideas=[
  ['Café','Create a welcoming café website with a menu, opening hours, a location section and a WhatsApp enquiry link. Use warm colours and a clean mobile layout.'],
  ['A fresh look','Improve the existing page with clearer headings, better spacing, a modern light colour palette and a mobile-friendly layout. Preserve its content and working links.']
 ];
+function startPrompt(){try{const saved=sessionStorage.getItem('canvas-start-prompt')||'';if(saved.startsWith('{')){try{const data=JSON.parse(saved);if(typeof data.prompt==='string')return data.prompt.slice(0,3000);}catch{}}return saved.slice(0,3000);}catch{return '';}}
 const wallet=(p,data)=>Number(p?.billing_model==='project'?p.ai_credits:data.profile.credits)||0;
 
 function AiPlanOptions({project,data,annual,setAnnual,selected,onSelect,operate,busy}){
@@ -48,13 +51,16 @@ function HumanHandoff({project,data,operate,busy}){
 
 export function AiStudio({project,data,refresh,planId}){
  const first=!data.profile.first_project_id&&!data.projects?.length;
- const [created,setCreated]=useState(null),[title,setTitle]=useState(''),[prompt,setPrompt]=useState('');
+ const [created,setCreated]=useState(null),[title,setTitle]=useState(''),[prompt,setPrompt]=useState(()=>project?'':startPrompt());
+ const [attachments,setAttachments]=useState([]),attachmentUrls=useRef(new Set()),uploadController=useRef(null);
+ useEffect(()=>()=>{uploadController.current?.abort();for(const url of attachmentUrls.current)URL.revokeObjectURL(url);},[]);
  const [selected,setSelected]=useState(creditPlans.some(p=>p.id===planId)?planId:first?'trial':'pro'),[annual,setAnnual]=useState(project?.selected_period==='yearly'),[showPlans,setShowPlans]=useState(false);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[note,setNote]=useState(''),[requests,setRequests]=useState([]),[historyError,setHistoryError]=useState(''),[optimistic,setOptimistic]=useState(null);
  const model='auto';
  const running=useRef(false),creationRequest=useRef(crypto.randomUUID()),createdRef=useRef(null),composer=useRef(null),historySignature=useRef('');
  const availableKeys=data.ai_models||cloudflareModelKeys;
  const p=project||created,projectId=p?.id,credits=p?wallet(p,data):Math.min(Number(data.profile.credits)||0,100);
+ useEffect(()=>{if(!p){try{if(prompt)sessionStorage.setItem('canvas-start-prompt',prompt);else sessionStorage.removeItem('canvas-start-prompt');}catch{}}},[prompt,p?.id]);
  const cost=creditQuote({brief:p?.brief||prompt.trim(),html:p?.latest_html||''},prompt.trim(),model,availableKeys).maxCredits;
  const aiUntil=p?(p.billing_model==='project'?p.ai_plan_until:data.profile.plan_until):null;
  const activePlan=!p||!!aiUntil&&new Date(aiUntil)>new Date();
@@ -73,12 +79,30 @@ export function AiStudio({project,data,refresh,planId}){
    if(!target){const d=await api('create_planned_project',{title:name,brief:instructions,plan:selected,mode:selected==='trial'?'try':'buy',period:selected==='trial'?'once':annual?'yearly':'monthly',request_id:creationRequest.current});target=d.project;createdRef.current=target;
     if(selected!=='trial'){if(!data.payment_ready){await sync(target.id);route('/ai?project='+target.id);return 'Your AI project is saved. Payment must be connected before this plan can generate.';}const paid=await checkout(selected,annual?'yearly':'monthly',()=>Promise.resolve(),undefined,target.id);if(paid?.cancelled){await sync(target.id);route('/ai?project='+target.id);return 'Your project is saved; payment is pending.';}}
    }
+   try{sessionStorage.removeItem('canvas-start-prompt');}catch{}
+   if(attachments.length){
+    if(!project)setCreated(target);
+    uploadController.current=new AbortController();
+    for(const entry of attachments){
+     try{await uploadFile(entry,target.id,{signal:uploadController.current.signal});}
+     catch(e){throw new Error('Your project is saved, but '+entry.file.name+' could not finish uploading. Retry your prompt or use this project’s Files panel. '+e.message);}
+    }
+    for(const entry of attachments){if(entry.url){URL.revokeObjectURL(entry.url);attachmentUrls.current.delete(entry.url);}}
+    setAttachments([]);
+   }
    const requestId=crypto.randomUUID();setOptimistic({id:requestId,ai_prompt:instructions,state:'pending',cost,ai_billing_version:aiCreditRate.version,ai_reserved_credits:cost,first_generation:!target.latest_version_id,created_at:new Date().toISOString(),ai_requested_model:model});
    if(!project)setCreated(target);
    try{const result=await generate({project_id:target.id,prompt:instructions,model,request_id:requestId,max_credits:cost},update=>setOptimistic(current=>current?.id===requestId?{...current,ai_activity:[...(current.ai_activity||[]),update].slice(-20)}:current));await sync(target.id);setPrompt('');return result.pending?(result.message||'Your request is still being prepared. Its status will update in the conversation.'):'Draft saved'+(result.model?' · '+result.model:'')+'. Review the result in Preview.';}
    finally{setOptimistic(null);if(!project){await sync(target.id).catch(()=>{});route('/ai?project='+target.id);}}
   });
  }
+ function addReferenceFiles(files){
+  setError('');
+  if(attachments.length+files.length>6){setError('Choose up to six reference files for this prompt.');return;}
+  if(files.some(file=>file.size>1073741824)){setError('Each reference file must be 1 GB or smaller.');return;}
+  setAttachments(current=>[...current,...files.map(file=>{const url=file.type.startsWith('image/')?URL.createObjectURL(file):null;if(url)attachmentUrls.current.add(url);return {id:crypto.randomUUID(),file,url};})]);
+ }
+ function removeReferenceFile(id){setAttachments(current=>current.filter(entry=>{if(entry.id!==id)return true;if(entry.url){URL.revokeObjectURL(entry.url);attachmentUrls.current.delete(entry.url);}return false;}));}
  function chooseIdea(text){setPrompt(text);composer.current?.focus();}
  if(p&&p.kind!=='ai')return <section className="panel"><h2>This project is now a human website.</h2><p>Continue your conversation and demo review in the project workspace.</p><Link to={'/workspace?project='+p.id}>Open the human project ↗</Link></section>;
  const options=<AiPlanOptions project={p} data={data} annual={annual} setAnnual={setAnnual} selected={selected} onSelect={setSelected} operate={operate} busy={busy||pending}/>;
@@ -90,7 +114,7 @@ export function AiStudio({project,data,refresh,planId}){
    {!first&&<Note>Your first-project offer has been used. Continue an existing project below. Paid AI projects are {data.paid_ai_ready?'available with their own plan':'paused during the free pilot'}.</Note>}
    {data.projects?.some(item=>item.kind==='ai')&&<div className="ai-existing-projects">{data.projects.filter(item=>item.kind==='ai').map(item=><Link key={item.id} to={'/ai?project='+item.id} secondary>Continue {item.title} ↗</Link>)}</div>}
    <form className="ai-idea-form" onSubmit={submit} aria-busy={busy}><label className="ai-project-name">Project name<input value={title} onChange={event=>setTitle(event.target.value)} maxLength="100" required disabled={busy} placeholder="My bakery, Asha’s portfolio…" autoComplete="off"/></label>
-    <div className="ai-composer"><label htmlFor="canvas-ai-new-prompt" className="sr-only">Describe your website</label><textarea ref={composer} id="canvas-ai-new-prompt" value={prompt} onChange={event=>setPrompt(event.target.value)} required maxLength="3000" disabled={busy} rows={4} placeholder="Describe your website: the idea, the pages and the style…" onKeyDown={event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();event.currentTarget.form?.requestSubmit();}}}/><div className="ai-composer-tools"><div><span className="ai-prompt-length">{prompt.length}/3000</span><button className="ai-generate-button" type="submit" disabled={busy||!canGenerate||!prompt.trim()}>{busy?'Preparing your draft…':'Create my website'} <span aria-hidden="true">↑</span></button></div></div></div>
+    <PromptComposer ref={composer} value={prompt} onChange={setPrompt} disabled={busy} busy={busy} canSubmit={canGenerate} attachments={attachments} onAttachments={addReferenceFiles} onRemove={removeReferenceFile}/>
     <div className="ai-composer-help"><span>Up to {creditText(cost)} credits reserved</span><span>Ctrl / ⌘ + Enter to send</span></div>
    </form>{busy&&<div className="ai-working" role="status"><i/><span>Preparing your first website draft…</span></div>}
    <div className="ai-idea-chips" aria-label="Prompt ideas">{ideas.slice(0,3).map(([label,text])=><button type="button" key={label} disabled={busy} onClick={()=>chooseIdea(text)}>✧ {label}</button>)}</div>

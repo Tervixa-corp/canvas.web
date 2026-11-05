@@ -3,6 +3,7 @@ import {directions, opening, wordStory, stacks, horizontal, kinetic, travelObjec
 import {directPointer} from './pointer-director.js';
 import {orbitalGallery, mountOrbitalGallery} from './orbital-gallery.js';
 import {mountMaterialStudies} from './material-studies.js';
+import {composeReferenceScenes,mountReferenceScenes} from './reference-scenes.js';
 
 const id = Number(location.pathname.match(/\/(?:demo|price-demos)\/([5-9])(?:\/|$)/)?.[1]);
 const brandFiles={5:'atlas',6:'auralis',7:'veloce',8:'ora',9:'aether'};
@@ -53,6 +54,7 @@ function boot() {
     if (outro) outro.insertAdjacentHTML('beforebegin', kinetic(c));
     identity?.composeHome(root,c);
     luxury?.composeLuxury(root,id);
+    composeReferenceScenes(root,id);
     root.firstElementChild?.setAttribute('data-brand-composed',String(id));
   }
   // Inner pages get useful typography emphasis and staggered composition.
@@ -69,13 +71,14 @@ function boot() {
   if(blueprint){blueprint.querySelectorAll('svg path,svg circle').forEach(path=>{path.setAttribute('pathLength','1');path.classList.add('draw-line');});director.add(blueprint,p=>blueprint.style.setProperty('--draw',segment(p,.12,.92).toFixed(4)),{pin:true});}
   if (home) {
     const cover = root.querySelector('.motion-opening');
-    if (cover) setupOpening(cover, director, current);
+    if (cover && !cover.hasAttribute('data-reference-scrub')) setupOpening(cover, director, current);
     const travel = root.querySelector('.travel-object'); if (travel) setupTravel(travel, director);
     const retreat = root.querySelector('.retreat-object'); if (retreat) setupRetreat(retreat, director, current);
   }
   identity?.mountBrandMotion(root,director,{home});
   luxury?.mountLuxury(root,director,{home,id});
   if(id>=7)mountMaterialStudies(root,director,{home,id});
+  mountReferenceScenes(root,director,{home,id});
   root.querySelectorAll('[data-cascade]').forEach(grid => [...grid.children].forEach((card, i) => director.add(card, (p, reduced) => {
     const t = reduced ? 1 : smooth(segment(p, 0, .5));
     // No opacity toggling. A visible card never disappears on initialisation.

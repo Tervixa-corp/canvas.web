@@ -16,7 +16,7 @@ const revealSelector=[
 ].join(',');
 const parallaxSelector='.hero-art,.case-art';
 const tiltSelector='.browser-card,.case-art';
-const feedbackSelector='.button,.mobile-menu-toggle,.project-tabs button,.customer-tabs button,.admin-detail-tabs button';
+const feedbackSelector='.button,.mobile-menu-toggle,.project-tabs button,.customer-tabs button,.admin-detail-tabs button,.cx-start button,.cx-suggestions button,.cc-add-files,.cc-prompt-submit,.cc-view-toggle button,.cc-filter-pills button';
 const clamp=(value,limit=1)=>Math.max(-limit,Math.min(limit,value));
 
 function installMotion(enabled,seen){

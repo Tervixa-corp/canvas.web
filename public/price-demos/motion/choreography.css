@@ -1,3 +1,4 @@
+@import url("./reference-scenes.css?v=20261105");
 /* The shared vocabulary is timing and layout, not one visual theme. */
 [data-motion-brand="5"]{--motion-bg:#f7f6ef;--motion-ink:#153bdf;--motion-accent:#ff6841;--motion-soft:#d9e4ff;--motion-line:#1737bf3b}
 [data-motion-brand="6"]{--motion-bg:#eff1e9;--motion-ink:#163b32;--motion-accent:#a6cdb8;--motion-soft:#d8e2d6;--motion-line:#173e3333}
@@ -224,3 +225,8 @@ body[data-motion-brand="9"].front .nav:not(.menu-active) .visit-link{border-colo
 }
 @media(prefers-reduced-motion:reduce) and (max-width:700px){.motion-static-chapters,.motion-horizontal-rail{grid-template-columns:1fr}.motion-stage{min-height:660px}}
 @media(prefers-reduced-motion:reduce){[data-motion-brand="9"] .image-plan-sheet{clip-path:none}}
+.motion-primary{position:relative;isolation:isolate;overflow:hidden}
+.motion-control-pulse{position:absolute;pointer-events:none;border-radius:50%;background:currentColor;opacity:0;z-index:-1}
+@media(prefers-reduced-motion:no-preference){
+ .motion-primary:active,.reference-scrub-bottom>a:active,.reference-tunnel-footer a:active,.reference-liquid-footer a:active,.reference-panorama-footer a:active{scale:.97}
+}

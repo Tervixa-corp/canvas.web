@@ -4,8 +4,8 @@ import {humanPlans,money} from './plans';
 import './cinematic-home.css';
 import {CanvasSpatialWorkshop} from './canvas-spatial-workshop';
 import {CanvasProjectTheatre} from './canvas-project-theatre';
-import {Premium3DHero} from './components/3d-hero/Premium3DHero';
 import {HalftoneWordmarkFooter} from './components/ui/HalftoneWordmarkFooter';
+import {CanvasEntry,ProjectSpread,CanvasBridge} from './creative-home/CanvasEntry';
 
 const chapters=[
   {label:'Imagine',eyebrow:'AN INDEPENDENT WEB STUDIO / BY HRITVIK',title:<>Your idea.<br/><em>Made real.</em></>,
@@ -337,5 +337,5 @@ export function CinematicHome(){
   useHomeChoreography(root);
   const {enabled}=useCanvasMotion();
   useEffect(()=>{if(!enabled)return;let dead=false,cleanup=null;import('./creative-scroll').then(module=>{if(!dead&&root.current)cleanup=module.mountCreativeScroll(root.current);}).catch(()=>{});return()=>{dead=true;cleanup?.();};},[enabled]);
-  return <div ref={root} className="cinematic-home canvas-home-editorial"><Premium3DHero/><StudioStatement/><Services/><CanvasSpatialWorkshop/><CanvasProjectTheatre/><Pricing/><Process/><Trial/><Outro/><HalftoneWordmarkFooter/></div>;
+  return <div ref={root} className="cinematic-home canvas-home-editorial"><CanvasEntry/><StudioStatement/><Services/><CanvasBridge/><CanvasSpatialWorkshop/><CanvasProjectTheatre/><ProjectSpread/><Pricing/><Process/><Trial/><Outro/><HalftoneWordmarkFooter/></div>;
 }

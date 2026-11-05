@@ -1,7 +1,14 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      // Available to archived component experiments inside the studio workspace.
+      '@tervixa/3d-components': fileURLToPath(new URL('../shared/3d-components/src', import.meta.url)),
+    },
+  },
   plugins: [react()],
   build: {
     minify: 'terser',

@@ -131,7 +131,7 @@ export async function mountCar(host, options = {}) {
     wheels(value) { rims.forEach(m => { m.color.set(value === 'Satin alloy' ? '#c6d2df' : '#26364a'); m.metalness = .92; m.roughness = .24; }); request(); },
     interior(value) { interiors.forEach(m => m.color.set(value === 'Ivory' ? '#c6bca8' : '#263e39')); request(); },
     view(name) { targetCamera = new THREE.Vector3(...(positions[name] || positions.threequarter)); damping = 40; request(); },
-    progress(p) { const angle = .65+p*Math.PI*1.65+manualOrbit; const distance = 8 + Math.sin(p*Math.PI)*.8; const next = new THREE.Vector3(Math.sin(angle)*distance,1.7+Math.sin(p*Math.PI)*2.2,Math.cos(angle)*distance);
+    progress(p) { const angle = .65+p*Math.PI*1.65+manualOrbit; const fit = options.fitToViewport ? Math.max(1,Math.min(2.2,.75/camera.aspect)) : 1; const distance = (8 + Math.sin(p*Math.PI)*.8)*fit; const next = new THREE.Vector3(Math.sin(angle)*distance,(1.7+Math.sin(p*Math.PI)*2.2)*Math.sqrt(fit),Math.cos(angle)*distance);
       if (options.scrollDriven) { targetCamera = null; damping = 0; camera.position.copy(next); controls.target.set(0,.65,0); camera.lookAt(controls.target); }
       else { targetCamera = next; damping = 30; }
       request(); }

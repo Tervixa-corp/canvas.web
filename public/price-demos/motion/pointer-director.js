@@ -3,6 +3,8 @@ export function directPointer(root, engine) {
   const fine = matchMedia('(hover:hover) and (pointer:fine)');
   const reduced = matchMedia('(prefers-reduced-motion:reduce)');
   const signal = engine.signal, surfaces = new Map();
+  const pressTargets='.motion-primary,.reference-scrub-bottom>a,.reference-tunnel-footer a,.reference-liquid-footer a,.reference-panorama-footer a';
+  const pulses=new Map();
   let frame = 0, current, drag, lastX = 0, lastTime = 0, skew = 0, targetSkew = 0;
   const suppressed = new WeakMap();
   const badge = document.createElement('div');
@@ -31,6 +33,24 @@ export function directPointer(root, engine) {
     surfaces.set(element,state);
   }
   let pointerX=-200,pointerY=-200,badgeX=-200,badgeY=-200,badgeTarget=false;
+  function feedback(event){
+    if(reduced.matches||document.hidden||event.repeat)return;
+    if(event.type==='keydown'&&!['Enter',' '].includes(event.key))return;
+    if(event.type==='pointerdown'&&event.button!==0)return;
+    const control=event.target instanceof Element?event.target.closest(pressTargets):null;
+    if(!control||!root.contains(control)||control.matches(':disabled,[aria-disabled=true]'))return;
+    const old=pulses.get(control);old?.animation.cancel();old?.dot.remove();
+    const box=control.getBoundingClientRect(),size=Math.hypot(box.width,box.height)*1.7,key=event.type==='keydown';
+    const dot=document.createElement('span');dot.className='motion-control-pulse';dot.setAttribute('aria-hidden','true');
+    Object.assign(dot.style,{width:`${size}px`,height:`${size}px`,left:`${(key?box.width/2:event.clientX-box.left)-size/2}px`,top:`${(key?box.height/2:event.clientY-box.top)-size/2}px`});
+    control.append(dot);
+    const animation=dot.animate([{transform:'scale(.1)',opacity:.27},{transform:'scale(1)',opacity:0}],{duration:430,easing:'cubic-bezier(.18,.8,.26,1)'});
+    pulses.set(control,{dot,animation});
+    const finish=()=>{dot.remove();if(pulses.get(control)?.dot===dot)pulses.delete(control)};
+    animation.finished.then(finish,finish);
+  }
+  root.addEventListener('pointerdown',feedback,{passive:true,signal});
+  root.addEventListener('keydown',feedback,{signal});
   function schedule(){if(!frame&&enabled())frame=requestAnimationFrame(draw);}
   function reset(){
     current=null;badgeTarget=false;badge.classList.remove('is-active');
@@ -109,5 +129,5 @@ export function directPointer(root, engine) {
   const preference=()=>{reset();if(!enabled()){cancelAnimationFrame(frame);frame=0;for(const s of surfaces.values()){s.x=s.y=0;s.element.style.setProperty('--pointer-x','0');s.element.style.setProperty('--pointer-y','0');s.letters.forEach(l=>l.style.transform='none');}}};
   fine.addEventListener('change',preference,{signal});reduced.addEventListener('change',preference,{signal});
   document.addEventListener('visibilitychange',preference,{signal});
-  engine.onDispose(()=>{cancelAnimationFrame(frame);badge.remove();root.style.removeProperty('--rail-skew');});
+  engine.onDispose(()=>{cancelAnimationFrame(frame);badge.remove();root.style.removeProperty('--rail-skew');pulses.forEach(({animation,dot})=>{animation.cancel();dot.remove()});pulses.clear();});
 }
