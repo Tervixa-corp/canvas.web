@@ -50,12 +50,12 @@ function PreviewStage(){
   return <figure className="cx-entry-art" aria-label="Website design previews from the Canvas demo collection">
     <div className="cx-projection-notes" aria-hidden="true"><span>01 / BRIEF</span><span>02 / DESIGN</span><span>03 / LIVE</span></div>
     <div className="cx-art-grid" aria-hidden="true"/>
-    <div className="cx-tilted-grid" aria-hidden="true">{[3,6,9,4,7,5].map(id=><img key={id} src={image(id)} alt="" width="640" height="430" decoding="async" fetchPriority="low"/>)}</div>
+    <div className="cx-tilted-grid" aria-hidden="true">{[3,6,9,4,7,5].map(id=><img key={id} src={image(id)} alt="" width="640" height="430" loading="lazy" decoding="async" fetchPriority="low"/>)}</div>
     <div className="cx-entry-window">
       <div className="cx-window-bar" aria-hidden="true"><span><i/><i/><i/></span><span>ORA ATELIER / WEB CONCEPT</span></div>
       <img src={image('8-watch')} alt="ORA Atelier watch website preview" width="1271" height="574" fetchPriority="high" decoding="async"/>
     </div>
-    <div className="cx-glass-mark" aria-hidden="true"><i/><img src="/canvas-mark.png" alt="" width="40" height="40"/></div>
+    <div className="cx-glass-mark" aria-hidden="true"><i/><img src="/canvas-mark.png" alt="" width="40" height="40" loading="lazy"/></div>
 
   </figure>;
 }

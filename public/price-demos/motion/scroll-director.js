@@ -83,7 +83,11 @@ export function directScroll(root) {
       warming.unobserve(entry.target);
     }
   }, {rootMargin: '1100px 0px'});
-  root.querySelectorAll('[data-pin],[data-stack],[data-horizontal],[data-ln-scene],[data-ln-flow]').forEach(el => warming.observe(el));
+  root.querySelectorAll('[data-pin],[data-stack],[data-horizontal],[data-ln-scene],[data-ln-flow]').forEach(el => {
+    // The film and its opening manage their own first-frame priority. Don't
+    // compete by promoting every tunnel plane or editorial poster at boot.
+    if(!el.closest('[data-story-integrated]'))warming.observe(el);
+  });
 
   function words(element, {pin = false} = {}) {
     if (!element || element.dataset.wordsReady) return;

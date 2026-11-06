@@ -53,9 +53,12 @@ The 21st.dev designs are local adaptations, not a dependency on a component CDN:
   static generators keep their routes and use byte-identical copies of
   `site-story.js`, `story-field.js` and `site-story.css`. Canvas copies those
   modules into the versioned flagship assets. Make changes to all copies together.
-- The original nine desktop/phone film pairs are still used. Reduced motion,
-  Data Saver and failed/timed-out video use readable static sections and local
-  stills. CPU drawing is limited to the visible stage during active input/seek.
+- The original nine desktop/phone film pairs are still used. The first shot,
+  text and depth artwork are available while the film loads. Decorative
+  images stay lazy and a cold first frame gets more time than a stalled seek.
+  Reduced motion, Data Saver and failed/timed-out video use readable static
+  sections and local stills. CPU drawing is limited to the visible stage
+  during active input/seek.
 - Admin and customer workspaces stay light by default, with Dark and System.
   The project mix dial and activity traces come from real loaded records. Motion
   changes presentation only; no billing, provider, pricing, private-file upload,

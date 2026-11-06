@@ -6,6 +6,7 @@ const clamp = value => Math.max(0, Math.min(1, value));
 const reduced = () => document.documentElement.dataset.motion==='off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const chapterAt = progress => progress < .32 ? 0 : progress < .68 ? 1 : 2;
 const captureWords = text => text.split(/(\s+)/u).filter(Boolean);
+const startupDeadline = 12_000, seekDeadline = 6_000;
 
 const chapterTimes = [0,.5,.9,1];
 
@@ -172,7 +173,9 @@ export function mountPublicStory(root, {director} = {}) {
     mediaPreference();
   }
   function watchdog() {
-    if (!timer && near && !document.hidden) timer=setTimeout(fallback,6000);
+    // The poster, responsive text and live depth field already work while the
+    // first byte arrives. Allow a cold connection longer than a stalled seek.
+    if (!timer && near && !document.hidden) timer=setTimeout(fallback,presented<0?startupDeadline:seekDeadline);
   }
   function settle(time) {
     if (!rendition || !permitted() || !Number.isFinite(video.duration)) return;

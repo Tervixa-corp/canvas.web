@@ -67,7 +67,7 @@ function auralis() {
       <div class="reference-tunnel-layout">
         <div class="reference-tunnel-copy"><span>LEAVE THE EVERYDAY AT THE EDGE</span><h1 id="reference-auralis-title">A quieter<br><em>dimension.</em></h1><p>Somewhere between the forest and the water. A little closer to yourself.</p><a class="reference-tunnel-link" href="#/stays">Find your hideaway <span aria-hidden="true">↗</span></a></div>
         <div class="reference-tunnel-viewport" data-reference-gesture>
-          <div class="reference-tunnel-world" aria-hidden="true">${photos.map(([src,label],i)=>`<figure class="reference-tunnel-frame" data-tunnel-frame="${i}"><img src="${image(src)}" alt="" decoding="async" ${i===0?'fetchpriority="high"':'fetchpriority="low"'}><figcaption>${numeral(i)} / ${label}</figcaption></figure>`).join('')}</div>
+          <div class="reference-tunnel-world" aria-hidden="true">${photos.map(([src,label],i)=>`<figure class="reference-tunnel-frame" data-tunnel-frame="${i}"><img src="${image(src)}" alt="" decoding="async" ${i===0?'fetchpriority="high"':'loading="lazy" fetchpriority="low"'}><figcaption>${numeral(i)} / ${label}</figcaption></figure>`).join('')}</div>
           <span class="reference-tunnel-target" aria-hidden="true"></span>
         </div>
       </div>
