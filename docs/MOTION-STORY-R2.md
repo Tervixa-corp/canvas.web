@@ -53,7 +53,8 @@ The 21st.dev designs are local adaptations, not a dependency on a component CDN:
   static generators keep their routes and use byte-identical copies of
   `site-story.js`, `story-field.js` and `site-story.css`. Canvas copies those
   modules into the versioned flagship assets. Make changes to all copies together.
-- The original nine desktop/phone film pairs are still used. The first shot,
+- The original nine films are used in their desktop and phone cuts, with
+  Auralis re-encoded at 512 × 640 for quicker phone seeking. The first shot,
   text and depth artwork are available while the film loads. Decorative
   images stay lazy and a cold first frame gets more time than a stalled seek.
   Reduced motion, Data Saver and failed/timed-out video use readable static
