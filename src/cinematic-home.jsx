@@ -39,7 +39,7 @@ function useHomeChoreography(root){
     }
     function resetPointer(){
       if(!active)return;
-      ['--pointer-x','--pointer-y','--pointer-rotate-x','--pointer-rotate-y','--magnet-x','--magnet-y'].forEach(name=>active.element.style.removeProperty(name));
+      ['--pointer-x','--pointer-y','--pointer-rotate-x','--pointer-rotate-y','--magnet-x','--magnet-y','--type-focus'].forEach(name=>active.element.style.removeProperty(name));
       delete active.element.dataset.pointerActive;styles.delete(active.element);active=null;
     }
     function paint(){
@@ -79,6 +79,9 @@ function useHomeChoreography(root){
         if(element.hasAttribute('data-home-tilt')){
           put(element,'--pointer-rotate-x',`${(-y*2.3).toFixed(2)}deg`);put(element,'--pointer-rotate-y',`${(x*2.3).toFixed(2)}deg`);
         }
+        if(element.hasAttribute('data-home-split')){
+          put(element,'--type-focus',String((x+1)*.5));
+        }
         if(element.hasAttribute('data-home-follow')){
           put(element,'--pointer-x',`${Math.max(58,Math.min(bounds.width-58,(x+1)*bounds.width/2)).toFixed(2)}px`);
           put(element,'--pointer-y',`${Math.max(58,Math.min(bounds.height-58,(y+1)*bounds.height/2)).toFixed(2)}px`);
@@ -90,7 +93,7 @@ function useHomeChoreography(root){
     function resize(){resetPointer();needsMeasure=true;schedule();}
     function pointer(event){
       if(!fine.matches||event.pointerType==='touch')return;
-      const element=event.target instanceof Element?event.target.closest('[data-home-magnetic],[data-home-tilt],[data-home-follow]'):null;
+      const element=event.target instanceof Element?event.target.closest('[data-home-magnetic],[data-home-tilt],[data-home-follow],[data-home-split]'):null;
       if(!element||!page.contains(element)){resetPointer();return;}
       if(active?.element!==element){resetPointer();active={element,bounds:element.getBoundingClientRect(),x:0,y:0};element.dataset.pointerActive='true';}
       active.x=Math.max(-1,Math.min(1,(event.clientX-active.bounds.left)/active.bounds.width*2-1));
@@ -117,7 +120,7 @@ function useHomeChoreography(root){
 
 function StudioStatement(){
   const statement='Your ambition deserves a website with its own point of view.';
-  return <section className="ch-statement ch-wrap" data-ch-scene="statement" aria-labelledby="ch-statement-title">
+  return <section className="ch-statement ch-wrap tx-continuity" data-tx-scene="" data-ch-scene="statement" aria-labelledby="ch-statement-title">
     <div className="ch-statement-aside"><SectionIndex number="1">THE STUDIO</SectionIndex><div className="ch-orbital-emblem" aria-hidden="true"><i/><i/><i/><span>c.</span></div><span className="ch-small-label">SMALL STUDIO.<br/>CONSIDERED WORK.</span></div>
     <div className="ch-statement-main"><h2 id="ch-statement-title" className="tx-story-words" data-story-words="" aria-label={statement}>{statement.split(' ').map((word,index)=><React.Fragment key={index}><span className="ch-word" aria-hidden="true">{word}</span>{' '}</React.Fragment>)}</h2><div className="ch-statement-foot"><span className="ch-statement-cross" aria-hidden="true">✳</span><p>I’m Hritvik. I bring design, development and the details together, so your website feels like a natural extension of what you do.</p><a className="ch-text-link" href="#/how">Meet the process <Arrow/></a></div></div>
   </section>;
@@ -138,7 +141,7 @@ function Services(){
     {no:'02',title:'Beauty with a purpose.',body:'Accounts, bookings, backends and payment flows. The right connections, when your agreed project scope calls for them.',art:<ConnectionStudy/>,tag:'DEVELOPMENT / CONNECTED FEATURES'},
     {no:'03',title:'A person in your corner.',body:'A direct conversation with Hritvik, private project demos and included care to help your website find its feet.',art:<CareStudy/>,tag:'CONVERSATION / LAUNCH / CARE'}
   ];
-  return <section className="ch-craft" data-ch-scene="craft" aria-labelledby="ch-craft-title"><div className="ch-wrap">
+  return <section className="ch-craft tx-continuity" data-tx-scene="" data-ch-scene="craft" aria-labelledby="ch-craft-title"><div className="ch-wrap">
     <div className="ch-heading-row"><div><SectionIndex number="2">DESIGN MEETS POSSIBILITY</SectionIndex><h2 id="ch-craft-title">Considered outside.<br/><em>Connected inside.</em></h2></div><p>The expression of your brand.<br/>The essentials behind it.<br/>Made to work beautifully together.</p></div>
     <div className="ch-craft-stage"><svg className="ch-craft-rail" viewBox="0 0 1200 140" fill="none" aria-hidden="true" preserveAspectRatio="none"><path d="M0 26H188Q214 26 214 52V91Q214 117 240 117H562Q588 117 588 91V52Q588 26 614 26H946Q972 26 972 52V91Q972 117 998 117H1200" pathLength="1"/></svg>
       <div className="ch-craft-grid">{services.map(service=><article className="ch-craft-card" key={service.no} data-home-tilt><div className="ch-craft-card-head"><span>{service.no} /</span><span className="ch-card-cross" aria-hidden="true">+</span></div>{service.art}<div className="ch-craft-card-copy"><h3>{service.title}</h3><p>{service.body}</p><span className="ch-small-label">{service.tag}</span></div></article>)}</div>
@@ -148,7 +151,7 @@ function Services(){
 }
 
 function Pricing(){
-  return <section className="ch-pricing" id="canvas-plans" aria-labelledby="ch-plans-title"><div className="ch-wrap">
+  return <section className="ch-pricing tx-continuity" data-tx-scene="" id="canvas-plans" aria-labelledby="ch-plans-title"><div className="ch-wrap">
     <div className="ch-heading-row"><div><SectionIndex number="4">A PLACE TO BEGIN</SectionIndex><h2 id="ch-plans-title">Big possibility.<br/><em>A clear starting point.</em></h2></div><div className="ch-heading-support"><p>A first home for your business, a signature presence, or something with more behind it. There’s room for your next chapter.</p><a className="ch-text-link" href="#/plans">All plans & domain options <Arrow/></a></div></div>
     <div className="ch-plans">{humanPlans.map((plan,index)=><article className={'ch-plan'+(index===1?' is-signature':'')} key={plan.id}>
       <div className="ch-plan-top"><span>{String(index+1).padStart(2,'0')} / {plan.quote_required?'YOUR SCOPE':`UP TO ${plan.pages} PAGES`}</span>{index===1?<b>YOUR OWN CHARACTER</b>:<span aria-hidden="true">↗</span>}</div>
@@ -169,17 +172,17 @@ function Process(){
     {number:'02',title:'A little back & forth.',copy:'See your private project demos, share feedback and refine the details within your agreed revisions.',label:'DESIGN / DEVELOPMENT / DEMOS'},
     {number:'03',title:'Your next chapter.',copy:'Approve your website and get ready to launch. Your included care begins from your first launch.',label:'APPROVAL / LAUNCH / CARE'}
   ];
-  return <section className="ch-process ch-wrap" data-ch-scene="process" aria-labelledby="ch-process-title"><div className="ch-heading-row"><div><SectionIndex number="5">FROM HELLO TO LIVE</SectionIndex><RevealTitle id="ch-process-title" label="Good work starts with a good conversation.">Good work starts<br/>with a <em>good conversation.</em></RevealTitle></div><a className="ch-text-link" href="#/how">How it all comes together <Arrow/></a></div><ol className="ch-process-steps">{steps.map(step=><li key={step.number}><span className="ch-process-number">{step.number}<i aria-hidden="true">↗</i></span><h3>{step.title}</h3><p>{step.copy}</p><span className="ch-small-label">{step.label}</span></li>)}</ol></section>;
+  return <section className="ch-process ch-wrap tx-continuity" data-tx-scene="" data-ch-scene="process" aria-labelledby="ch-process-title"><div className="ch-heading-row"><div><SectionIndex number="5">FROM HELLO TO LIVE</SectionIndex><RevealTitle id="ch-process-title" label="Good work starts with a good conversation.">Good work starts<br/>with a <em>good conversation.</em></RevealTitle></div><a className="ch-text-link" href="#/how">How it all comes together <Arrow/></a></div><ol className="ch-process-steps">{steps.map(step=><li key={step.number}><span className="ch-process-number">{step.number}<i aria-hidden="true">↗</i></span><h3>{step.title}</h3><p>{step.copy}</p><span className="ch-small-label">{step.label}</span></li>)}</ol></section>;
 }
 
 function Trial(){
-  return <section className="ch-trial" data-ch-scene="trial" aria-labelledby="ch-trial-title"><div className="ch-wrap ch-trial-grid"><div className="ch-trial-copy"><span className="ch-small-label">CURIOUS? THERE’S ROOM TO EXPLORE.</span><h2 id="ch-trial-title">A small start.<br/><em>A world of possibility.</em></h2><p>Choose a human website plan with Try and pay, or explore a basic AI website with a 30-day trial and 100 welcome credits.</p><LinkButton href="#/signup">Try Canvas for free</LinkButton><p className="ch-pilot-note"><span aria-hidden="true"/> Open for a small free pilot.<br/>Paid AI subscriptions are paused.</p></div>
+  return <section className="ch-trial tx-continuity" data-tx-scene="" data-ch-scene="trial" aria-labelledby="ch-trial-title"><div className="ch-wrap ch-trial-grid"><div className="ch-trial-copy"><span className="ch-small-label">CURIOUS? THERE’S ROOM TO EXPLORE.</span><h2 id="ch-trial-title">A small start.<br/><em>A world of possibility.</em></h2><p>Choose a human website plan with Try and pay, or explore a basic AI website with a 30-day trial and 100 welcome credits.</p><LinkButton href="#/signup">Try Canvas for free</LinkButton><p className="ch-pilot-note"><span aria-hidden="true"/> Open for a small free pilot.<br/>Paid AI subscriptions are paused.</p></div>
       <div className="ch-credit-ticket"><div className="ch-ticket-top"><img src="/canvas-mark.png" alt=""/><span>YOUR FIRST CANVAS</span><span aria-hidden="true">↗</span></div><div className="ch-ticket-value"><strong>100</strong><span>welcome<br/>credits.</span><i aria-hidden="true">✳</i></div><div className="ch-ticket-perforation" aria-hidden="true"/><dl><div><dt>Start with an idea</dt><dd>Make it yours</dd></div><div><dt>Shape it as you go</dt><dd>Explore & refine</dd></div><div><dt>Your project space</dt><dd>All together</dd></div><div><dt>Your credit balance</dt><dd>In your workspace</dd></div></dl><p>First project only. Welcome credits are granted once. AI credit use depends on the work performed; your workspace shows your balance.</p><div className="ch-ticket-bottom"><span>YOUR IDEA STARTS HERE.</span><div aria-hidden="true"/></div></div>
     </div></section>;
 }
 
 function Outro(){
-  return <section className="ch-outro ch-wrap" aria-labelledby="ch-outro-title"><div className="ch-outro-top"><span className="ch-small-label">THE NEXT CHAPTER IS YOURS.</span><span className="ch-outro-asterisk" aria-hidden="true">✳</span></div><RevealTitle id="ch-outro-title" label="Let’s make something matter.">Let’s make<br/><em>something matter.</em></RevealTitle><div className="ch-outro-bottom"><p>A new idea. A fresh direction.<br/>A website that feels like you.</p><LinkButton href="#/signup">Start your project</LinkButton><a className="ch-text-link" href="mailto:hritvikkrishnansajeev@gmail.com">Say hello to Hritvik <Arrow/></a></div></section>;
+  return <section className="ch-outro ch-wrap tx-continuity" data-tx-scene="" data-home-split="" aria-labelledby="ch-outro-title"><div className="ch-outro-top"><span className="ch-small-label">THE NEXT CHAPTER IS YOURS.</span><span className="ch-outro-asterisk" aria-hidden="true">✳</span></div><RevealTitle splitFocus id="ch-outro-title" label="Let’s make something matter.">Let’s make<br/><em>something matter.</em></RevealTitle><div className="ch-outro-bottom"><p>A new idea. A fresh direction.<br/>A website that feels like you.</p><LinkButton href="#/signup">Start your project</LinkButton><a className="ch-text-link" href="mailto:hritvikkrishnansajeev@gmail.com">Say hello to Hritvik <Arrow/></a></div></section>;
 }
 
 export function CinematicHome({footer}){
@@ -190,5 +193,5 @@ export function CinematicHome({footer}){
     const disposeType=mountStoryTypography(root.current,{split:false});
     return()=>{disposeFilm();disposeType();};
   },[]);
-  return <div ref={root} className="cinematic-home canvas-home-editorial"><CanvasEntry/><StudioStatement/><CanvasProjectTheatre/><Services/><Pricing/><Process/><Trial/><CanvasFaq/><Outro/>{footer}<HalftoneWordmarkFooter columns={[]} label="" meta="" backToTop={false} height="clamp(145px,23vw,345px)" palette={{background:'#000000',ink:'#f4f4f4',warm:'#f19253'}} className="ch-end-wordmark"/></div>;
+  return <div ref={root} className="cinematic-home canvas-home-editorial"><CanvasEntry/><CanvasProjectTheatre/><StudioStatement/><Services/><Pricing/><Process/><Trial/><CanvasFaq/><Outro/>{footer}<HalftoneWordmarkFooter columns={[]} label="" meta="" backToTop={false} height="clamp(145px,23vw,345px)" palette={{background:'#000000',ink:'#f4f4f4',warm:'#f19253'}} className="ch-end-wordmark"/></div>;
 }

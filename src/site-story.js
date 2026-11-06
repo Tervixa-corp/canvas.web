@@ -1,15 +1,35 @@
 /* Native scroll story, kinetic navigation and typography. Shared by the public
    sites and Canvas premium demos. Each Pages project has its own copy. */
+import {createStoryField} from './story-field.js';
+
 const clamp = value => Math.max(0, Math.min(1, value));
 const reduced = () => document.documentElement.dataset.motion==='off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const chapterAt = progress => progress < .32 ? 0 : progress < .68 ? 1 : 2;
 const captureWords = text => text.split(/(\s+)/u).filter(Boolean);
 
-export function storyProgress(section, stage) {
+const chapterTimes = [0,.5,.9,1];
+
+function measureTimeline(section, stage, beats) {
   const top = parseFloat(getComputedStyle(stage).top) || 0;
-  const start=scrollY+section.getBoundingClientRect().top-top;
-  const travel=section.offsetHeight-stage.offsetHeight+Math.min(0,start);
-  return clamp((scrollY-Math.max(0,start))/Math.max(1,travel));
+  const box=section.getBoundingClientRect();
+  const start=Math.max(0,scrollY+box.top-top);
+  const end=Math.max(start+1,scrollY+box.bottom-top-stage.offsetHeight);
+  const travel=end-start;
+  const safeBottom=innerHeight-Math.max(34,Math.min(76,innerHeight*.07));
+  // Synchronize the film's key shots with readable copy, even when the opening
+  // wraps to several extra lines. Measure the beat, not its translated caption.
+  const captionAt=(beat,fallback)=>beat
+    ? scrollY+beat.getBoundingClientRect().bottom-parseFloat(getComputedStyle(beat).paddingBlockEnd)-safeBottom
+    : start+travel*fallback;
+  const middle=Math.min(start+travel*.84,Math.max(start+travel*.22,captionAt(beats[1],.5)));
+  const closing=Math.min(end-travel*.012,Math.max(middle+travel*.06,captionAt(beats[2],.9)));
+  return [start,middle,closing,end];
+}
+
+function storyProgress(timeline) {
+  const i=scrollY<timeline[1]?0:scrollY<timeline[2]?1:2;
+  const local=clamp((scrollY-timeline[i])/(timeline[i+1]-timeline[i]));
+  return chapterTimes[i]+(chapterTimes[i+1]-chapterTimes[i])*local;
 }
 
 const descriptions = {
@@ -56,7 +76,7 @@ function still(id,base,scene,loading='lazy') {
 }
 
 export function storyVisual(id,base='/story-media',{eager=false}={}) {
-  return `<div class="tx-story-art">${still(id,base,0,eager?'eager':'lazy')}<video class="tx-story-video" muted playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video></div>`;
+  return `<div class="tx-story-art">${still(id,base,0,eager?'eager':'lazy')}<video class="tx-story-video" muted playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video></div><canvas class="tx-story-field" aria-hidden="true"></canvas>`;
 }
 
 export function storyBeats(id,base='/story-media',{primary=false,start=0}={}) {
@@ -75,11 +95,26 @@ export function storyBeats(id,base='/story-media',{primary=false,start=0}={}) {
   }).join('');
 }
 
-export function storyMarkup(id,base='/story-media',{primary=false}={}) {
-  return `<section class="tx-story" id="film-${id}" data-story-film="${id}" data-story-base="${base}"${primary?' data-story-primary':''} aria-labelledby="tx-story-title-${id}">
-    <div class="tx-story-stage" data-pin-stage aria-hidden="true">${storyVisual(id,base,{eager:primary})}</div>
-    <div class="tx-flow-track">${storyBeats(id,base,{primary})}</div>
+export function storyMarkup(id,base='/story-media',{primary=false,opening='',labelId}={}) {
+  return `<section class="tx-story" id="film-${id}" data-story-film="${id}" data-story-base="${base}"${primary||opening?' data-story-primary':''}${opening?' data-story-integrated':''} aria-labelledby="${esc(labelId||`tx-story-title-${id}`)}">
+    <div class="tx-story-stage" data-pin-stage aria-hidden="true">${storyVisual(id,base,{eager:primary&&!opening})}<div class="tx-scene-index"><i></i><span>01 — 03</span></div></div>
+    <div class="tx-flow-track">${opening?`<div class="tx-flow-beat tx-opening-beat" data-flow-beat="0">${opening}</div>`:''}${storyBeats(id,base,{primary,start:opening?1:0})}</div>
   </section>`;
+}
+
+// Keep the authored homepage (and its real calls to action) as the first
+// frame of the same story, not an intro followed by a second hero.
+export function attachStoryOpening(hero,id,base='/story-media') {
+  if(!hero)return null;
+  const title=hero.querySelector('h1');
+  const labelId=title?.id||`tx-opening-${id}`;
+  if(title&&!title.id)title.id=labelId;
+  const slot=document.createElement('template');
+  slot.innerHTML=storyMarkup(id,base,{opening:' ',labelId});
+  const section=slot.content.firstElementChild;
+  hero.before(section);
+  section.querySelector('.tx-opening-beat').replaceChildren(hero);
+  return section;
 }
 
 export function mountPublicStory(root, {director} = {}) {
@@ -90,25 +125,35 @@ export function mountPublicStory(root, {director} = {}) {
   const section = root.querySelector('[data-story-film]');
   const wordScenes = [...root.querySelectorAll('[data-story-words]')].map(el => ({el,words:[...el.querySelectorAll('[data-story-word],.ch-word')]})).filter(({words})=>words.length);
   const subjects=[...root.querySelectorAll('[data-flow-subject]')];
+  const sections=[...root.querySelectorAll('[data-tx-scene]')].map(el=>({el,values:{}}));
+  const scope=section&&root.closest('.cinematic-home')||root;
+  const footer=section&&document.querySelector('body>footer[data-tx-scene]');
+  if(footer&&!root.contains(footer))sections.push({el:footer,values:{}});
   const stage = section?.querySelector('.tx-story-stage');
-  const video = section?.querySelector('video');
+  const video = stage?.querySelector('.tx-story-video');
+  const fieldCanvas=stage?.querySelector('.tx-story-field');
+  const sceneNumber=stage?.querySelector('.tx-scene-index span');
+  let field=null,fieldSignature='',lastPoint=0,lastPaint=0,lastSceneScroll=-1,sceneResize;
+  const target={x:0,y:0,pulse:0},view={x:0,y:0,pulse:0};
   const beats=[...section?.querySelectorAll('[data-flow-beat]') || []];
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
   const mobilePreference = matchMedia('(max-width: 640px)');
   const connection = navigator.connection;
   const step = 1/24;
   let frame=0, timer=0, videoFrame=0, wanted=0, requested=null, presented=-1, near=false, failed=false, rendition='';
-  let oldChapter=-1, warmth, headerWatch, motionWatch;
+  let oldChapter=-1, warmth, headerWatch, motionWatch, timeline, fieldProgress=0, mediaProgress=0;
   const permitted = () => !!video && !reduced() && !connection?.saveData && !failed;
   const mediaBase = () => `${section.dataset.storyBase}/${section.dataset.storyFilm}`;
   const lastFrame = () => Math.max(0,video.duration-step);
 
   function show(progress) {
     const chapter=chapterAt(progress);
+    mediaProgress=progress;
     section.style.setProperty('--tx-p',progress.toFixed(4));
     if (chapter!==oldChapter) {
       oldChapter=chapter;
       section.dataset.storyActive=String(chapter);
+      if(sceneNumber)sceneNumber.textContent=`0${chapter+1} — 03`;
     }
   }
   function clearPending() {
@@ -169,16 +214,19 @@ export function mountPublicStory(root, {director} = {}) {
   }
   function aim(progress) {
     if (!permitted()) return;
-    wanted=progress;
-    section.style.setProperty('--tx-scroll',progress.toFixed(4));
-    section.style.setProperty('--tx-expand',Math.sin(Math.PI*progress).toFixed(4));
+    wanted=fieldProgress=progress;
     const viewport=innerHeight;
     const phases=beats.map(beat=>{
       const box=beat.getBoundingClientRect();
       return clamp((viewport*.9-box.top)/(box.height+viewport*.43));
     });
+    section.style.setProperty('--tx-scroll',progress.toFixed(4));
+    section.style.setProperty('--tx-expand',Math.sin(Math.PI*progress).toFixed(4));
     beats.forEach((beat,i)=>beat.style.setProperty('--tx-beat',phases[i].toFixed(4)));
-    pump();
+    sendFrame(progress,false);
+  }
+  function sendFrame(progress,still) {
+    section.dispatchEvent(new CustomEvent('tx:story-frame',{detail:{progress,still}}));
   }
   function paintWords({words},progress) {
     const value=progress*(words.length+.8);
@@ -194,11 +242,68 @@ export function mountPublicStory(root, {director} = {}) {
   function paintSubject(subject, progress) {
     subject.style.setProperty('--tx-flow-subject',(reduced()?1:progress).toFixed(4));
   }
-  function tick() {
+  function point(e) {
+    if(!near||!permitted()||!stage||e.pointerType==='touch'&&e.type==='pointermove')return;
+    const box=stage.getBoundingClientRect();
+    if(e.clientY<box.top||e.clientY>box.bottom){resetPoint();return;}
+    target.x=clamp((e.clientX-box.left)/Math.max(1,box.width))*2-1;
+    target.y=clamp((e.clientY-box.top)/Math.max(1,box.height))*2-1;
+    if(e.type==='pointerdown'){target.pulse=1;lastPoint=performance.now();}
+    requestTick();
+  }
+  function resetPoint(e){target.x=target.y=0;if(!e||e.pointerType!=='touch'){target.pulse=0;lastPoint=0;}requestTick();}
+  function paintField(time){
+    if(!near||!fieldCanvas||!permitted()||!fieldCanvas.clientWidth)return;
+    field ||= createStoryField(fieldCanvas,section.dataset.storyFilm);
+    if(!field)return;
+    if(lastPoint&&time-lastPoint>280){target.pulse=0;lastPoint=0;}
+    const gain=1-Math.exp(-Math.min(40,Math.max(8,time-(lastPaint||time-16)))/75);
+    lastPaint=time;
+    let settling=false;
+    for(const k of ['x','y','pulse']){
+      const delta=target[k]-view[k];
+      if(Math.abs(delta)>.002){view[k]+=delta*gain;settling=true;}
+      else view[k]=target[k];
+    }
+    const sig=[fieldProgress,mediaProgress,view.x,view.y,view.pulse,innerWidth,innerHeight].map(v=>v.toFixed(3)).join(':');
+    if(sig!==fieldSignature){
+      fieldSignature=sig;
+      section.style.setProperty('--tx-x',view.x.toFixed(3));
+      section.style.setProperty('--tx-y',view.y.toFixed(3));
+      section.style.setProperty('--tx-touch',view.pulse.toFixed(3));
+      field.render(fieldProgress,section.dataset.storyState==='ready'?mediaProgress:fieldProgress,view.x,view.y,view.pulse);
+    }
+    if(settling||lastPoint)requestTick();
+  }
+  function sceneValues(){
+    const vh=Math.max(1,innerHeight),quiet=reduced()||connection?.saveData;
+    const samples=sections.map(({el})=>el.getBoundingClientRect());
+    const span=Math.max(1,scope.offsetHeight-vh);
+    const whole=clamp(-scope.getBoundingClientRect().top/span);
+    if(section)scope.style.setProperty('--tx-page',(quiet?1:whole).toFixed(4));
+    sections.forEach(({el,values},i)=>{
+      const {top,bottom,height}=samples[i];
+      const inView=top<vh*1.15&&bottom>-vh*.16;
+      if(values.visible!==inView){el.toggleAttribute('data-tx-in-view',inView);values.visible=inView;}
+      const next={enter:quiet?1:clamp((vh*.94-top)/(vh*.54)),phase:quiet?.5:clamp((vh-top)/(height+vh)),exit:quiet?0:clamp((vh*.31-bottom)/(vh*.5))};
+      for(const [key,value] of Object.entries(next)){
+        const text=value.toFixed(4);if(values[key]===text)continue;
+        values[key]=text;el.style.setProperty(`--tx-${key}`,text);
+      }
+    });
+  }
+  function tick(time) {
     frame=0;
     if (document.hidden || signal.aborted) return;
-    if (stage && near && !director && permitted()) aim(storyProgress(section,stage));
-    else pump();
+    if (stage && near && permitted()) {
+      const resized=!timeline;
+      timeline ||= measureTimeline(section,stage,beats);
+      const p=storyProgress(timeline);
+      if(resized||p!==fieldProgress||!section.style.getPropertyValue('--tx-scroll')) aim(p);
+    }
+    if(lastSceneScroll!==scrollY){lastSceneScroll=scrollY;sceneValues();}
+    pump();
+    paintField(time);
     if (!director) for (const subject of subjects) {
       const box=subject.getBoundingClientRect();
       if(box.top<innerHeight*1.15 && box.bottom>-innerHeight*.1)
@@ -213,19 +318,27 @@ export function mountPublicStory(root, {director} = {}) {
   function requestTick() {
     if (!frame && !document.hidden && !signal.aborted) frame=requestAnimationFrame(tick);
   }
+  function invalidateLayout() {
+    timeline=null;
+    lastSceneScroll=-1;
+    requestTick();
+  }
   function mediaPreference() {
     if (!section) {requestTick();return;}
     const still=!permitted();
     section.toggleAttribute('data-story-static',still);
     if (still) {
+      field?.clear();fieldSignature='';
       releaseMedia();
       section.dataset.storyState='poster';
+      for(const name of ['scroll','expand','x','y','touch'])section.style.removeProperty(`--tx-${name}`);
       show(0);
+      sendFrame(0,true);
     } else {
       syncVideo();
     }
     director?.refresh?.();
-    requestTick();
+    invalidateLayout();
   }
   if (section) {
     section.dataset.storyEnhanced='';
@@ -235,7 +348,7 @@ export function mountPublicStory(root, {director} = {}) {
       headerWatch=new ResizeObserver(()=>{
         const obstruction=Math.min(125,Math.ceil(Math.max(header.getBoundingClientRect().height,header.getBoundingClientRect().bottom)));
         section.style.setProperty('--tx-header',`${obstruction}px`);
-        director?.refresh?.(); requestTick();
+        director?.refresh?.(); invalidateLayout();
       });
       headerWatch.observe(header);
     }
@@ -243,7 +356,7 @@ export function mountPublicStory(root, {director} = {}) {
       warmth=new IntersectionObserver(([entry])=>{
         near=entry.isIntersecting;
         if (near) {syncVideo();requestTick();}
-        else clearPending();
+        else {clearPending();resetPoint();}
       },{rootMargin:'240px 0px'});
       warmth.observe(section);
     } else near=true;
@@ -270,23 +383,31 @@ export function mountPublicStory(root, {director} = {}) {
       const offset=target===section?0:16;
       scrollTo({top:scrollY+target.getBoundingClientRect().top-inset-offset,behavior:reduced()?'auto':'smooth'});
     }));
+    listen(section,'pointermove',point,{passive:true});
+    listen(section,'pointerdown',point,{passive:true});
+    listen(section,'pointerleave',resetPoint,{passive:true});
+    listen(section,'pointercancel',resetPoint,{passive:true});
     listen(mobilePreference,'change',syncVideo);
     listen(connection,'change',mediaPreference);
     mediaPreference();
-    if (director) director.add(section,(progress,quiet)=>{if(!quiet)aim(progress);},{pin:true});
   }
   if (director) {
     wordScenes.forEach(scene=>director.add(scene.el,p=>paintWords(scene,p)));
     subjects.forEach(subject=>director.add(subject,p=>paintSubject(subject,p)));
-  } else {
-    listen(window,'scroll',requestTick,{passive:true});
-    listen(window,'resize',requestTick,{passive:true});
   }
+  listen(window,'scroll',requestTick,{passive:true});
+  listen(window,'resize',()=>{fieldSignature='';invalidateLayout();},{passive:true});
+  if('ResizeObserver' in window){
+    sceneResize=new ResizeObserver(invalidateLayout);
+    sceneResize.observe(scope);
+    beats.forEach(beat=>sceneResize.observe(beat));
+  }
+  document.fonts?.ready.then(invalidateLayout);
   listen(document,'visibilitychange',()=>{
     if (document.hidden) {clearPending();cancelAnimationFrame(frame);frame=0;}
     else {syncVideo();requestTick();}
   });
-  listen(window,'pageshow',requestTick);
+  listen(window,'pageshow',invalidateLayout);
   listen(motionPreference,'change',mediaPreference);
   if ('MutationObserver' in window) {
     motionWatch=new MutationObserver(mediaPreference);
@@ -294,7 +415,9 @@ export function mountPublicStory(root, {director} = {}) {
   }
   requestTick();
   const dispose=()=>{
-    lifetime.abort();warmth?.disconnect();headerWatch?.disconnect();motionWatch?.disconnect();cancelAnimationFrame(frame);releaseMedia();
+    lifetime.abort();warmth?.disconnect();headerWatch?.disconnect();motionWatch?.disconnect();sceneResize?.disconnect();cancelAnimationFrame(frame);releaseMedia();field?.clear();
+    scope.style.removeProperty('--tx-page');
+    sections.forEach(({el})=>{el.removeAttribute('data-tx-in-view');for(const prop of ['enter','phase','exit'])el.style.removeProperty(`--tx-${prop}`);});
   };
   director?.onDispose(dispose);
   return dispose;

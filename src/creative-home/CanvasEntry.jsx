@@ -46,48 +46,10 @@ export function useSceneProgress(ref,{pinned=false,progressRef=null}={}){
   },[ref,enabled,pinned,progressRef]);
 }
 
-function DotField({surface}){
-  const drawing=useRef(null);
-  const {enabled}=useCanvasMotion();
-  useEffect(()=>{
-    const canvas=drawing.current,host=surface.current,scene=host?.closest('[data-story-film]');
-    if(!host||!canvas||!enabled||navigator.connection?.saveData)return;
-    const ctx=canvas.getContext('2d');if(!ctx)return;
-    const controller=new AbortController(),opts={signal:controller.signal,passive:true};
-    let raf=0,visible=false,width=0,height=0,x=-1000,y=-1000,decay=0;
-    function draw(time){
-      raf=0;if(!visible||document.hidden)return;
-      const strength=Math.max(0,Math.min(1,(decay-time)/400));
-      ctx.clearRect(0,0,width,height);
-      const gap=width<430?16:28,phase=Number(scene?.style.getPropertyValue('--tx-scroll')||0),fold=Math.sin(phase*Math.PI*.8);
-      for(let yy=gap*.5;yy<height;yy+=gap)for(let xx=gap*.5;xx<width;xx+=gap){
-        const dx=xx-x,dy=yy-y,d=Math.hypot(dx,dy),power=Math.max(0,1-d/155)*strength;
-        const edge=Math.max(.12,1-Math.abs(xx/width-.56)*1.1-Math.abs(yy/height-.49)*.68);
-        const ax=xx-width*.55,ay=yy-height*.48,flow=Math.max(0,1-Math.hypot(ax,ay)/Math.max(width,height))*.21*fold;
-        ctx.beginPath();ctx.arc(xx+dx*power*.19-ax*flow+ay*flow*.34,yy+dy*power*.19-ay*flow-ax*flow*.34,.85+power*2.15+flow*.7,0,Math.PI*2);
-        ctx.fillStyle=power>.18?'#ffa679':'#cdcdcd';ctx.globalAlpha=edge*(.27+power*.72);ctx.fill();
-      }
-      ctx.globalAlpha=1;
-      if(strength>0)schedule();
-    }
-    function schedule(){if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(draw);}
-    function resize(){const dpr=Math.min(devicePixelRatio||1,1.5);width=canvas.clientWidth;height=canvas.clientHeight;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);schedule();}
-    function point(e){const bounds=canvas.getBoundingClientRect();x=e.clientX-bounds.left;y=e.clientY-bounds.top;decay=performance.now()+400;schedule();}
-    function leave(){decay=performance.now()+360;schedule();}
-    const io=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)schedule();else{cancelAnimationFrame(raf);raf=0;}});
-    const ro=new ResizeObserver(resize);io.observe(canvas);ro.observe(canvas);resize();
-    const field=scene||host;field.addEventListener('pointermove',point,opts);field.addEventListener('pointerdown',point,opts);field.addEventListener('pointerleave',leave,opts);
-    document.addEventListener('visibilitychange',schedule,opts);window.addEventListener('scroll',schedule,opts);
-    return()=>{controller.abort();ro.disconnect();io.disconnect();cancelAnimationFrame(raf);ctx.clearRect(0,0,width,height);};
-  },[surface,enabled]);
-  return <canvas ref={drawing} className="cx-dot-field" aria-hidden="true"/>;
-}
-
 function PreviewStage(){
-  const surface=useRef(null);
-  return <figure ref={surface} className="cx-entry-art" aria-label="Website design previews from the Canvas demo collection">
+  return <figure className="cx-entry-art" aria-label="Website design previews from the Canvas demo collection">
+    <div className="cx-projection-notes" aria-hidden="true"><span>01 / BRIEF</span><span>02 / DESIGN</span><span>03 / LIVE</span></div>
     <div className="cx-art-grid" aria-hidden="true"/>
-    <DotField surface={surface}/>
     <div className="cx-tilted-grid" aria-hidden="true">{[3,6,9,4,7,5].map(id=><img key={id} src={image(id)} alt="" width="640" height="430" decoding="async" fetchPriority="low"/>)}</div>
     <div className="cx-entry-window">
       <div className="cx-window-bar" aria-hidden="true"><span><i/><i/><i/></span><span>ORA ATELIER / WEB CONCEPT</span></div>
@@ -113,8 +75,8 @@ export function CanvasEntry(){
     catch{location.hash='#/signup?next=%2Fai';}
     finally{setOpening(false);}
   }
-  return <section className="tx-story tx-canvas-story" id="film-canvas" data-story-film="canvas" data-story-base="/story-media" aria-labelledby="cx-entry-title">
-    <div className="tx-story-stage" data-pin-stage="" aria-hidden="true"><div className="cx-story-projection" dangerouslySetInnerHTML={canvasVisual}/><PreviewStage/></div>
+  return <section className="tx-story tx-canvas-story" id="film-canvas" data-story-film="canvas" data-story-base="/story-media" data-story-integrated="" aria-labelledby="cx-entry-title">
+    <div className="tx-story-stage" data-pin-stage="" aria-hidden="true"><div className="cx-story-projection" dangerouslySetInnerHTML={canvasVisual}/><PreviewStage/><div className="tx-scene-index"><i/><span>01 — 03</span></div></div>
     <div className="tx-flow-track">
       <article className="cx-entry tx-flow-beat tx-canvas-opening" data-flow-beat="0">
         <div className="cx-entry-layout ch-wrap">
@@ -124,7 +86,7 @@ export function CanvasEntry(){
             <p className="cx-entry-description">Custom websites for businesses, brands and independent creators.</p>
           </div>
           <div className="cx-opening-still"><img src={image('8-watch')} alt="ORA Atelier, a Canvas design concept for an independent watchmaker" width="1271" height="574" fetchPriority="high" decoding="async"/></div>
-          <div className="cx-entry-brief">
+          <div className="cx-entry-brief"><div className="cx-brief-label"><span>01 / THE BRIEF</span><span>START WITH AN IDEA</span></div>
             <motion.form className="cx-start" layout={enabled?'position':false} transition={press} onSubmit={start}>
               <label className="canvas-sr-only" htmlFor="canvas-first-idea">Describe the website you want to create</label>
               <textarea ref={input} id="canvas-first-idea" value={prompt} onChange={e=>setPrompt(e.target.value)} maxLength={MAX_PROMPT} rows={2} placeholder="What would you love to build?" required onKeyDown={e=>{if(!e.nativeEvent.isComposing&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
@@ -133,7 +95,7 @@ export function CanvasEntry(){
             <div className="cx-entry-actions"><a className="ch-text-link" href="#/plans">Build with Hritvik <span aria-hidden="true">↗</span></a><CanvasSearch/></div>
           </div>
         </div>
-        <div className="cx-opening-cue ch-wrap" aria-hidden="true"><span>DESIGN · DEVELOPMENT · LAUNCH</span><span>SCROLL TO EXPLORE ↓</span></div>
+        <div className="cx-opening-cue ch-wrap" aria-hidden="true"><span>DESIGN · DEVELOPMENT · LAUNCH</span><span><i/> SCROLL TO EXPLORE ↓</span></div>
       </article>
       <div className="cx-story-beats" dangerouslySetInnerHTML={canvasBeats}/>
     </div>

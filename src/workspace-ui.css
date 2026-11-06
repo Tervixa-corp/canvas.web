@@ -359,3 +359,50 @@
 @media (prefers-reduced-motion: reduce) {
   .canvas-console *, .cc-field * { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+
+/* An overview should read like a workspace, not a set of equal boxes. */
+.cc-overview{gap:14px}
+.cc-overview-top{display:grid;gap:12px;align-items:stretch;min-width:0}
+.canvas-console .cc-welcome{min-width:0;isolation:isolate;}
+.cc-welcome .cc-new-button{width:fit-content;}
+.cc-metrics article{position:relative;isolation:isolate;overflow:hidden;min-height:110px;}
+.cc-metrics article > strong{font-size:clamp(25px,3vw,38px);margin-top:3px;}
+.cc-metric-trace{color:var(--cc-accent-line);width:100%;height:35px;grid-column:1/-1;}
+.cc-metrics article:nth-child(2) .cc-metric-trace{color:var(--cc-teal-line)}
+.cc-metric-baseline{stroke:var(--cc-line);fill:none;stroke-width:1;stroke-dasharray:2 3;}
+.canvas-console .cc-appearance label.is-active{isolation:isolate;color:var(--cc-lens-on);}
+.canvas-console .cc-appearance label>span:not(.cc-indicator){z-index:1;}
+.cc-appearance label.is-active .cc-indicator{border:1px solid var(--cc-field-line);}
+.cc-bars-chart{--cc-chart-height:clamp(112px,13vw,190px)}
+.cc-day-bars i{background:repeating-linear-gradient(90deg,var(--cc-accent-line) 0 2px,transparent 2px 3px);border-top:2px solid var(--cc-accent-line);}
+.cc-day-bars i:nth-child(2){background:repeating-linear-gradient(90deg,var(--cc-teal-line) 0 2px,transparent 2px 3px);border-top-color:var(--cc-teal-line);}
+.cc-day-bars i[style*="--cc-height: 0%"]{border-top:0;}
+.cc-chart-columns button[aria-pressed=true]::after{content:"";position:absolute;inset:auto 26% 0;height:2px;border-radius:2px;background:var(--cc-focus);}
+.cc-distribution-body{display:grid;grid-template-rows:auto min-content;gap:9px;align-content:center;}
+.cc-mix-gauge{position:relative;margin:0 auto;width:min(250px,100%);}
+.cc-mix-gauge svg{display:block;width:100%;height:auto;}
+.cc-mix-gauge>div{position:absolute;left:50%;bottom:9%;translate:-50% 0;display:grid;justify-items:center;color:var(--cc-ink);}
+.cc-mix-gauge strong{font:620 clamp(25px,3.1vw,38px)/.97 'Space Grotesk',sans-serif;letter-spacing:-.05em;}
+.cc-mix-gauge>div>span{font-size:10px;color:var(--cc-muted);margin-top:3px;}
+.cc-prompt-status-slot{display:inline-flex;min-height:22px;align-items:center;}
+.cc-prompt.has-draft:not(.is-compact){border-color:var(--cc-field-line);}
+.cc-prompt.has-draft:focus-within{border-color:var(--cc-focus);}
+.cc-file-dialog{transform-origin:center;}
+.cc-file-dialog[open]::backdrop{animation:cc-preview-backdrop .23s ease-out both;}
+@keyframes cc-preview-backdrop{from{opacity:0}to{opacity:1}}
+.canvas-public-page .cc-field-label{color:#b9b8b7!important;}
+.canvas-public-page .cc-field.is-raised .cc-field-label{color:#fac59f!important;}
+.canvas-public-page .cc-field input{color:#f7f5f3!important;border-bottom-color:#79716a!important;}
+.canvas-public-page .cc-field input:focus{border-bottom-color:#ffc8a8!important;box-shadow:0 2px 0 #d88e65!important;}
+.canvas-public-page .cc-field input:-webkit-autofill{-webkit-text-fill-color:#f7f5f3!important;-webkit-box-shadow:0 0 0 50px #1a1715 inset!important;}
+.canvas-public-page .cc-field:has(input:-webkit-autofill) .cc-field-label{top:29px;font-size:13px!important;}
+.canvas-public-page .cc-field:has(input:-webkit-autofill):not(.is-raised) .cc-field-label>span[aria-hidden]>span{transform:translateY(-22px) scale(.84)!important;}
+@media(min-width:1060px){
+ .cc-overview-top{grid-template-columns:minmax(228px,1fr) minmax(0,2.8fr)}
+ .canvas-console .cc-welcome{align-items:flex-start;justify-content:space-between;flex-direction:column;padding:14px 15px;}
+ .canvas-console .cc-welcome h2{font-size:clamp(26px,2.5vw,36px);max-width:15ch;}
+ .cc-metrics article{min-height:148px;grid-template-rows:auto auto auto 1fr;}
+}
+@media(max-width:760px){.cc-overview{gap:10px}.cc-overview-top{gap:8px}.cc-metrics article{min-height:87px}.cc-metric-trace{height:22px}.cc-welcome{padding:10px}.cc-mix-gauge{width:min(212px,100%)}.cc-bars-chart{--cc-chart-height:110px}}
+@media(max-width:390px){.cc-welcome{align-items:flex-start;flex-direction:column}.cc-metrics article>span:first-child{font-size:11px}}

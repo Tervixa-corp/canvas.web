@@ -28,17 +28,17 @@ export function mountLiquidTimepiece(host,{signal}={}){
   const cool=new THREE.DirectionalLight(0xc2d7f1,2);cool.position.set(4,-2,2);scene.add(cool);
   const group=new THREE.Group();scene.add(group);
   const uniforms={uFlow:{value:0},uResolve:{value:0}};
-  const material=new THREE.MeshPhysicalMaterial({color:'#bdb8a8',metalness:1,roughness:.12,clearcoat:1,clearcoatRoughness:.1});
+  const material=new THREE.MeshPhysicalMaterial({color:'#87908f',metalness:1,roughness:.16,clearcoat:1,clearcoatRoughness:.1});
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
     shader.vertexShader=`uniform float uFlow;uniform float uResolve;\n`+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       float breath=sin(position.x*3.1+uFlow)*cos(position.y*2.7-uFlow*.7)+sin(position.z*5.2+uFlow*.6)*.48;
-      transformed+=normal*breath*.17*(1.0-uResolve*.8);
+      transformed+=normal*breath*.105*(1.0-uResolve*.8);
       transformed.z+=sin(position.x*2.0+uFlow*.4)*.12*(1.0-uResolve);
     `);
   };
-  const bezel=new THREE.Mesh(new THREE.TorusGeometry(1.23,.26,40,128),material);group.add(bezel);
+  const bezel=new THREE.Mesh(new THREE.TorusGeometry(1.23,.075,28,128),material);group.add(bezel);
   const echoMaterial=new THREE.MeshPhysicalMaterial({color:'#747c79',metalness:1,roughness:.19,transparent:true,opacity:.7});
   const echo=new THREE.Mesh(new THREE.TorusGeometry(1.23,.018,8,112),echoMaterial);echo.position.z=-.34;group.add(echo);
   const lineMaterial=new THREE.MeshStandardMaterial({color:'#d6c6a2',metalness:1,roughness:.23});
@@ -90,7 +90,7 @@ export function mountLiquidTimepiece(host,{signal}={}){
     uniforms.uResolve.value=p;
     grainUniforms.uPointer.value.set(x,-y);
     grainUniforms.uPressure.value+=(hover-grainUniforms.uPressure.value)*.08;
-    group.rotation.x=.82-p*.72+y*.18;group.rotation.y=-.55+p*1.15+x*.24;group.rotation.z=-.2+p*.34;
+    group.rotation.x=.48-p*.32+y*.16;group.rotation.y=-.25+p*.58+x*.20;group.rotation.z=-.2+p*.34;
     group.position.x=(p-.5)*.24;group.position.y=.02+p*.12;
     group.scale.setScalar(1+p*.09);
     echo.position.z=-.34-p*.18;echo.rotation.z=p*1.2;line.position.z=.05+p*.13;

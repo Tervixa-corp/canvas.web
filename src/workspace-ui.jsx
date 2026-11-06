@@ -1,5 +1,5 @@
 import React,{createContext,forwardRef,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react';
-import {LayoutGroup,motion,useReducedMotion} from 'framer-motion';
+import {AnimatePresence,LayoutGroup,motion,useReducedMotion} from 'framer-motion';
 import './workspace-ui.css';
 import './console-theme.css';
 
@@ -195,27 +195,37 @@ function ActivityChart({projects}){
 }
 
 function ProjectMix({projects}){
+ const reduce=useReducedMotion();
  const types=[['Human websites','human','var(--cc-accent-line)'],['Canvas AI','ai','var(--cc-teal-line)'],['Domain requests','domain','var(--cc-gold-line)']];
  const slices=types.map(([label,kind,color])=>({label,color,count:projects.filter(p=>p.kind===kind).length}));
- const total=slices.reduce((sum,item)=>sum+item.count,0);
- let end=0;
- const gradient=slices.filter(item=>item.count>0).map(item=>{
-  const start=end;end+=item.count/total*100;
-  return `${item.color} ${start}% ${end}%`;
- }).join(', ');
+ const total=slices.reduce((sum,item)=>sum+item.count,0),signature=slices.map(s=>s.count).join(':');
+ let seen=0;
+ const boundaries=slices.map(item=>(seen+=item.count));
  return <section className="cc-distribution">
   <span className="cc-kicker">WORKSPACE BREAKDOWN</span><h3>Project mix</h3>
   <div className="cc-distribution-body">
-   <div className="cc-type-ring" aria-hidden="true"><i key={slices.map(s=>s.count).join(':')} style={{'--cc-mix':gradient||'var(--cc-line) 0% 100%'}}/><div><strong><CountUp value={total}/></strong><span>{total===1?'project':'projects'}</span></div></div>
-   <dl>{slices.map(({label,color,count})=><div className="cc-type-row" key={label}><dt><i style={{background:color}}/>{label}</dt><dd>{count}</dd></div>)}</dl>
+   <div className="cc-mix-gauge" aria-hidden="true"><svg viewBox="0 0 250 133" focusable="false" key={signature}>
+    {Array.from({length:48},(_,i)=>{
+      const a=(i/47*Math.PI)-Math.PI, inner=82,outer=110;
+      const type=total?boundaries.findIndex(stop=>stop>((i+.5)/48)*total):-1;
+      return <motion.line key={i} x1={125+inner*Math.cos(a)} y1={120+inner*Math.sin(a)} x2={125+outer*Math.cos(a)} y2={120+outer*Math.sin(a)} stroke={slices[type]?.color||'var(--cc-line)'} strokeWidth="3.2" initial={reduce?false:{opacity:.24,pathLength:.38}} animate={{opacity:1,pathLength:1}} transition={{duration:reduce?0:.26,delay:reduce?0:i*.007}}/>;
+    })}
+   </svg><div><strong><CountUp value={total}/></strong><span>{total===1?'project':'projects'}</span></div></div>
+   <dl>{slices.map(({label,color,count})=><div className="cc-type-row" key={label}><dt><i style={{background:color}}/>{label}</dt><dd><CountUp value={count}/></dd></div>)}</dl>
   </div>
   <small>{total?'Projects by type.':'Your project mix appears when you start a project.'}</small>
  </section>;
 }
 
+function MetricTrace({values,reduce}){
+ const max=Math.max(1,...values),path=values.map((value,i)=>`${i?'L':'M'}${(i/(values.length-1)*114+3).toFixed(2)},${(33-value/max*24).toFixed(2)}`).join(' ');
+ return <svg className="cc-metric-trace" viewBox="0 0 120 36" aria-hidden="true" focusable="false" preserveAspectRatio="none"><path d="M2 34H118" className="cc-metric-baseline"/><motion.path key={path} d={path} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" initial={reduce?false:{pathLength:0,opacity:.22}} animate={{pathLength:1,opacity:1}} transition={{duration:reduce?0:.62,delay:reduce?0:.15}}/></svg>;
+}
+
 export function ConsoleOverview({data,admin=false}){
  const projects=data.projects||[],waiting=projects.filter(p=>p.latest_version_id&&p.approved_version_id!==p.latest_version_id),live=projects.filter(p=>p.public_url),reduce=useReducedMotion();
  const firstName=data.profile?.full_name?.trim().split(/\s+/)[0];
+ const trend=useMemo(()=>activityDays(projects,10),[projects]);
  const values=[
   [projects.length,admin?'Recent projects':'Your projects','folder','In this workspace'],
   [waiting.length,'Ready for review','check','New drafts or demos'],
@@ -223,10 +233,10 @@ export function ConsoleOverview({data,admin=false}){
   admin?[(data.clients||[]).length,'Loaded customers','users','In recent records']:[Number(data.profile?.credits)||0,'Account credits','spark','Available balance']
  ];
  return <div className="cc-overview">
-  <section className="cc-welcome"><div><span className="cc-kicker cc-welcome-badge"><i/>{admin?'STUDIO OVERVIEW':'WORKSPACE OVERVIEW'}</span><h2>Welcome back{firstName?', '+firstName:''}.</h2><p>{admin?'Review your projects, customer requests and launches.':'Review your websites, saved drafts and launch progress.'}</p></div><a className="cc-new-button" href={admin?'#/projects':'#/new'}><ConsoleIcon name={admin?'folder':'plus'} size={17}/>{admin?'Browse projects':'New project'}</a></section>
+  <div className="cc-overview-top"><section className="cc-welcome"><div><span className="cc-kicker cc-welcome-badge"><i/>{admin?'STUDIO OVERVIEW':'WORKSPACE OVERVIEW'}</span><h2>Welcome back{firstName?', '+firstName:''}.</h2><p>{admin?'Review your projects, customer requests and launches.':'Review your websites, saved drafts and launch progress.'}</p></div><a className="cc-new-button" href={admin?'#/projects':'#/new'}><ConsoleIcon name={admin?'folder':'plus'} size={17}/>{admin?'Browse projects':'New project'}</a></section>
   <div className="cc-metrics">{values.map(([value,label,icon,caption],i)=><motion.article key={label} initial={reduce?false:{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{delay:reduce?0:i*.04,duration:reduce?0:.28}}>
-   <span>{label}</span><span className={'cc-metric-icon cc-tone-'+i}><ConsoleIcon name={icon} size={17}/></span><strong><CountUp value={value}/></strong><small>{caption}</small>
-  </motion.article>)}</div>
+   <span>{label}</span><span className={'cc-metric-icon cc-tone-'+i}><ConsoleIcon name={icon} size={17}/></span><strong><CountUp value={value}/></strong><small>{caption}</small>{i===0&&<MetricTrace values={trend.map(day=>day.projects)} reduce={reduce}/>}{i===1&&<MetricTrace values={trend.map(day=>day.versions)} reduce={reduce}/>}
+  </motion.article>)}</div></div>
   <div className="cc-overview-charts"><ActivityChart projects={projects}/><ProjectMix projects={projects}/></div>
  </div>;
 }
@@ -266,19 +276,30 @@ export function ProjectBrowser({projects,active,onSelect,admin=false,customerNam
 export const AnimatedField=forwardRef(function AnimatedField({label,value,defaultValue='',onChange,onFocus,onBlur,className='',id:providedId,...props},ref){
  const generatedId=useId(),id=providedId||generatedId,[focused,setFocused]=useState(false),[localValue,setLocalValue]=useState(defaultValue),reduce=useReducedMotion(),controlled=value!==undefined;
  const filled=String(controlled?value:localValue).length>0,raised=focused||filled;
- return <div className={'cc-field '+className+(raised?' is-raised':'')}><label htmlFor={id} className="cc-field-label" aria-label={label}><span className="sr-only">{label}</span><span aria-hidden="true">{label.split('').map((letter,index)=><motion.span key={index} animate={{y:raised?-22:0,scale:raised?.84:1}} transition={reduce?{duration:0}:{type:'spring',stiffness:400,damping:30,delay:index*.009}}>{letter===' '?'\u00a0':letter}</motion.span>)}</span></label><input {...props} ref={ref} id={id} {...(controlled?{value}:{defaultValue})} placeholder=" " onFocus={e=>{setFocused(true);onFocus?.(e);}} onBlur={e=>{setFocused(false);setLocalValue(e.target.value);onBlur?.(e);}} onChange={e=>{setLocalValue(e.target.value);onChange?.(e);}} onAnimationStart={e=>{if(e.animationName==='cc-autofill')setLocalValue(e.currentTarget.value);}}/></div>;
+ return <div className={'cc-field '+className+(raised?' is-raised':'')}><label htmlFor={id} className="cc-field-label"><span className="sr-only">{label}</span><span aria-hidden="true">{label.split('').map((letter,index)=><motion.span key={index} animate={{y:raised?-22:0,scale:raised?.84:1}} transition={reduce?{duration:0}:{type:'spring',stiffness:400,damping:30,delay:index*.009}}>{letter===' '?'\u00a0':letter}</motion.span>)}</span></label><input {...props} ref={ref} id={id} {...(controlled?{value}:{defaultValue})} placeholder=" " onFocus={e=>{setFocused(true);onFocus?.(e);}} onBlur={e=>{setFocused(false);setLocalValue(e.target.value);onBlur?.(e);}} onChange={e=>{setLocalValue(e.target.value);onChange?.(e);}} onAnimationStart={e=>{if(e.animationName==='cc-autofill')setLocalValue(e.currentTarget.value);}}/></div>;
 });
 
 export const PromptComposer=forwardRef(function PromptComposer({value,onChange,disabled,canSubmit,workingText,attachments=[],onAttachments,onRemove,compact=false,label='Describe your website',submitLabel='Create my website',placeholder='Describe your business, the pages you need and the style you have in mind…'},ref){
  const [dragging,setDragging]=useState(false),[preview,setPreview]=useState(null);
  const field=useRef(null),fileRef=useRef(null),imageRef=useRef(null),dialogRef=useRef(null);
+ const origin=useRef(null),flight=useRef(null),leaving=useRef(false);
  const id=useId(),reduce=useReducedMotion(),fileDisabled=disabled||attachments.length>=6;
  useLayoutEffect(()=>{
   if(!field.current)return;
   field.current.style.height='auto';
   field.current.style.height=Math.min(compact?154:220,Math.max(compact?60:96,field.current.scrollHeight))+'px';
  },[value,compact]);
- useEffect(()=>{if(preview)dialogRef.current?.showModal();},[preview]);
+ useLayoutEffect(()=>{
+  const dialog=dialogRef.current;
+  if(!preview||!dialog)return;
+  if(!dialog.open)dialog.showModal();
+  const from=origin.current?.getBoundingClientRect(),to=dialog.getBoundingClientRect();
+  if(!reduce&&from?.width&&to.width&&dialog.animate){
+   const transform=`translate(${from.left+from.width/2-to.left-to.width/2}px,${from.top+from.height/2-to.top-to.height/2}px) scale(${Math.max(.24,from.width/to.width)},${Math.max(.24,from.height/to.height)})`;
+   flight.current=dialog.animate([{transform,opacity:.34},{transform:'none',opacity:1}],{duration:330,easing:'cubic-bezier(.16,.82,.26,1)'});
+  }
+  return()=>{flight.current?.cancel();flight.current=null;leaving.current=false;};
+ },[preview,reduce]);
  function receive(event){
   const files=Array.from(event.target.files||[]);event.target.value='';
   if(files.length)onAttachments(files);
@@ -294,12 +315,21 @@ export const PromptComposer=forwardRef(function PromptComposer({value,onChange,d
   event.preventDefault();setDragging(false);
   if(!fileDisabled)onAttachments(Array.from(event.dataTransfer.files));
  }
- function closePreview(){dialogRef.current?.close();setPreview(null);}
- return <div className={'cc-prompt'+(compact?' is-compact':'')+(dragging?' is-dropping':'')} onDragOver={onAttachments?dragOver:undefined} onDragLeave={e=>{if(!(e.relatedTarget instanceof Node)||!e.currentTarget.contains(e.relatedTarget))setDragging(false);}} onDrop={onAttachments?drop:undefined}>
+ function closePreview(){
+  const dialog=dialogRef.current;if(!dialog||leaving.current)return;
+  const done=()=>{if(dialog.open)dialog.close();setPreview(null);origin.current?.focus({preventScroll:true});origin.current=null;leaving.current=false;};
+  const to=origin.current?.getBoundingClientRect(),from=dialog.getBoundingClientRect();
+  if(reduce||!to?.width||!from.width||!dialog.animate){done();return;}
+  leaving.current=true;flight.current?.cancel();
+  const transform=`translate(${to.left+to.width/2-from.left-from.width/2}px,${to.top+to.height/2-from.top-from.height/2}px) scale(${Math.max(.28,to.width/from.width)},${Math.max(.28,to.height/from.height)})`;
+  flight.current=dialog.animate([{transform:'none',opacity:1},{transform,opacity:.18}],{duration:200,easing:'cubic-bezier(.3,0,.45,1)',fill:'both'});
+  flight.current.onfinish=done;
+ }
+ return <motion.div layout={reduce?false:'size'} transition={{layout:reduce?{duration:0}:{type:'spring',stiffness:470,damping:41}}} className={'cc-prompt'+(compact?' is-compact':'')+(dragging?' is-dropping':'')+(value?' has-draft':'')} onDragOver={onAttachments?dragOver:undefined} onDragLeave={e=>{if(!(e.relatedTarget instanceof Node)||!e.currentTarget.contains(e.relatedTarget))setDragging(false);}} onDrop={onAttachments?drop:undefined}>
   {attachments.length>0&&<div className="cc-prompt-files" aria-label="Selected references">{attachments.map(item=><motion.div key={item.id} initial={reduce?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} transition={{duration:reduce?0:.16}} className="cc-prompt-file">
-   <button type="button" onClick={()=>setPreview(item)} aria-label={'Preview '+item.file.name}>{item.url?<img src={item.url} alt=""/>:<ConsoleIcon name="file"/>}<span>{item.file.name}</span></button><button type="button" disabled={disabled} aria-label={'Remove '+item.file.name} onClick={()=>onRemove(item.id)}><ConsoleIcon name="close" size={14}/></button>
+   <button type="button" onClick={e=>{origin.current=e.currentTarget;setPreview(item);}} aria-label={'Preview '+item.file.name}>{item.url?<img src={item.url} alt=""/>:<ConsoleIcon name="file"/>}<span>{item.file.name}</span></button><button type="button" disabled={disabled} aria-label={'Remove '+item.file.name} onClick={()=>onRemove(item.id)}><ConsoleIcon name="close" size={14}/></button>
   </motion.div>)}</div>}
-  <textarea ref={node=>{field.current=node;if(typeof ref==='function')ref(node);else if(ref)ref.current=node;}} id={id} aria-label={label} aria-describedby={onAttachments?id+'-references':undefined} value={value} onChange={e=>onChange(e.target.value)} required maxLength={3000} rows={compact?2:3} disabled={disabled} placeholder={placeholder} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
+  <textarea ref={node=>{field.current=node;if(typeof ref==='function')ref(node);else if(ref)ref.current=node;}} id={id} aria-label={label} aria-describedby={onAttachments?id+'-references':undefined} value={value} onChange={e=>onChange(e.target.value)} required maxLength={3000} rows={compact?2:3} disabled={disabled} placeholder={placeholder} onKeyDown={e=>{if(!e.nativeEvent.isComposing&&(e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
   <div className="cc-prompt-bottom">
    <div className="cc-prompt-controls">
     {onAttachments&&<>
@@ -308,14 +338,16 @@ export const PromptComposer=forwardRef(function PromptComposer({value,onChange,d
      <button className="cc-add-files" type="button" disabled={fileDisabled} onClick={()=>fileRef.current?.click()} aria-label="Attach private reference files" title="Attach files"><ConsoleIcon name="attach" size={17}/></button>
      <button className="cc-add-files" type="button" disabled={fileDisabled} onClick={()=>imageRef.current?.click()} aria-label="Attach private reference images" title="Attach images"><ConsoleIcon name="image" size={17}/></button>
     </>}
-    {workingText?<span className="cc-prompt-state is-working" role="status"><i aria-hidden="true"/><span>{workingText}</span></span>:<span className="cc-prompt-state" title="Canvas selects an available model automatically"><ConsoleIcon name="spark" size={14}/><span>Auto model</span></span>}
+    <span className="cc-prompt-status-slot"><AnimatePresence initial={false} mode="wait">
+     <motion.span key={workingText||'auto'} initial={reduce?false:{opacity:.25,y:4}} animate={{opacity:1,y:0}} exit={reduce?undefined:{opacity:.25,y:-3}} transition={{duration:reduce?0:.14}} className={'cc-prompt-state'+(workingText?' is-working':'')} role={workingText?'status':undefined} title={workingText?undefined:'Canvas selects an available model automatically'}>{workingText?<i aria-hidden="true"/>:<ConsoleIcon name="spark" size={14}/>}<span>{workingText||'Auto model'}</span></motion.span>
+    </AnimatePresence></span>
    </div>
-   <div className="cc-prompt-actions"><span className="cc-prompt-count">{value.length}/3000</span><button className="cc-prompt-submit" type="submit" aria-label={submitLabel} title={submitLabel} disabled={disabled||!canSubmit||!value.trim()}>{!compact&&<span>{submitLabel}</span>}<ConsoleIcon name="up" size={17}/></button></div>
+   <div className="cc-prompt-actions"><span className="cc-prompt-count">{value.length}/3000</span><motion.button whileTap={reduce?undefined:{scale:.94}} className="cc-prompt-submit" type="submit" aria-label={submitLabel} title={submitLabel} disabled={disabled||!canSubmit||!value.trim()}>{!compact&&<span>{submitLabel}</span>}<ConsoleIcon name="up" size={17}/></motion.button></div>
   </div>
   {onAttachments&&<p className="cc-reference-note" id={id+'-references'}>{dragging?'Drop your reference files here.':attachments.length?'References are shared privately with Hritvik. Canvas AI uses your written prompt.':'Files and images are private project references.'}</p>}
   {preview&&<dialog ref={dialogRef} className="cc-file-dialog" aria-label={'File preview: '+preview.file.name} onCancel={e=>{e.preventDefault();closePreview();}} onClick={e=>{if(e.target===e.currentTarget)closePreview();}}>
    <button type="button" aria-label="Close file preview" onClick={closePreview}><ConsoleIcon name="close"/></button>
    {preview.url?<img src={preview.url} alt={preview.file.name}/>:<div><ConsoleIcon name="file" size={48}/><h3>{preview.file.name}</h3><p>{Math.ceil(preview.file.size/1024).toLocaleString()} KB · Private project reference</p></div>}
   </dialog>}
- </div>;
+ </motion.div>;
 });

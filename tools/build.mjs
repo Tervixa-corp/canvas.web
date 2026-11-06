@@ -1,6 +1,7 @@
 import {copyFile,writeFile,readFile,mkdir} from 'node:fs/promises';
 import {versionDemoAssets} from './version-demo-assets.mjs';
 import {applyFlagshipMotion} from './apply-flagship-motion.mjs';
+await copyFile('src/story-field.js','dist/price-demos/motion/story-field.js');
 await copyFile('src/site-story.js','dist/price-demos/motion/site-story.js');
 await copyFile('src/site-story.css','dist/price-demos/motion/site-story.css');
 await applyFlagshipMotion('dist/price-demos');

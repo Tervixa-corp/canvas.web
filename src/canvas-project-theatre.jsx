@@ -12,10 +12,10 @@ export const theatreProjects=[
 ];
 
 export function CanvasProjectTheatre(){
-  return <section className="cx-exhibition ch-wrap" aria-labelledby="ch-theatre-title">
+  return <section className="cx-exhibition ch-wrap tx-continuity" data-tx-scene="" aria-labelledby="ch-theatre-title">
     <div className="ch-heading-row"><div><p className="cx-eyebrow"><i/> SELECTED WORK</p><RevealTitle id="ch-theatre-title" label="Different worlds. A point of view.">Different worlds.<br/><em>A point of view.</em></RevealTitle></div><a className="ch-text-link" href="#/work">More client work <span aria-hidden="true">↗</span></a></div>
-    <div className="cx-exhibition-list">{theatreProjects.map((project,i)=><article className="cx-exhibition-case" key={project.name} data-flow-subject style={{'--case-color':project.color}}>
-      <a href={project.href} className="cx-exhibition-image" aria-label={project.label}><img src={project.image} alt="" width="640" height="430" loading="lazy" decoding="async"/></a>
+    <div className="cx-exhibition-list">{theatreProjects.map((project,i)=><article className="cx-exhibition-case" key={project.name} data-flow-subject data-tx-scene="" style={{'--case-color':project.color,'--case-side':i%2?1:-1}}>
+      <a href={project.href} className="cx-exhibition-image" aria-label={project.label}><span className="cx-case-cross" aria-hidden="true">+</span><span className="cx-case-launch" aria-hidden="true">↗</span><img src={project.image} alt="" width="640" height="430" loading="lazy" decoding="async"/></a>
       <div className="cx-exhibition-copy"><p className="cx-exhibition-label">0{i+1} / {project.kind}</p><h3><a href={project.href}>{project.name} <span aria-hidden="true">↗</span></a></h3><p>{project.copy}</p></div>
     </article>)}</div>
     <a className="ch-text-link cx-exhibition-all" href="/demo/">Explore all nine demos <span aria-hidden="true">↗</span></a>

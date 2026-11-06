@@ -8,15 +8,16 @@ const reveal={
 };
 
 // Keep whole words together and preserve any existing emphasis and line breaks.
-export function RevealTitle({as:Heading='h2',id,label,children}){
+export function RevealTitle({as:Heading='h2',id,label,children,splitFocus=false}){
   const reduced=useReducedMotion();
   let index=0;
+  const total=Math.max(1,[...(label||'').replace(/\s+/gu,'')].length-1);
   function split(nodes){
     return React.Children.map(nodes,node=>{
       if(typeof node==='string') return node.split(/(\s+)/u).map((word,key)=>{
         if(!word.trim())return word;
         const letters=graphemes?[...graphemes.segment(word)].map(item=>item.segment):[...word];
-        return <span className="tx-type-word" key={key}>{letters.map((letter,i)=><motion.span className="tx-letter" key={i} custom={index++} variants={reveal}>{letter}</motion.span>)}</span>;
+        return <span className="tx-type-word" key={key}>{letters.map((letter,i)=>{const order=index++;return <motion.span className="tx-letter" key={i} custom={order} style={splitFocus?{'--type-letter':order/total}:undefined} variants={reveal}>{letter}</motion.span>;})}</span>;
       });
       if(React.isValidElement(node)&&node.props.children) return React.cloneElement(node,undefined,split(node.props.children));
       return node;

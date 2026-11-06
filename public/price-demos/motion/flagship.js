@@ -1,9 +1,9 @@
 import {directScroll, clamp, segment, smooth} from './scroll-director.js';
-import {directions, opening, wordStory, stacks, horizontal, kinetic, travelObject, retreatObject} from './stories.js';
+import {directions, opening, wordStory, stacks, horizontal, kinetic} from './stories.js';
 import {directPointer} from './pointer-director.js';
 import {mountMaterialStudies} from './material-studies.js';
 import {composeReferenceScenes,mountReferenceScenes} from './reference-scenes.js';
-import {mountKineticNavigation,mountPublicStory,mountStoryTypography,storyMarkup} from './site-story.js';
+import {mountKineticNavigation,mountPublicStory,mountStoryTypography,attachStoryOpening} from './site-story.js';
 
 const id = Number(location.pathname.match(/\/(?:demo|price-demos)\/([5-9])(?:\/|$)/)?.[1]);
 const brandFiles={5:'atlas',6:'auralis',7:'veloce',8:'ora',9:'aether'};
@@ -38,7 +38,7 @@ function boot() {
   if (home && !root.firstElementChild?.hasAttribute('data-brand-composed')) {
     if (id >= 7) {
       const hero = root.querySelector(id === 7 ? '.launch-hero' : id === 8 ? '.hero' : '.v3-arrival');
-      replace(hero,id===7?storyMarkup('veloce','/story-media',{primary:true}):opening(c,id));
+      if(id!==7)replace(hero,opening(c,id));
       const intro = root.querySelector(id === 7 ? '.manifesto' : id === 8 ? '.intro-line' : '.v3-manifesto');
       replace(intro, wordStory(c));
       const film = root.querySelector(id === 7 ? '.motion-film' : id === 8 ? '#craft-film' : '.v3-film');
@@ -53,7 +53,7 @@ function boot() {
       if (after) after.insertAdjacentHTML('afterend', horizontal(c));
     } else {
       const hero = root.querySelector(id === 5 ? '.atlas-launch' : '.auralis-arrival');
-      hero?.insertAdjacentHTML('afterend', (id === 5 ? travelObject() : retreatObject()) + wordStory(c));
+      hero?.insertAdjacentHTML('afterend', wordStory(c));
       const section = root.querySelector(id === 5 ? '.atlas-edits' : '.auralis-collection');
       replace(section, horizontal(c));
       const last = root.querySelector(id === 5 ? '.atlas-system' : '.auralis-rituals');
@@ -65,8 +65,9 @@ function boot() {
     luxury?.composeLuxury(root,id);
     if(id!==7)composeReferenceScenes(root,id);
     root.querySelectorAll('.motion-horizontal-rail>a').forEach(card=>card.dataset.flowSubject='');
-    const intro=root.querySelector({5:'.atlas-launch',6:'.reference-tunnel',7:'.reference-scrub',8:'.reference-liquid',9:'.reference-panorama'}[id])||root.firstElementChild;
-    if(intro&&!root.querySelector('[data-story-film]'))intro.insertAdjacentHTML('afterend',storyMarkup(brandFiles[id]));
+    const intro=root.querySelector({5:'.atlas-launch',6:'.reference-tunnel',7:'.launch-hero',8:'.reference-liquid',9:'.reference-panorama'}[id])||root.firstElementChild;
+    if(intro&&!root.querySelector('[data-story-film]')){intro.dataset.txOpening='';attachStoryOpening(intro,brandFiles[id]);}
+    root.querySelectorAll('.motion-horizontal-rail>a,.motion-stack,[data-ln-flow],.atlas-system,.auralis-rituals,.collection-section,.material-editorial,.ae-elevation-note').forEach(el=>{el.dataset.txScene='';el.classList.add('tx-continuity');});
     root.firstElementChild?.setAttribute('data-brand-composed',String(id));
   }
   // Inner pages get useful typography emphasis and staggered composition.
@@ -85,8 +86,6 @@ function boot() {
   if (home) {
     const cover = root.querySelector('.motion-opening');
     if (cover && !cover.hasAttribute('data-reference-scrub')) setupOpening(cover, director, current);
-    const travel = root.querySelector('.travel-object'); if (travel) setupTravel(travel, director);
-    const retreat = root.querySelector('.retreat-object'); if (retreat) setupRetreat(retreat, director, current);
   }
   identity?.mountBrandMotion(root,director,{home});
   luxury?.mountLuxury(root,director,{home,id});
@@ -156,28 +155,6 @@ function setupOpening(section, engine, current) {
     const warming=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){warming.disconnect();start();}},{rootMargin:'900px'});
     warming.observe(section);engine.onDispose(()=>warming.disconnect());
   }
-}
-
-function setupTravel(section, engine) {
-  const world=section.querySelector('.boarding-world'), tickets=[...section.querySelectorAll('.boarding-ticket')];
-  engine.add(section, (p, reduced) => {
-    const q=reduced?1:p, spread=smooth(segment(q,.08,.8));
-    section.style.setProperty('--motion-p',q); section.style.setProperty('--draw',segment(q,.05,.9));
-    world.style.setProperty('--map-rx',`${12-q*22}deg`); world.style.setProperty('--map-ry',`${-17+q*35}deg`);
-    tickets.forEach((card,i)=>{const sign=i%2?-1:1;card.style.setProperty('--ticket-x',`${(spread-.35)*sign*(innerWidth<700?50:120)}px`);card.style.setProperty('--ticket-y',`${(1-spread)*(i-1)*90}px`);card.style.setProperty('--ticket-z',`${i*35+spread*80}px`);card.style.setProperty('--ticket-turn',`${(spread-.35)*[12,-18,9][i]}deg`);});
-    const plane=section.querySelector('.boarding-plane'),a=q*Math.PI*1.6;
-    plane.style.setProperty('--plane-x',`${Math.sin(a)*(innerWidth<700?100:190)}px`);plane.style.setProperty('--plane-y',`${-Math.cos(a)*90}px`);plane.style.setProperty('--plane-r',`${q*240-20}deg`);
-  },{pin:true});
-}
-
-function setupRetreat(section, engine, current) {
-  const host=section.querySelector('[data-retreat-object]'); let api,dead=false,progress=0,started=false;
-  engine.add(section,(p,reduced)=>{progress=reduced?0:p;section.style.setProperty('--motion-p',progress);api?.progress(progress);},{pin:true});
-  const warm = new IntersectionObserver(async entries=>{
-    if(!entries[0].isIntersecting||started)return;started=true;warm.disconnect();
-    try{const mod=await import('./spatial-story.js');if(dead||current!==generation)return;api=mod.createSpatialStory(host,{type:'pavilion'});api.progress(progress);}catch{if(!dead)host.querySelector('.model-status').textContent='Explore the retreat collection below.';}
-  },{rootMargin:'1000px'});warm.observe(section);
-  engine.onDispose(()=>{dead=true;warm.disconnect();api?.dispose();});
 }
 
 if (root && directions[id]) boot();

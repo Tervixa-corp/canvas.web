@@ -81,7 +81,7 @@ function ora() {
     <div class="reference-liquid-stage" data-pin-stage>
       <div class="reference-overline"><span>ORA ATELIER / A STUDY IN FORM</span><span>COLLECTION 01</span></div>
       <div class="reference-liquid-number" aria-hidden="true">01—60</div>
-      <div class="reference-liquid-sculpture" data-liquid-sculpture aria-hidden="true"><img src="${image('campaign-macro-v3.webp')}" alt=""><span class="model-status"></span></div>
+      <figure class="reference-meridian-photo"><img src="${image('campaign-hero-v3.webp')}" alt="The ORA Meridian in brushed steel" decoding="async" fetchpriority="high"></figure><div class="reference-liquid-sculpture" data-liquid-sculpture aria-hidden="true"><span class="model-status"></span></div>
       <div class="reference-liquid-copy"><span>INDEPENDENT TIMEPIECES</span><h1 id="reference-ora-title">Time takes<br><em>shape.</em></h1><p>Light in motion. Form in balance. A measure of your own character.</p><div class="reference-liquid-actions"><a href="#/timepieces">Discover the timepieces <span aria-hidden="true">↗</span></a><a href="#ora-watch-study" data-watch-jump>Inside the Meridian <span aria-hidden="true">↓</span></a></div></div>
       <div class="reference-liquid-caption"><span>01 / FORM IN BALANCE</span><strong>From fluid to precise.</strong></div>
       <div class="reference-liquid-footer"><span>FORM / SURFACE / PURPOSE</span></div>
@@ -120,6 +120,16 @@ export function composeReferenceScenes(root,id) {
   root.dataset.referenceEdition='coherent-studies-2026-11';
 }
 
+// Once a reference opening belongs to a film, consume the first beat of
+// that film's native timeline instead of adding a second independent pin.
+const openingTrack=(section,engine,paint,{pin,live=1}={})=>{
+  const story=section.closest('[data-story-integrated]');
+  if(!story)return engine.add(section,paint,{pin});
+  const draw=(progress,still)=>paint(still?0:smooth(segment(progress,0,.39))*live,still);
+  story.addEventListener('tx:story-frame',({detail})=>draw(detail.progress,detail.still),{signal:engine.signal});
+  draw(Number(story.style.getPropertyValue('--tx-scroll')),story.hasAttribute('data-story-static'));
+  return null;
+};
 const pinnedReference = () => matchMedia('(min-height:641px) and (prefers-reduced-motion:no-preference)');
 
 export function bindSceneChapters(section,engine,stops,paint,pinned=pinnedReference()) {
@@ -139,12 +149,13 @@ export function bindSceneChapters(section,engine,stops,paint,pinned=pinnedRefere
     section.style.setProperty('--reference-progress',q.toFixed(4));
     paint(q,still,index);
   };
-  const effect=engine.add(section,p=>{
-    if(pinned.matches||!controls.length)draw(reduced.matches?0:p,reduced.matches);
+  const integrated=!!section.closest('[data-story-integrated]');
+  const effect=openingTrack(section,engine,(p,still)=>{
+    if(pinned.matches||!controls.length)draw(still||reduced.matches?0:p,still||reduced.matches);
   },{pin:pinned.matches});
   const updateMode=()=>{
-    effect.pin=pinned.matches;
-    if(!pinned.matches)draw(stops[chosen],reduced.matches);
+    if(!integrated)effect.pin=pinned.matches;
+    if(!pinned.matches&&(!integrated||controls.length))draw(stops[chosen],reduced.matches);
     engine.refresh();
   };
   const select=index=>{
@@ -229,12 +240,12 @@ function mountTunnel(section,engine){
 function mountLiquid(section,engine){
   let api,dead=false,progress=0;
   const host=section.querySelector('[data-liquid-sculpture]'),pinned=pinnedReference();
-  const effect=engine.add(section,(p,reduced)=>{
-    progress=smooth(segment(reduced||!pinned.matches?.35:p,.02,.92));
+  const effect=openingTrack(section,engine,(p,reduced)=>{
+    progress=smooth(segment(reduced?.35:p,.02,.92));
     section.style.setProperty('--reference-progress',progress);
     api?.progress?.(progress);
   },{pin:pinned.matches});
-  pinned.addEventListener('change',()=>{effect.pin=pinned.matches;engine.refresh();},{signal:engine.signal});
+  pinned.addEventListener('change',()=>{if(!section.closest('[data-story-integrated]'))effect.pin=pinned.matches;engine.refresh();},{signal:engine.signal});
   section.querySelector('[data-watch-jump]').addEventListener('click',event=>{
     const watch=document.querySelector('#ora-watch-study');
     if(!watch)return;
@@ -250,15 +261,15 @@ function mountLiquid(section,engine){
 
 function mountPanorama(section,engine){
   const planes=[...section.querySelectorAll('[data-panorama-plane]')],pinned=pinnedReference();
-  const effect=engine.add(section,(p,reduced)=>{
-    const q=reduced||!pinned.matches?1:p,spread=smooth(segment(q,0,.88));
+  const effect=openingTrack(section,engine,(p,reduced)=>{
+    const q=reduced?1:p,spread=smooth(segment(q,0,.88));
     section.style.setProperty('--reference-progress',q);
     planes.forEach((plane,i)=>{
       const local=i===0?spread:smooth(segment(q,.09*i,.72+.07*i));
       plane.style.setProperty('--panorama-open',local);
     });
   },{pin:pinned.matches});
-  pinned.addEventListener('change',()=>{effect.pin=pinned.matches;engine.refresh();},{signal:engine.signal});
+  pinned.addEventListener('change',()=>{if(!section.closest('[data-story-integrated]'))effect.pin=pinned.matches;engine.refresh();},{signal:engine.signal});
 }
 
 function mountInnerPage(root,engine,id){
