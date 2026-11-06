@@ -79,7 +79,7 @@ body[data-tx-flagship] .ae-survey-frame img { z-index:0; }
 body[data-tx-flagship] .reference-tunnel-link { background:#c1dbb6; color:#19251a; }
 body[data-tx-flagship] .model-status { color:#dedede; }
 body[data-tx-flagship] .tx-story-kicker { color:var(--tx-accent); }
-body[data-tx-flagship] :is(.atl-spatial-study.is-odyssey,.cx-atlas-story,.atlas-japan,.object-story.travel-object,
+body[data-tx-flagship] :is(.atl-spatial-study.is-odyssey,.atl-spatial-study.is-contextual,.cx-atlas-story,.atlas-japan,.object-story.travel-object,
   .object-story.retreat-object,.aur-spatial-study,.aur-spatial-study.is-daylight,.aur-spatial-study.is-contextual,
   .cx-vx-velocity,.vx-circuit-story,.material-study.mm-brand-8,.material-study.mm-brand-9,.orbital-gallery) {
   background:#000; color:#ededed; --mm-accent:#d0c7bd; --orbital-paper:#000; --orbital-ink:#e9e9e9;
@@ -98,8 +98,8 @@ body[data-tx-flagship] :is(.aur-spatial-copy,.aur-spatial-note,.modern-stays-hea
   .mm-copy,.ae-collection-plane,.image-plan-copy) :is(p,small,.text-link,.eyebrow,a:not(.btn)) { color:#c2c2c2; }
 body[data-tx-flagship] .material-study :is(.mm-top,.mm-bottom) :is(span,b) { color:#bbb; }
 body[data-tx-flagship] :is(.search-fields,.planner,.stay-summary) :is(label,legend) { color:#d0d0d0; }
-body[data-tx-flagship="6"] :is(.motion-word-track,.summary-body) h2 { color:#ededed; }
-body[data-tx-flagship="6"] :is(.motion-word-track,.summary-body) :is(p,small) { color:#c3c3c3; }
+body[data-tx-flagship="6"] :is(.auralis-contour-statement,.motion-word-track,.summary-body) h2 { color:#ededed; }
+body[data-tx-flagship="6"] :is(.auralis-contour-statement,.motion-word-track,.summary-body) :is(p,small) { color:#c3c3c3; }
 body[data-tx-flagship] :is(.search-fields,.planner,.stay-summary) :is(input,select,textarea) { background:#171717; color:#eee; border-color:#545454 }
 @media(max-width:1000px) {
   body[data-tx-flagship] :is(.header,header.nav)[data-tx-nav] :is(nav:not(.tx-menu-dialog nav),.desktop-nav) { display:none; }
