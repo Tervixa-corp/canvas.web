@@ -4,16 +4,18 @@ import {directPointer} from './pointer-director.js';
 import {orbitalGallery, mountOrbitalGallery} from './orbital-gallery.js';
 import {mountMaterialStudies} from './material-studies.js';
 import {composeReferenceScenes,mountReferenceScenes} from './reference-scenes.js';
+import {mountKineticNavigation,mountPublicStory,mountStoryTypography,storyMarkup} from './site-story.js';
 
 const id = Number(location.pathname.match(/\/(?:demo|price-demos)\/([5-9])(?:\/|$)/)?.[1]);
 const brandFiles={5:'atlas',6:'auralis',7:'veloce',8:'ora',9:'aether'};
+const menuLabels={5:'Explore Aero Atlas',6:'Explore Auralis',7:'Explore Veloce',8:'Explore ORA',9:'Explore AETHER'};
 const brandUrl=new URL(`./${brandFiles[id]}-motion.js`,import.meta.url);
 brandUrl.search=new URL(import.meta.url).search;
 const identity=directions[id]?await import(brandUrl.href):null;
 const luxuryUrl=new URL('./luxury-narratives.js',import.meta.url);luxuryUrl.search=new URL(import.meta.url).search;
 const luxury=id>=8?await import(luxuryUrl.href):null;
 const root = document.querySelector('main');
-let director, first, generation = 0;
+let director, first, menuMounted=false, generation = 0;
 const html = source => { const t = document.createElement('template'); t.innerHTML = source; return t.content; };
 const replace = (element, source) => { if (element) element.replaceWith(html(source)); };
 const isHome = () => id === 5 ? !!root?.querySelector('.atlas-launch') : id === 6 ? !!root?.querySelector('.auralis-arrival') : id === 7 ? !!root?.querySelector('.launch-hero,.motion-opening') : id === 9 ? document.body.classList.contains('front') : !location.hash || /^#\/?(?:home)?$/.test(location.hash);
@@ -25,7 +27,15 @@ function boot() {
   observer.disconnect(); director?.dispose(); generation++;
   const c = directions[id], home = isHome(); document.body.dataset.motionBrand = id;
   document.body.dataset.motionEdition = 'individual-compositions';
-  root.style.setProperty('--motion-nav',`${Math.min(110,Math.round(document.querySelector('header')?.getBoundingClientRect().height||76))}px`);
+  const header=document.querySelector('body>header');
+  if(!menuMounted&&header){
+    const nav=[...header.querySelectorAll('nav')];
+    const index=document.querySelector('#all-pages');
+    if(index)nav.push(index);
+    mountKineticNavigation(header,{mode:id<=6?'circle':'gate',nav,label:menuLabels[id]});
+    menuMounted=true;
+  }
+  root.style.setProperty('--motion-nav',`${Math.min(110,Math.round(header?.getBoundingClientRect().height||76))}px`);
   if (home && !root.firstElementChild?.hasAttribute('data-brand-composed')) {
     if (id >= 7) {
       const hero = root.querySelector(id === 7 ? '.launch-hero' : id === 8 ? '.hero' : '.v3-arrival');
@@ -55,6 +65,8 @@ function boot() {
     identity?.composeHome(root,c);
     luxury?.composeLuxury(root,id);
     composeReferenceScenes(root,id);
+    const intro=root.querySelector({5:'.atlas-launch',6:'.reference-tunnel',7:'.reference-scrub',8:'.reference-liquid',9:'.reference-panorama'}[id])||root.firstElementChild;
+    if(intro&&!root.querySelector('[data-story-film]'))intro.insertAdjacentHTML('afterend',storyMarkup(brandFiles[id]));
     root.firstElementChild?.setAttribute('data-brand-composed',String(id));
   }
   // Inner pages get useful typography emphasis and staggered composition.
@@ -64,6 +76,8 @@ function boot() {
     root.querySelectorAll('.journal-grid,.editorial-grid,.experience-grid,.collection-list').forEach(el => el.dataset.cascade = '');
   }
   director = directScroll(root); const current = generation;
+  mountPublicStory(root,{director});
+  director.onDispose(mountStoryTypography(root));
   root.querySelectorAll('[data-orbital-gallery]').forEach(section => mountOrbitalGallery(section, director));
   const syncHeader=()=>{const height=Math.min(110,Math.round(document.querySelector('header')?.getBoundingClientRect().height||76));if(root.style.getPropertyValue('--motion-nav')!==height+'px')root.style.setProperty('--motion-nav',height+'px');};
   addEventListener('resize',syncHeader,{passive:true,signal:director.signal});

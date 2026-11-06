@@ -18,6 +18,11 @@ export async function applyFlagshipMotion(root='public/price-demos') {
       if(id===5&&!source.includes('/price-demos/motion/atlas-application-motion.css'))source=source.replace('</head>','<link rel="stylesheet" href="/price-demos/motion/atlas-application-motion.css"></head>');
       source=source.replace(/<script type="module" src="\/price-demos\/motion\/flagship\.js"><\/script>/g,'');
       if (!source.includes('/price-demos/motion/boot.js')) source=source.replace('</head>','<script defer src="/price-demos/motion/boot.js"></script></head>');
+      if (!source.includes('/price-demos/motion/premium-night.css')) {
+        source=source.replace(/<body\b/i,`<body data-tx-flagship="${id}"`)
+          .replace(/(<meta[^>]*name="theme-color"[^>]*content=")[^"]+/i,'$1#000000')
+          .replace('</head>','<link rel="stylesheet" href="/price-demos/motion/site-story.css"><link rel="stylesheet" href="/price-demos/motion/premium-night.css"></head>');
+      }
       await writeFile(path,source);count++;
     }
   }

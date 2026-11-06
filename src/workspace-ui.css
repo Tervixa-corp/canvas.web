@@ -162,6 +162,13 @@
 .cc-day-bars { height: var(--cc-chart-height); display: flex; justify-content: center; align-items: flex-end; gap: clamp(2px,.55vw,6px); }
 .cc-day-bars i { display: block; width: min(25%,12px); height: var(--cc-height); border-radius: 3px 3px 0 0; background: var(--cc-accent-line); transform-origin: bottom center; animation: cc-bar-rise .42s both cubic-bezier(.2,.7,.3,1); transition: height .23s; }
 .cc-day-bars i:nth-child(2) { background: var(--cc-teal-line); }
+.cc-day-bars i { animation-delay:var(--cc-bar-delay,0ms); }
+.cc-segment :is(a,button,label):active>span:not(.cc-indicator) { scale:.94; }
+.cc-segment :is(a,button,label)>span:not(.cc-indicator) { transition:scale .18s cubic-bezier(.2,.7,.3,1); }
+@media(prefers-reduced-motion:reduce) {
+  .cc-segment :is(a,button,label)>span:not(.cc-indicator) { transition:none; }
+  .cc-day-bars i { animation:none; }
+}
 @keyframes cc-bar-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 .cc-day-label { display: block; min-height: 16px; padding-top: 4px; }
 .canvas-console .cc-chart-empty { color: var(--cc-muted); font-size: 10px; line-height: 1.4; margin: 4px 0 0; }

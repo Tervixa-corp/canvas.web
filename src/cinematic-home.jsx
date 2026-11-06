@@ -7,6 +7,9 @@ import {CanvasProjectTheatre} from './canvas-project-theatre';
 import {HalftoneWordmarkFooter} from './components/ui/HalftoneWordmarkFooter';
 import {CanvasEntry,ProjectSpread,CanvasBridge} from './creative-home/CanvasEntry';
 import {CanvasFaq} from './creative-home/CanvasHomeDialogs';
+import {mountPublicStory,mountStoryTypography,storyMarkup} from './site-story.js';
+
+const canvasFilm={__html:storyMarkup('canvas')};
 
 const clamp=value=>Math.max(0,Math.min(1,value));
 function LinkButton({href,children,secondary=false}){
@@ -118,7 +121,7 @@ function StudioStatement(){
   const statement='Your ambition deserves a website with its own point of view.';
   return <section className="ch-statement ch-wrap" data-ch-scene="statement" aria-labelledby="ch-statement-title">
     <div className="ch-statement-aside"><SectionIndex number="1">THE STUDIO</SectionIndex><div className="ch-orbital-emblem" aria-hidden="true"><i/><i/><i/><span>c.</span></div><span className="ch-small-label">SMALL STUDIO.<br/>CONSIDERED WORK.</span></div>
-    <div className="ch-statement-main"><h2 id="ch-statement-title" aria-label={statement}>{statement.split(' ').map((word,index)=><React.Fragment key={index}><span className="ch-word" aria-hidden="true">{word}</span>{' '}</React.Fragment>)}</h2><div className="ch-statement-foot"><span className="ch-statement-cross" aria-hidden="true">✳</span><p>I’m Hritvik. I bring design, development and the details together, so your website feels like a natural extension of what you do.</p><a className="ch-text-link" href="#/how">Meet the process <Arrow/></a></div></div>
+    <div className="ch-statement-main"><h2 id="ch-statement-title" className="tx-story-words" data-story-words="" aria-label={statement}>{statement.split(' ').map((word,index)=><React.Fragment key={index}><span className="ch-word" aria-hidden="true">{word}</span>{' '}</React.Fragment>)}</h2><div className="ch-statement-foot"><span className="ch-statement-cross" aria-hidden="true">✳</span><p>I’m Hritvik. I bring design, development and the details together, so your website feels like a natural extension of what you do.</p><a className="ch-text-link" href="#/how">Meet the process <Arrow/></a></div></div>
   </section>;
 }
 
@@ -184,7 +187,10 @@ function Outro(){
 export function CinematicHome({footer}){
   const root=useRef(null);
   useHomeChoreography(root);
-  const {enabled}=useCanvasMotion();
-  useEffect(()=>{if(!enabled)return;let dead=false,cleanup=null;import('./creative-scroll').then(module=>{if(!dead&&root.current)cleanup=module.mountCreativeScroll(root.current);}).catch(()=>{});return()=>{dead=true;cleanup?.();};},[enabled]);
-  return <div ref={root} className="cinematic-home canvas-home-editorial"><CanvasEntry/><StudioStatement/><Services/><CanvasBridge/><CanvasSpatialWorkshop/><CanvasProjectTheatre/><ProjectSpread/><Pricing/><Process/><Trial/><CanvasFaq/><Outro/>{footer}<HalftoneWordmarkFooter columns={[]} label="" meta="" backToTop={false} height="clamp(145px,23vw,345px)" palette={{background:'#000000',ink:'#f4f4f4',warm:'#f19253'}} className="ch-end-wordmark"/></div>;
+  useEffect(()=>{
+    const disposeFilm=mountPublicStory(root.current);
+    const disposeType=mountStoryTypography(root.current,{split:false});
+    return()=>{disposeFilm();disposeType();};
+  },[]);
+  return <div ref={root} className="cinematic-home canvas-home-editorial"><CanvasEntry/><div dangerouslySetInnerHTML={canvasFilm}/><StudioStatement/><Services/><CanvasBridge/><CanvasSpatialWorkshop/><CanvasProjectTheatre/><ProjectSpread/><Pricing/><Process/><Trial/><CanvasFaq/><Outro/>{footer}<HalftoneWordmarkFooter columns={[]} label="" meta="" backToTop={false} height="clamp(145px,23vw,345px)" palette={{background:'#000000',ink:'#f4f4f4',warm:'#f19253'}} className="ch-end-wordmark"/></div>;
 }

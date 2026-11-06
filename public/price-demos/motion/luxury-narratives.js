@@ -43,7 +43,6 @@ function aetherSection(){
       <div class="ln-section-model">
         <figure class="ae-survey-frame" data-reference-gesture>
           ${architectureViews.map(([label,file,alt],i)=>`<img src="${img(file)}" alt="${alt}" data-survey-image="${i}" ${i?'aria-hidden="true"':''} loading="lazy" decoding="async">`).join('')}
-          <div class="ae-survey-model" data-ae-survey-model aria-hidden="true"><span class="model-status"></span></div>
           <span class="ae-survey-grid" aria-hidden="true"><i></i><i></i><i></i></span>
           <figcaption><span data-reference-count>01 / 03</span><span data-ae-survey-caption>${architectureViews[0][3]}</span></figcaption>
         </figure>
@@ -59,32 +58,17 @@ function aetherLife(){return `<section class="ln-ae-life" data-ln-flow="ae-life"
 function aetherMaterial(){return `<section class="ln-ae-material" data-ln-flow="ae-material"><div class="ln-material-title"><small>A TACTILE LANGUAGE</small><h2>Quiet materials.<br><em>A lasting feeling.</em></h2></div><div class="ln-material-panels">${[['01 / MINERAL','Light, held in stone.','aether-facade.webp'],['02 / CRAFT','Warmth in every detail.','craft.webp'],['03 / HOME','Room to settle in.','aether-interior.webp']].map((c,i)=>`<figure style="--material:${i}"><img src="${img(c[2])}" alt="${c[1]}" loading="lazy" decoding="async"><figcaption><small>${c[0]}</small><h3>${c[1]}</h3></figcaption></figure>`).join('')}</div><a class="text-link" href="./architecture.html">Explore the material palette <span>↗</span></a></section>`;}
 
 function mountArchitecturalSurvey(scene,engine,pinned) {
-  const host=scene.querySelector('[data-ae-survey-model]'),caption=scene.querySelector('[data-ae-survey-caption]');
+  const caption=scene.querySelector('[data-ae-survey-caption]');
   const images=[...scene.querySelectorAll('[data-survey-image]')];
-  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
-  let model,dead=false,current=-1;
-  const controls=bindSceneChapters(scene,engine,[0,.5,1],(p,still,index)=>{
+  let current=-1;
+  bindSceneChapters(scene,engine,[0,.5,1],(p,still,index)=>{
     if(current!==index){
       current=index;
       caption.textContent=architectureViews[index][3];
       images.forEach((image,i)=>image.setAttribute('aria-hidden',String(index!==i)));
     }
     scene.style.setProperty('--scene-p',p);
-    model?.progress(segment(p,.25,.75));
   },pinned);
-  const warm=new IntersectionObserver(async entries=>{
-    if(!entries.some(entry=>entry.isIntersecting))return;
-    warm.disconnect();
-    if(reduced.matches||navigator.connection?.saveData)return;
-    try{
-      const {createSpatialStory}=await import('./spatial-story.js');
-      if(dead||reduced.matches)return;
-      model=createSpatialStory(host,{type:'towers',survey:true});
-      model.progress(segment(controls.progress(),.25,.75));
-    }catch{host.classList.add('reference-fallback');}
-  },{rootMargin:'500px'});
-  warm.observe(scene);
-  engine.onDispose(()=>{dead=true;warm.disconnect();model?.dispose();});
 }
 
 /** Compose only the two top-tier homes. This changes real reading/tab order. */

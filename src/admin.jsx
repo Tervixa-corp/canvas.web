@@ -35,7 +35,7 @@ export function AdminWorkspace({user,data,refresh,page,params,invoice}){
   async function task(fn){setError('');setBusy(true);try{await fn();await refresh();return true;}catch(e){setError(e.message);return false;}finally{setBusy(false);}}
   const labels={admin:'Studio overview',projects:'Projects',users:'Customers',chat:'Conversations',billing:'Payments & invoices',domains:'Domains & launches',new:'New customer project',operations:'Operations & recovery',security:'Owner security',settings:'Connections'};
   const nav=[['admin','◫','Studio overview'],['projects','▤','Projects'],['users','♙','Customers'],['chat','↗','Conversations'],['billing','✓','Payments & invoices'],['domains','◎','Domains & launches'],['operations','◉','Operations & recovery'],['security','◇','Owner security'],['settings','⚙','Connections']];
-  return <ConsoleShell className="admin-workspace">
+  return <ConsoleShell activeView={view} className="admin-workspace">
     <ConsoleHeader admin current={view} name={data.profile.full_name||'Hritvik'} onSearch={query=>route('/projects?q='+encodeURIComponent(query))}/>
     <ConsoleRail admin current={view} items={nav.map(([id,,label])=>[id,label])} onSignOut={async()=>{const s=await connect();await s.auth.signOut();route('/');}}/>
     <div className="workspace-main"><header className="workspace-top"><div><h1>{invoice?'Customer invoice':labels[view]||labels.projects}</h1></div><span className="admin-role-badge">Owner access</span></header><Note error>{error}</Note>{!data.mfa_enabled&&<Note warning>Enable two-step sign in to protect customer records and studio tools. <a href="#/security">Open Owner security ↗</a></Note>}{busy&&<div className="busy-line" role="status">Saving the studio update…</div>}

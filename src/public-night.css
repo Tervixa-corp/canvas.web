@@ -1,0 +1,46 @@
+/* Public routes only. Console colours and authenticated UI stay local to ConsoleShell. */
+html:has(.canvas-public-page),body:has(.canvas-public-page),html:has(.canvas-landing-main),body:has(.canvas-landing-main) {
+  background:#000;color-scheme:dark;
+}
+.canvas-public-page,.canvas-landing-main {
+  --paper:#000; --surface:#111; --ink:#f2f2f2; --muted:#b4b4b4; --line:#303030; --field-line:#585858;
+  --green:#addfcb; --green-hover:#d1f4e5; --pale:#1a1a1a; --coral:#ffac82; --coral-soft:#211b19;
+  background:#000;color:#efefef; min-height:100svh; color-scheme:dark;
+}
+html:has(.canvas-public-page,.canvas-landing-main) .canvas-atmosphere { display:none; }
+.canvas-public-page>.public-header-shell,.public-header-shell.is-landing,
+html[data-canvas-scrolled="true"] :is(.canvas-public-page>.public-header-shell,.public-header-shell.is-landing) {
+  background:#000; color:#eee; border-color:#262626; backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+:is(.canvas-public-page,.is-landing) .public-header :is(.brand,nav>a) { color:#eee; }
+:is(.canvas-public-page,.is-landing) .brand small { color:#b6b6b6 }
+.canvas-public-page .public-header .button { background:#f4a77f; color:#171310; }
+.canvas-public-page .public-footer { color:#c2c2c2; border-color:#292929; background:#000; }
+.canvas-public-page .public-footer :is(.brand,.brand b) { color:#f4f4f4; }
+.canvas-public-page>main { color:#eee; background:#000; padding-top:var(--canvas-nav-space,92px); }
+.canvas-public-page>.auth-layout { padding-top:var(--canvas-nav-space,92px); }
+.canvas-public-page :is(.section,.work-section,.plans-page,.auth-layout,.auth-story,.service-status) { background:#000; }
+.canvas-public-page :is(.plan-card,.process-grid>article,.auth-card,.auth-panel,.security-panel,.status-card,.case-copy,.legal-card,.included-care,.domain-extension-grid article,.status-widget) {
+  background:#111; color:#eaeaea; border-color:#333; box-shadow:none;
+}
+.canvas-public-page :is(.plan-card.featured,.plan-card.chosen,.case-toolbar,.process-grid>article>span,.tag,.case-tags li) { background:#1b1b1b; color:#dfdfdf; border-color:#3d3d3d; }
+.canvas-public-page :is(.section,.auth-layout) :is(h1,h2,h3,h4,legend,strong) { color:#f0f0f0 }
+.canvas-public-page :is(.lead,.section p,.auth-layout p,.auth-heading p,.plan-card li,.plan-card small,.case-copy p,.case-tags li) { color:#b8b8b8 }
+.canvas-public-page :is(.eyebrow,.text-link,.case-label) { color:#b8e2d2 }
+.canvas-public-page :is(.oauth-buttons button,.billing-toggle,.auth-card button.secondary,.plan-card button.secondary) { background:#171717; border-color:#424242; color:#eee; }
+.canvas-public-page :is(input,textarea,select):not([type="checkbox"],[type="radio"]) { background:#121212; color:#f0f0f0; border-color:#555; }
+.canvas-public-page :is(input,textarea)::placeholder { color:#aaa }
+.canvas-public-page :is(.button:not(.secondary),.button:not(.secondary):hover) { background:#f3aa82;color:#181210;border-color:#f3aa82 }
+.canvas-public-page .button.secondary { background:#181818;color:#eee;border-color:#494949 }
+.canvas-public-page .button.secondary:hover { background:#2b2b2b }
+.canvas-public-page .auth-symbol { background:radial-gradient(ellipse,#1d1d1d,transparent 68%) }
+:is(.canvas-public-page,.canvas-landing-main) .tx-story { --tx-header:var(--canvas-nav-space,92px) }
+.canvas-landing-main .tx-story .tx-story-intro h2 { font-family:var(--sans,system-ui); }
+.canvas-landing-main .ch-end-wordmark { margin-bottom:0; }
+.public-header[data-tx-nav] .public-menu { display:flex; flex-direction:row-reverse; gap:clamp(8px,1.3vw,19px); align-items:center; }
+@media(max-width:1100px) {
+  .public-header[data-tx-nav] .public-menu>nav { display:none; }
+}
+@media(max-width:600px) {
+  :is(.canvas-public-page,.canvas-landing-main) .tx-story { --tx-header:var(--canvas-nav-space,66px) }
+}

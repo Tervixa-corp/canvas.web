@@ -35,16 +35,30 @@ export function ConsoleIcon({name='grid',size=20,...props}){
 }
 
 const themeKey='canvas-dashboard-theme';
-const themes=[['light','sun','Light'],['dark','moon','Dark'],['auto','system','Auto']];
+const themes=[['light','sun','Light'],['dark','moon','Dark'],['auto','system','System']];
 const ConsoleTheme=createContext(null);
 
 function storedTheme(){
  try{const value=localStorage.getItem(themeKey);return themes.some(([mode])=>mode===value)?value:'light';}catch{return 'light';}
 }
 
-export function ConsoleShell({className='',children}){
+export function ConsoleShell({className='',activeView,children}){
  const [theme,setTheme]=useState(storedTheme);
  const [systemDark,setSystemDark]=useState(()=>matchMedia('(prefers-color-scheme: dark)').matches);
+ const shell=useRef(null),previousView=useRef(activeView),reduce=useReducedMotion();
+ useLayoutEffect(()=>{
+  const changed=previousView.current!==activeView;
+  previousView.current=activeView;
+  if(!changed||reduce||className.includes('cc-is-editor'))return;
+  const panel=shell.current?.querySelector('.workspace-main');
+  if(!panel)return;
+  const sections=[...panel.children].filter(node=>!node.matches('.workspace-top,.workspace-foot,.busy-line,.notice'));
+  const animations=sections.slice(0,7).map((node,i)=>node.animate(
+    [{opacity:.86,translate:'0 7px'},{opacity:1,translate:'0 0'}],
+    {delay:65+Math.min(i,4)*16,duration:255,easing:'cubic-bezier(.21,.68,.3,1)'}
+  ));
+  return()=>animations.forEach(animation=>animation.cancel());
+ },[activeView,reduce,className]);
  useEffect(()=>{
   const media=matchMedia('(prefers-color-scheme: dark)'),update=()=>setSystemDark(media.matches);
   media.addEventListener('change',update);update();
@@ -54,7 +68,7 @@ export function ConsoleShell({className='',children}){
   setTheme(mode);
   try{localStorage.setItem(themeKey,mode);}catch{}
  }
- return <ConsoleTheme.Provider value={{theme,changeTheme}}><div className={`workspace canvas-console ${className}`} data-console-theme={theme} data-console-tone={theme==='auto'?(systemDark?'dark':'light'):theme}>{children}</div></ConsoleTheme.Provider>;
+ return <ConsoleTheme.Provider value={{theme,changeTheme}}><div ref={shell} className={`workspace canvas-console ${className}`} data-console-theme={theme} data-console-tone={theme==='auto'?(systemDark?'dark':'light'):theme}>{children}</div></ConsoleTheme.Provider>;
 }
 
 function Appearance(){
@@ -160,12 +174,12 @@ function ActivityChart({projects}){
    <div className="cc-chart-axis" aria-hidden="true">{[3,2,1,0].map(n=><span key={n}>{n*step}</span>)}</div>
    <div className="cc-chart-columns" role="group" aria-label="Project activity by day">
     {days.map((day,i)=><button key={dateKey(day.at)} type="button" aria-label={`${chartDate.format(day.at)}: ${day.projects} projects started, ${day.versions} versions saved`} aria-pressed={(selected??days.length-1)===i} onClick={()=>setSelected(i)} onFocus={()=>setSelected(i)} onPointerEnter={e=>{if(e.pointerType==='mouse')setSelected(i);}}>
-     <span className="cc-day-bars" aria-hidden="true">{['projects','versions'].map(series=><i key={series} style={{'--cc-height':`${day[series]/scale*100}%`}}/>)}</span>
+     <span className="cc-day-bars" aria-hidden="true" key={period}>{['projects','versions'].map(series=><i key={series} style={{'--cc-height':`${day[series]/scale*100}%`,'--cc-bar-delay':`${Math.min(i,8)*19}ms`}}/>)}</span>
      <span className="cc-day-label" aria-hidden="true">{period===7?chartDay.format(day.at):(i%2===0||i===days.length-1)?day.at.getDate():''}</span>
     </button>)}
    </div>
   </div>
-  <p className="cc-chart-empty">{total?'From projects and versions loaded in this workspace.':'No projects or versions were saved in this period.'}</p>
+  <p className="cc-chart-empty">{total>0?<><CountUp value={total}/> project and version events in this period.</>:'No projects or versions were saved in this period.'}</p>
  </section>;
 }
 

@@ -1,6 +1,6 @@
 import {AnimatedField as AnimatedInput,ConsoleShell,ConsoleHeader,ConsoleRail,ConsoleOverview,ProjectBrowser} from './workspace-ui';
 import {DemoPreview,useDemoExpiry} from './folder-demos';
-import React,{useState,useEffect} from 'react';
+import React,{useState,useEffect,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
 import DOMPurify from 'dompurify';
 import {connect,api,route,visiblePoll} from './client';
@@ -20,13 +20,26 @@ import {AiStudio} from './ai-studio';
 import './canvas-density.css';
 import './ai-workbench.css';
 import './canvas-landing-shell.css';
+import './public-night.css';
+import './site-story.css';
+import {mountKineticNavigation,mountStoryTypography} from './site-story.js';
 
 const Arrow=()=> <span aria-hidden="true">↗</span>;
 function Brand(){return <a className="brand" href="#/"><img src="/canvas-mark.png" alt=""/><span>tervixa <b>canvas.</b><small>A PERSONAL WEB STUDIO</small></span></a>;}
 function Button({children,to,secondary=false,...props}){return to?<a className={'button '+(secondary?'secondary':'')} href={'#'+to}>{children}<Arrow/></a>:<button className={'button '+(secondary?'secondary':'')} {...props}>{children}</button>;}
 function Notice({children,error=false,warning=false}){return children?<div role={error?'alert':'status'} className={'notice '+(error?'error':warning?'warning':'')}>{children}</div>:null;}
 function Loading({admin=false}){return <div className="loading"><span className="spinner"/>{admin?'Opening the studio…':'Opening Canvas…'}</div>;}
-function PublicHeader({user,admin=false,landing=false}){const current=location.hash.slice(1)||'/';return <div className={"public-header-shell"+(landing?" is-landing":"")}><header className="public-header wrap"><Brand/><MobileNavigation id="public-navigation" label="Main navigation" className="public-menu"><a aria-current={current==='/work'?'page':undefined} href="#/work">Our work</a><a aria-current={current==='/plans'?'page':undefined} href="#/plans">Plans & pricing</a><a aria-current={current==='/how'?'page':undefined} href="#/how">How it works</a><a aria-current={current==='/admin-login'?'page':undefined} className="admin-link" href="#/admin-login">Admin login</a><a aria-current={current==='/login'?'page':undefined} href={user?(admin?'#/admin':'#/workspace'):'#/login'}>{user?(admin?'Studio overview':'My workspace'):'User login'}</a><Button to={user?(admin?'/projects':'/workspace'):'/signup'}>{user?(admin?'Manage projects':'Open workspace'):'Try for free'}</Button></MobileNavigation></header></div>;}
+function PublicHeader({user,admin=false,landing=false}){
+ const current=location.hash.split('?')[0].slice(1)||'/';
+ const header=useRef(null);
+ useEffect(()=>mountKineticNavigation(header.current,{mode:'gate',label:'Explore Canvas'}),[current,user,admin,landing]);
+ return <div className={"public-header-shell"+(landing?" is-landing":"")}><header className="public-header wrap" ref={header}><Brand/><MobileNavigation id="public-navigation" label="Main navigation" className="public-menu"><a aria-current={current==='/work'?'page':undefined} href="#/work">Our work</a><a aria-current={current==='/plans'?'page':undefined} href="#/plans">Plans & pricing</a><a aria-current={current==='/how'?'page':undefined} href="#/how">How it works</a><a aria-current={current==='/admin-login'?'page':undefined} className="admin-link" href="#/admin-login">Admin login</a><a aria-current={current==='/login'?'page':undefined} href={user?(admin?'#/admin':'#/workspace'):'#/login'}>{user?(admin?'Studio overview':'My workspace'):'User login'}</a><Button to={user?(admin?'/projects':'/workspace'):'/signup'}>{user?(admin?'Manage projects':'Open workspace'):'Try for free'}</Button></MobileNavigation></header></div>;
+}
+function PublicPage({path,children}){
+ const page=useRef(null);
+ useEffect(()=>mountStoryTypography(page.current,{split:false}),[path]);
+ return <div className="canvas-public-page" ref={page}>{children}</div>;
+}
 function Footer(){return <footer className="public-footer wrap"><Brand/><p>Website design & development<br/>by Hritvik.</p><div><a href="mailto:hritvikkrishnansajeev@gmail.com">Say hello <Arrow/></a><a href="#/privacy">Privacy & terms</a><a href="#/status">Service status</a><a href="https://tervixa.in/" target="_blank" rel="noreferrer">Part of Tervixa</a><small>© {new Date().getFullYear()} Tervixa Canvas</small></div></footer>;}
 function Home(){return <React.Suspense fallback={<Loading/>}><CinematicHome footer={<Footer/>}/></React.Suspense>;}
 function Work({preview=false}){return <section className="section work-section"><div className="wrap"><div className="section-title"><div><p className="eyebrow">OUR WORK</p><h2>LUMIIX</h2></div><span className="case-label">01 / LUMIIX</span></div><div className="case-grid"><a className="case-art" href="https://lumiix.tervixa.in/" target="_blank" rel="noreferrer"><div className="case-toolbar"><span>● ● ●</span><span>lumiix.tervixa.in</span><Arrow/></div><img src="/lumiix-preview.png" alt="LUMIIX website, a gift catalogue with a personal, expressive identity" loading="lazy"/></a><div className="case-copy"><span className="tag">HUMAN-MADE / GIFTING CATALOGUE</span><h3>A personal gift catalogue</h3><p>Bouquets, chocolate arrangements and photo keepsakes in one mobile-friendly catalogue.</p><ul className="case-tags"><li>Product discovery</li><li>Photo galleries</li><li>Mobile experience</li></ul><a className="text-link" href="https://lumiix.tervixa.in/" target="_blank" rel="noreferrer">Visit the live website <Arrow/></a></div></div></div></section>;}
@@ -84,7 +97,7 @@ function Workspace({user,data,refresh,page,params,flow,invoice}){const initialPr
 
  async function publish(e){e.preventDefault();const form=new FormData(e.currentTarget);await task(()=>api('publish',{project_id:project.id,mode:form.get('mode'),domain:form.get('domain'),slug:form.get('slug'),request_id:crypto.randomUUID()}));}
  const safeHtml=DOMPurify.sanitize(project?.latest_html||'',{WHOLE_DOCUMENT:true,ADD_TAGS:['style'],FORBID_TAGS:['script','iframe','object','embed','base'],FORBID_ATTR:['srcdoc']});
- return <ConsoleShell className={aiWorkspace?'ai-workspace cc-is-editor':''}>
+ return <ConsoleShell activeView={page} className={aiWorkspace?'ai-workspace cc-is-editor':''}>
  {!aiWorkspace&&<ConsoleHeader current={page} name={profile.full_name||user.email||'Your Canvas'} onSearch={query=>route('/workspace?q='+encodeURIComponent(query))}/>}
  <ConsoleRail current={page} items={[['workspace','Projects'],['ai','Canvas AI'],['chat','Conversations'],['billing','Plans & credits'],['domains','Domains & launch'],['security','Account security']]} onSignOut={async()=>{const s=await connect();await s.auth.signOut();route('/');}}/>
  <div className="workspace-main"><header className="workspace-top"><div><h1>{page==='new'||page==='purchase'?'New project':page==='ai'?'Canvas AI':page==='invoice'?'Invoice':page==='chat'?'Conversation':page==='billing'?'Plans & credits':page==='domains'?'Domains & launch':page==='security'?'Account security':'Projects'}</h1></div><a className={'credits-badge '+(credits<=20?'low':'')} href="#/billing"><span>✦</span>{credits} credits<small>{showProjectCredits?'This AI project':'Account balance'}</small></a></header><Notice error>{error}</Notice>{busy&&<div className="busy-line" role="status">Working on it. You can stay right here…</div>}
@@ -110,13 +123,13 @@ function App(){
  useEffect(()=>{if(privatePage){setLoading(true);refresh().catch(e=>setAuthError(e.message)).finally(()=>setLoading(false));}},[privatePage,refresh]);
  if(privatePage){
   if(connecting||(loading&&!data))return <Loading/>;
-  if(!user)return <><PublicHeader/><Auth kind={adminPage?'admin-login':'login'} onReady={refresh} next={hash}/><Footer/></>;
+  if(!user)return <PublicPage path={path}><PublicHeader/><main><Auth kind={adminPage?'admin-login':'login'} onReady={refresh} next={hash}/></main><Footer/></PublicPage>;
   if(!data)return <div className="wrap section"><Notice error>{authError||'Your workspace could not be loaded.'}</Notice><Button onClick={()=>refresh().catch(e=>setAuthError(e.message))}>Try again</Button></div>;
-  if(data.security_required)return <><PublicHeader user={user} admin={data.profile.role==='admin'}/><SecondStep onReady={refresh} admin={data.profile.role==='admin'}/><Footer/></>;
+  if(data.security_required)return <PublicPage path={path}><PublicHeader user={user} admin={data.profile.role==='admin'}/><main><SecondStep onReady={refresh} admin={data.profile.role==='admin'}/></main><Footer/></PublicPage>;
   if(adminPage&&data.profile.role!=='admin')return <div className="wrap section"><h2>This studio is for the admin.</h2><Button to="/workspace">Open my workspace</Button></div>;
   return data.profile.role==='admin'?<React.Suspense fallback={<Loading admin/>}><AdminWorkspace user={user} data={data} refresh={refresh} page={flow?'purchase':invoice?'invoice':path.slice(1)} params={params} invoice={invoice}/></React.Suspense>:<Workspace user={user} data={data} refresh={refresh} page={flow?'purchase':invoice?'invoice':path.slice(1)} params={params} flow={flow} invoice={invoice}/>;
  }
  if(path==='/')return <><PublicHeader user={user} admin={data?.profile.role==='admin'} landing/><main className="canvas-landing-main"><Home/></main></>;
- return <><PublicHeader user={user} admin={data?.profile.role==='admin'}/><main>{path==='/plans'?<Plans/>:path==='/work'?<Work/>:path==='/how'?<How/>:['/login','/signup','/admin-login'].includes(path)?<Auth key={path} kind={path.slice(1)} onReady={refresh} next={params.get('next')}/>:path==='/reset-password'?<ResetPassword/>:path==='/privacy'?<ServiceTerms/>:path==='/status'?<StatusPage/>:<section className="section wrap"><h1>A little off the canvas.</h1><Button to="/">Back home</Button></section>}</main><Footer/></>;
+ return <PublicPage path={path}><PublicHeader user={user} admin={data?.profile.role==='admin'}/><main>{path==='/plans'?<Plans/>:path==='/work'?<Work/>:path==='/how'?<How/>:['/login','/signup','/admin-login'].includes(path)?<Auth key={path} kind={path.slice(1)} onReady={refresh} next={params.get('next')}/>:path==='/reset-password'?<ResetPassword/>:path==='/privacy'?<ServiceTerms/>:path==='/status'?<StatusPage/>:<section className="section wrap"><h1>A little off the canvas.</h1><Button to="/">Back home</Button></section>}</main><Footer/></PublicPage>;
 }
 createRoot(document.getElementById('root')).render(<CanvasMotion><App/></CanvasMotion>);
