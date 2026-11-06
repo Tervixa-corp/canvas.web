@@ -1,15 +1,13 @@
-import React,{useEffect,useLayoutEffect,useRef} from 'react';
+import React,{useLayoutEffect,useRef} from 'react';
 import {useCanvasMotion} from './canvas-motion';
 import {humanPlans,money} from './plans';
 import './cinematic-home.css';
-import {CanvasSpatialWorkshop} from './canvas-spatial-workshop';
 import {CanvasProjectTheatre} from './canvas-project-theatre';
 import {HalftoneWordmarkFooter} from './components/ui/HalftoneWordmarkFooter';
-import {CanvasEntry,ProjectSpread,CanvasBridge} from './creative-home/CanvasEntry';
+import {CanvasEntry} from './creative-home/CanvasEntry';
 import {CanvasFaq} from './creative-home/CanvasHomeDialogs';
-import {mountPublicStory,mountStoryTypography,storyMarkup} from './site-story.js';
-
-const canvasFilm={__html:storyMarkup('canvas')};
+import {mountPublicStory,mountStoryTypography} from './site-story.js';
+import {RevealTitle} from './creative-home/RevealTitle';
 
 const clamp=value=>Math.max(0,Math.min(1,value));
 function LinkButton({href,children,secondary=false}){
@@ -171,7 +169,7 @@ function Process(){
     {number:'02',title:'A little back & forth.',copy:'See your private project demos, share feedback and refine the details within your agreed revisions.',label:'DESIGN / DEVELOPMENT / DEMOS'},
     {number:'03',title:'Your next chapter.',copy:'Approve your website and get ready to launch. Your included care begins from your first launch.',label:'APPROVAL / LAUNCH / CARE'}
   ];
-  return <section className="ch-process ch-wrap" data-ch-scene="process" aria-labelledby="ch-process-title"><div className="ch-heading-row"><div><SectionIndex number="5">FROM HELLO TO LIVE</SectionIndex><h2 id="ch-process-title">Good work starts<br/>with a <em>good conversation.</em></h2></div><a className="ch-text-link" href="#/how">How it all comes together <Arrow/></a></div><ol className="ch-process-steps">{steps.map(step=><li key={step.number}><span className="ch-process-number">{step.number}<i aria-hidden="true">↗</i></span><h3>{step.title}</h3><p>{step.copy}</p><span className="ch-small-label">{step.label}</span></li>)}</ol></section>;
+  return <section className="ch-process ch-wrap" data-ch-scene="process" aria-labelledby="ch-process-title"><div className="ch-heading-row"><div><SectionIndex number="5">FROM HELLO TO LIVE</SectionIndex><RevealTitle id="ch-process-title" label="Good work starts with a good conversation.">Good work starts<br/>with a <em>good conversation.</em></RevealTitle></div><a className="ch-text-link" href="#/how">How it all comes together <Arrow/></a></div><ol className="ch-process-steps">{steps.map(step=><li key={step.number}><span className="ch-process-number">{step.number}<i aria-hidden="true">↗</i></span><h3>{step.title}</h3><p>{step.copy}</p><span className="ch-small-label">{step.label}</span></li>)}</ol></section>;
 }
 
 function Trial(){
@@ -181,16 +179,16 @@ function Trial(){
 }
 
 function Outro(){
-  return <section className="ch-outro ch-wrap" aria-labelledby="ch-outro-title"><div className="ch-outro-top"><span className="ch-small-label">THE NEXT CHAPTER IS YOURS.</span><span className="ch-outro-asterisk" aria-hidden="true">✳</span></div><h2 id="ch-outro-title">Let’s make<br/><em>something matter.</em></h2><div className="ch-outro-bottom"><p>A new idea. A fresh direction.<br/>A website that feels like you.</p><LinkButton href="#/signup">Start your project</LinkButton><a className="ch-text-link" href="mailto:hritvikkrishnansajeev@gmail.com">Say hello to Hritvik <Arrow/></a></div></section>;
+  return <section className="ch-outro ch-wrap" aria-labelledby="ch-outro-title"><div className="ch-outro-top"><span className="ch-small-label">THE NEXT CHAPTER IS YOURS.</span><span className="ch-outro-asterisk" aria-hidden="true">✳</span></div><RevealTitle id="ch-outro-title" label="Let’s make something matter.">Let’s make<br/><em>something matter.</em></RevealTitle><div className="ch-outro-bottom"><p>A new idea. A fresh direction.<br/>A website that feels like you.</p><LinkButton href="#/signup">Start your project</LinkButton><a className="ch-text-link" href="mailto:hritvikkrishnansajeev@gmail.com">Say hello to Hritvik <Arrow/></a></div></section>;
 }
 
 export function CinematicHome({footer}){
   const root=useRef(null);
   useHomeChoreography(root);
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const disposeFilm=mountPublicStory(root.current);
     const disposeType=mountStoryTypography(root.current,{split:false});
     return()=>{disposeFilm();disposeType();};
   },[]);
-  return <div ref={root} className="cinematic-home canvas-home-editorial"><CanvasEntry/><div dangerouslySetInnerHTML={canvasFilm}/><StudioStatement/><Services/><CanvasBridge/><CanvasSpatialWorkshop/><CanvasProjectTheatre/><ProjectSpread/><Pricing/><Process/><Trial/><CanvasFaq/><Outro/>{footer}<HalftoneWordmarkFooter columns={[]} label="" meta="" backToTop={false} height="clamp(145px,23vw,345px)" palette={{background:'#000000',ink:'#f4f4f4',warm:'#f19253'}} className="ch-end-wordmark"/></div>;
+  return <div ref={root} className="cinematic-home canvas-home-editorial"><CanvasEntry/><StudioStatement/><CanvasProjectTheatre/><Services/><Pricing/><Process/><Trial/><CanvasFaq/><Outro/>{footer}<HalftoneWordmarkFooter columns={[]} label="" meta="" backToTop={false} height="clamp(145px,23vw,345px)" palette={{background:'#000000',ink:'#f4f4f4',warm:'#f19253'}} className="ch-end-wordmark"/></div>;
 }

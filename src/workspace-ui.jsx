@@ -159,11 +159,22 @@ function CountUp({value}){
 
 function ActivityChart({projects}){
  const [period,setPeriod]=useState(7),[selected,setSelected]=useState(null);
+ const rail=useRef(null);
+ useLayoutEffect(()=>{
+  if(rail.current)rail.current.scrollLeft=rail.current.scrollWidth-rail.current.clientWidth;
+ },[period]);
  const days=useMemo(()=>activityDays(projects,period),[projects,period]);
  const total=days.reduce((sum,day)=>sum+day.versions+day.projects,0);
  const max=Math.max(1,...days.flatMap(day=>[day.versions,day.projects]));
  const step=Math.max(1,Math.ceil(max/3)),scale=3*step;
- const active=days[selected]??days.at(-1);
+ const activeIndex=selected??days.length-1,active=days[activeIndex];
+ function moveDay(e,i){
+  const next=e.key==='Home'?0:e.key==='End'?days.length-1:e.key==='ArrowLeft'?i-1:e.key==='ArrowRight'?i+1:null;
+  if(next===null)return;
+  e.preventDefault();
+  const day=Math.max(0,Math.min(days.length-1,next));
+  setSelected(day);rail.current?.children[day]?.focus();
+ }
  return <section className="cc-activity">
   <div className="cc-chart-title">
    <div><span className="cc-kicker">STUDIO ACTIVITY</span><h3>Project activity</h3></div>
@@ -172,8 +183,8 @@ function ActivityChart({projects}){
   <div className="cc-chart-meta"><div className="cc-chart-legend"><span><i/>Projects started</span><span><i/>Versions saved</span></div><p>{chartDate.format(active.at)} · {active.projects} started · {active.versions} saved</p></div>
   <div className="cc-bars-chart">
    <div className="cc-chart-axis" aria-hidden="true">{[3,2,1,0].map(n=><span key={n}>{n*step}</span>)}</div>
-   <div className="cc-chart-columns" role="group" aria-label="Project activity by day">
-    {days.map((day,i)=><button key={dateKey(day.at)} type="button" aria-label={`${chartDate.format(day.at)}: ${day.projects} projects started, ${day.versions} versions saved`} aria-pressed={(selected??days.length-1)===i} onClick={()=>setSelected(i)} onFocus={()=>setSelected(i)} onPointerEnter={e=>{if(e.pointerType==='mouse')setSelected(i);}}>
+   <div ref={rail} className="cc-chart-columns" data-period={period} role="group" aria-label="Project activity by day">
+    {days.map((day,i)=><button key={dateKey(day.at)} type="button" aria-label={`${chartDate.format(day.at)}: ${day.projects} projects started, ${day.versions} versions saved`} aria-pressed={activeIndex===i} tabIndex={activeIndex===i?0:-1} onKeyDown={e=>moveDay(e,i)} onClick={()=>setSelected(i)} onFocus={()=>setSelected(i)} onPointerEnter={e=>{if(e.pointerType==='mouse')setSelected(i);}}>
      <span className="cc-day-bars" aria-hidden="true" key={period}>{['projects','versions'].map(series=><i key={series} style={{'--cc-height':`${day[series]/scale*100}%`,'--cc-bar-delay':`${Math.min(i,8)*19}ms`}}/>)}</span>
      <span className="cc-day-label" aria-hidden="true">{period===7?chartDay.format(day.at):(i%2===0||i===days.length-1)?day.at.getDate():''}</span>
     </button>)}
@@ -195,7 +206,7 @@ function ProjectMix({projects}){
  return <section className="cc-distribution">
   <span className="cc-kicker">WORKSPACE BREAKDOWN</span><h3>Project mix</h3>
   <div className="cc-distribution-body">
-   <div className="cc-type-ring" style={{'--cc-mix':gradient||'var(--cc-line) 0% 100%'}} aria-hidden="true"><div><strong><CountUp value={total}/></strong><span>{total===1?'project':'projects'}</span></div></div>
+   <div className="cc-type-ring" aria-hidden="true"><i key={slices.map(s=>s.count).join(':')} style={{'--cc-mix':gradient||'var(--cc-line) 0% 100%'}}/><div><strong><CountUp value={total}/></strong><span>{total===1?'project':'projects'}</span></div></div>
    <dl>{slices.map(({label,color,count})=><div className="cc-type-row" key={label}><dt><i style={{background:color}}/>{label}</dt><dd>{count}</dd></div>)}</dl>
   </div>
   <small>{total?'Projects by type.':'Your project mix appears when you start a project.'}</small>

@@ -32,8 +32,8 @@ export function composeHome(root) {
   root.dataset.pointerMode = 'instrument';
   query(root,'.motion-word-track,.motion-stack-section,.motion-horizontal,.motion-kinetic').forEach(el => el.remove());
   if (root.querySelector('[data-vx-telemetry]')) return;
-  // The actual 3D car is retained. The collection comes immediately afterwards;
-  // bodywork opens later, instruments follow, and the road closes the story.
+  // The opening film hands off to the collection, then bodywork, instruments
+  // and the road. The live car stays in the dedicated design studio.
   const collection = root.querySelector('.collection-section');
   append(collection, shutters() + telemetry());
   const editorial = root.querySelector('.editorial-grid')?.closest('section');

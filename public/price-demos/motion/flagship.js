@@ -1,7 +1,6 @@
 import {directScroll, clamp, segment, smooth} from './scroll-director.js';
 import {directions, opening, wordStory, stacks, horizontal, kinetic, travelObject, retreatObject} from './stories.js';
 import {directPointer} from './pointer-director.js';
-import {orbitalGallery, mountOrbitalGallery} from './orbital-gallery.js';
 import {mountMaterialStudies} from './material-studies.js';
 import {composeReferenceScenes,mountReferenceScenes} from './reference-scenes.js';
 import {mountKineticNavigation,mountPublicStory,mountStoryTypography,storyMarkup} from './site-story.js';
@@ -18,7 +17,7 @@ const root = document.querySelector('main');
 let director, first, menuMounted=false, generation = 0;
 const html = source => { const t = document.createElement('template'); t.innerHTML = source; return t.content; };
 const replace = (element, source) => { if (element) element.replaceWith(html(source)); };
-const isHome = () => id === 5 ? !!root?.querySelector('.atlas-launch') : id === 6 ? !!root?.querySelector('.auralis-arrival') : id === 7 ? !!root?.querySelector('.launch-hero,.motion-opening') : id === 9 ? document.body.classList.contains('front') : !location.hash || /^#\/?(?:home)?$/.test(location.hash);
+const isHome = () => id === 5 ? !!root?.querySelector('.atlas-launch') : id === 6 ? !!root?.querySelector('.auralis-arrival') : id === 7 ? !!root?.querySelector('.launch-hero,[data-story-primary]') : id === 9 ? document.body.classList.contains('front') : !location.hash || /^#\/?(?:home)?$/.test(location.hash);
 const observe = () => observer.observe(root, {childList: true});
 const observer = new MutationObserver(() => { if (root.firstElementChild !== first) boot(); });
 
@@ -39,7 +38,7 @@ function boot() {
   if (home && !root.firstElementChild?.hasAttribute('data-brand-composed')) {
     if (id >= 7) {
       const hero = root.querySelector(id === 7 ? '.launch-hero' : id === 8 ? '.hero' : '.v3-arrival');
-      replace(hero, opening(c, id));
+      replace(hero,id===7?storyMarkup('veloce','/story-media',{primary:true}):opening(c,id));
       const intro = root.querySelector(id === 7 ? '.manifesto' : id === 8 ? '.intro-line' : '.v3-manifesto');
       replace(intro, wordStory(c));
       const film = root.querySelector(id === 7 ? '.motion-film' : id === 8 ? '#craft-film' : '.v3-film');
@@ -51,7 +50,7 @@ function boot() {
       // enough for the home story; do not initialise a second idle car viewer.
       if (id === 7) root.querySelector('.live-section')?.remove();
       const after = root.querySelector(id === 7 ? '.collection-section' : id === 8 ? '.material-editorial' : '.v3-feature');
-      if (after) after.insertAdjacentHTML('afterend', id === 9 ? orbitalGallery(c) : horizontal(c));
+      if (after) after.insertAdjacentHTML('afterend', horizontal(c));
     } else {
       const hero = root.querySelector(id === 5 ? '.atlas-launch' : '.auralis-arrival');
       hero?.insertAdjacentHTML('afterend', (id === 5 ? travelObject() : retreatObject()) + wordStory(c));
@@ -64,7 +63,8 @@ function boot() {
     if (outro) outro.insertAdjacentHTML('beforebegin', kinetic(c));
     identity?.composeHome(root,c);
     luxury?.composeLuxury(root,id);
-    composeReferenceScenes(root,id);
+    if(id!==7)composeReferenceScenes(root,id);
+    root.querySelectorAll('.motion-horizontal-rail>a').forEach(card=>card.dataset.flowSubject='');
     const intro=root.querySelector({5:'.atlas-launch',6:'.reference-tunnel',7:'.reference-scrub',8:'.reference-liquid',9:'.reference-panorama'}[id])||root.firstElementChild;
     if(intro&&!root.querySelector('[data-story-film]'))intro.insertAdjacentHTML('afterend',storyMarkup(brandFiles[id]));
     root.firstElementChild?.setAttribute('data-brand-composed',String(id));
@@ -78,7 +78,6 @@ function boot() {
   director = directScroll(root); const current = generation;
   mountPublicStory(root,{director});
   director.onDispose(mountStoryTypography(root));
-  root.querySelectorAll('[data-orbital-gallery]').forEach(section => mountOrbitalGallery(section, director));
   const syncHeader=()=>{const height=Math.min(110,Math.round(document.querySelector('header')?.getBoundingClientRect().height||76));if(root.style.getPropertyValue('--motion-nav')!==height+'px')root.style.setProperty('--motion-nav',height+'px');};
   addEventListener('resize',syncHeader,{passive:true,signal:director.signal});
   const blueprint=root.querySelector('.image-plan-story');
@@ -114,7 +113,7 @@ function boot() {
 function setupOpening(section, engine, current) {
   const stage = section.querySelector('.motion-stage'), host = section.querySelector('[data-story-object]');
   const title = section.querySelector('.motion-hero-title'), lead = section.querySelector('.motion-hero-lead');
-  const steps = [...section.querySelectorAll('[data-motion-step]')], buttons = [...section.querySelectorAll('[data-motion-jump]')];
+  const steps = [...section.querySelectorAll('[data-motion-step]')];
   let api, progress = 0, chapter = -1, dead = false;
   engine.onDispose(() => { dead = true; api?.dispose?.(); if (typeof api === 'function') api(); });
   engine.add(section, (p, reduced) => {
@@ -126,7 +125,6 @@ function setupOpening(section, engine, current) {
     const index = q < .18 ? 0 : q < .46 ? 1 : q < .73 ? 2 : 3;
     if (index !== chapter) {
       chapter = index;
-      buttons.forEach((b,i) => b.setAttribute('aria-pressed', String(i===index)));
       steps.forEach((el,i) => { const show = i+1===index && !reduced; el.classList.toggle('is-current',show); el.setAttribute('aria-hidden',String(!show)); el.inert=!show; });
       section.dataset.chapter = String(index);
     }
@@ -138,11 +136,6 @@ function setupOpening(section, engine, current) {
     });
     api?.progress?.(q);
   }, {pin:true});
-  buttons.forEach((button,i) => button.addEventListener('click', () => {
-    const travel = section.offsetHeight-stage.offsetHeight;
-    const offset=parseFloat(getComputedStyle(stage).top)||0;
-    scrollTo({top:scrollY+section.getBoundingClientRect().top-offset+travel*[0,.29,.57,.87][i],behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
-  }, {signal:engine.signal}));
   const start = async () => {
     try {
       if (id === 7) { const mod = await import('../7/car-scene.js'); if (dead) return; api = await mod.mountCar(host,{scrollDriven:true,signal:engine.signal}); }

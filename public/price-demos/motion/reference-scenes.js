@@ -71,7 +71,7 @@ function auralis() {
           <span class="reference-tunnel-target" aria-hidden="true"></span>
         </div>
       </div>
-      <div class="reference-tunnel-footer"><p>THROUGH THE LANDSCAPE <span data-reference-count>01 / 05</span></p>${chapters('Auralis arrival perspectives',photos.map(([,label])=>label))}</div>
+      <div class="reference-tunnel-footer"><p>THROUGH THE LANDSCAPE <span data-reference-count>01 / 05</span></p></div>
     </div>
   </section>`;
 }
@@ -140,7 +140,7 @@ export function bindSceneChapters(section,engine,stops,paint,pinned=pinnedRefere
     paint(q,still,index);
   };
   const effect=engine.add(section,p=>{
-    if(pinned.matches)draw(p,false);
+    if(pinned.matches||!controls.length)draw(reduced.matches?0:p,reduced.matches);
   },{pin:pinned.matches});
   const updateMode=()=>{
     effect.pin=pinned.matches;
@@ -156,11 +156,11 @@ export function bindSceneChapters(section,engine,stops,paint,pinned=pinnedRefere
   };
   controls.forEach((button,i)=>button.addEventListener('click',()=>select(i),{signal:engine.signal}));
   // A horizontal swipe changes the view; vertical touch scrolling stays native.
-  surface?.addEventListener('pointerdown',event=>{
+  if(controls.length)surface?.addEventListener('pointerdown',event=>{
     if(event.pointerType==='touch'&&event.isPrimary)start={x:event.clientX,y:event.clientY,id:event.pointerId};
   },{passive:true,signal:engine.signal});
   surface?.addEventListener('pointercancel',()=>{start=null;},{signal:engine.signal});
-  surface?.addEventListener('pointerup',event=>{
+  if(controls.length)surface?.addEventListener('pointerup',event=>{
     if(!start||start.id!==event.pointerId)return;
     const dx=event.clientX-start.x,dy=event.clientY-start.y;start=null;
     if(Math.abs(dx)<36||Math.abs(dx)<Math.abs(dy)*1.35)return;

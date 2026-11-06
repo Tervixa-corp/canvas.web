@@ -41,7 +41,8 @@ const poster=`<div class="aur-spatial-poster" aria-hidden="true"><div class="aur
 
 function mount(root,route){
   const home=!!root.querySelector('.auralis-arrival'),slug=route.split('/').filter(Boolean)[0]||'home';
-  const story=home?{type:'daylight',tag:'AURALIS / THE SPACE BETWEEN THE HOURS',title:'A place,<br>in its own time.',link:'#/philosophy',action:'The Auralis way'}:stories[slug];
+  if(home)return; // Keep the landing sequence continuous; retain inner route tools.
+  const story=stories[slug];
   if(!story)return;
   const notes=home?chapters:detailChapters(story.type),section=document.createElement('section');
   section.className='aur-spatial-study'+(home?' is-daylight':' is-contextual')+(['plan','login','member'].includes(slug)?' is-application':'');section.dataset.spatialStudy='auralis';section.setAttribute('aria-labelledby','auralis-spatial-title');

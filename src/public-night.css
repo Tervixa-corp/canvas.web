@@ -44,3 +44,9 @@ html[data-canvas-scrolled="true"] :is(.canvas-public-page>.public-header-shell,.
 @media(max-width:600px) {
   :is(.canvas-public-page,.canvas-landing-main) .tx-story { --tx-header:var(--canvas-nav-space,66px) }
 }
+
+/* A fixed, inset navigation should not leave a thin strip of scrolling text above it. */
+html[data-canvas-scrolled="true"] :is(.canvas-public-page > .public-header-shell,.public-header-shell.is-landing)::before {
+  content:""; position:absolute; left:50%; bottom:100%; width:100vw; height:18px;
+  translate:-50% 0; background:#000; pointer-events:none;
+}

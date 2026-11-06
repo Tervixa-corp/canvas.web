@@ -1,11 +1,5 @@
 import {mountSpatialStudy,watchSpatialRoutes} from './spatial-atelier.js';
 
-const homeChapters=[
-  {label:'Find a point',title:'Everywhere starts somewhere.',copy:'A folded world opens out in front of you. Start with a place, a feeling, or the pleasure of following a different direction.'},
-  {label:'Take flight',title:'A different point of view.',copy:'The map becomes a world. An original aircraft rises into the route, connecting the idea of a place with the possibility of going.'},
-  {label:'Follow the route',title:'The long way to somewhere good.',copy:'Trace an arc across the globe. A flight, a landscape and the space between them become part of the same journey.'},
-  {label:'Make it yours',title:'Collect chapters, not checklists.',copy:'A few days. A place to return to. A little room for the unexpected. Bring the pieces together in your own sample journey.'}
-];
 const innerStories={
   flights:{type:'aircraft',tag:'THE DEPARTURE STUDY',title:'A new way<br>to take off.',link:'#/results',action:'Compare sample departures',chapters:[{label:'The airframe',title:'A little anticipation.',copy:'A sculptural aircraft study, built in three dimensions. Move your pointer to look around, or follow the three perspectives.'},{label:'The details',title:'A closer point of view.',copy:'The wing, engine and cabin separate into an airframe study. Your fare and date controls stay exactly where you left them.'},{label:'The journey',title:'Where the day could take you.',copy:'Bring the pieces together and compare the illustrative flights. No live flight availability or reservation is offered.'}]},
   results:{type:'aircraft',tag:'YOUR DEPARTURE / A SPATIAL STUDY',title:'More than<br>a way there.',link:'#/itinerary',action:'Open your journey planner'},
@@ -35,7 +29,8 @@ const poster=`<div class="atl-spatial-poster" aria-hidden="true"><div class="atl
 
 function mount(root,route){
   const home=!!root.querySelector('.atlas-launch'),slug=route.split('/').filter(Boolean)[0]||'home';
-  const story=home?{type:'odyssey',tag:'AERO ATLAS / A WORLD IN THE MAKING',title:'A world,<br>taking shape.',link:'#/itinerary',action:'Make it your journey',chapters:homeChapters}:innerStories[slug];
+  if(home)return; // The landing story already connects these views.
+  const story=innerStories[slug];
   if(!story)return;
   const chapters=story.chapters||contextChapters(story.type),section=document.createElement('section');
   section.className='atl-spatial-study'+(home?' is-odyssey':' is-contextual');section.dataset.spatialStudy='atlas';

@@ -1,23 +1,19 @@
 import * as THREE from './assets/three.module.js';
 import {Reflector} from './assets/Reflector.js';
 import {RoomEnvironment} from './assets/RoomEnvironment.js';
-import {residences,collections,readState,money} from './inventory.js';
+import {mountFloorSelector} from './floor-selector.js';
 import {resizeDrawingBuffer} from '/price-demos/motion/render-budget.js';
 const $=selector=>document.querySelector(selector),stage=$('#masterplan'),status=$('#canvas-status');
-let tower='Tide',floor=12,renderer,scene,camera,sun,water,animation=0,ambientTimer=0,hovered=null,auto=false,phase=0,last=0,visible=true,ready=false,stopped=false,reflectionDirty=true;
+const floorSelector=mountFloorSelector();
+let {tower,floor}=floorSelector.current();
+let renderer,scene,camera,sun,water,animation=0,ambientTimer=0,hovered=null,auto=false,phase=0,last=0,visible=true,ready=false,stopped=false,reflectionDirty=true;
 const plates=[],floorTargets=[],litWindows=[],reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let angle=.8,targetAngle=.8,pitch=.35,targetPitch=.35,distance=127,lightMix=0,targetLight=0;
 const target=new THREE.Vector3(0,24,0),background=new THREE.Color('#d8e7e5'),nightBackground=new THREE.Color('#304852'),daySun=new THREE.Color('#fff2d8'),warmSun=new THREE.Color('#ffb46c');
 const compact=matchMedia('(max-width: 650px)');
-function selectFloor(){
- $('#floor-label').textContent=`Level ${floor}`;$('#floor-indicator').textContent=`${String(floor).padStart(2,'0')} / ${tower==='Tide'?24:14}`;$('#floor-range').max=tower==='Tide'?'24':'14';$('#floor-range').value=floor;
- document.querySelectorAll('[data-tower]').forEach(button=>{const selected=button.dataset.tower===tower;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));});
- const saved=readState().saved;
- $('#floor-units').innerHTML=residences.filter(unit=>unit.tower===tower&&unit.floor===floor).map(unit=>`<article class="floor-unit"><div><h3>${unit.id}</h3><span>${collections[unit.type].name.toUpperCase()} / ${unit.beds} BEDROOMS</span></div><p>${unit.area.toLocaleString('en-IN')} sq ft interior · ${unit.terrace} sq ft terrace<br>${unit.aspect} · ${money(unit.price)} fictional value</p><div class="unit-bottom"><a href="./${unit.route}">Explore plan & details ↗</a><button class="heart-button ${saved.includes(unit.id)?'saved':''}" data-save-unit="${unit.id}" aria-pressed="${saved.includes(unit.id)}" aria-label="Save residence ${unit.id}">${saved.includes(unit.id)?'♥':'♡'}</button></div></article>`).join('');
- colourFloors();draw();
-}
+function selectFloor(){floorSelector.set(tower,floor);}
 function colourFloors(){plates.forEach(plate=>{const selected=plate.userData.tower===tower&&plate.userData.floor===floor,hover=plate===hovered;plate.material.color.set(selected?'#8dbba9':hover?'#c99875':'#d3caba');plate.material.emissive.set(selected?'#397563':hover?'#805e40':'#000000');plate.material.emissiveIntensity=selected?.16:hover?.12:0;});}
-document.querySelectorAll('[data-tower]').forEach(button=>button.addEventListener('click',()=>{tower=button.dataset.tower;floor=Math.min(floor,tower==='Tide'?24:14);selectFloor();}));$('#floor-range').addEventListener('input',event=>{floor=Number(event.target.value);selectFloor();});
+
 function rounded(w,d,r){const s=new THREE.Shape(),x=-w/2,y=-d/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;}
 function solid(shape,height,bevel=.06){const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:bevel>0,bevelSize:bevel,bevelThickness:bevel,bevelSegments:2,curveSegments:12,steps:1});geometry.rotateX(-Math.PI/2);return geometry;}
 function ring(w,d,r,height){const shape=rounded(w,d,r),inner=rounded(w-.22,d-.22,Math.max(.1,r-.11));const hole=new THREE.Path(inner.getPoints(60).reverse());shape.holes.push(hole);return solid(shape,height,0);}
@@ -98,4 +94,5 @@ function setup(){
  new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)draw();else pause();},{rootMargin:'100px'}).observe(stage);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else draw();});addEventListener('pagehide',()=>{stopped=true;pause();});addEventListener('pageshow',event=>{if(event.persisted&&!renderer.getContext().isContextLost()){stopped=false;draw();}});reduced.addEventListener?.('change',()=>{pause();draw();});renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();stopped=true;pause();status.hidden=false;status.textContent='The 3D view paused on this device. The residence controls remain available.';});
  selectFloor();renderer.compileAsync(scene,camera).then(()=>{ready=true;stage.dataset.ready='true';status.hidden=true;draw();}).catch(()=>{status.hidden=false;status.textContent='The interactive materials could not load. Use the tower and floor controls to explore every plan.';});
 }
-selectFloor();setup();
+floorSelector.onChange(next=>{({tower,floor}=next);colourFloors();draw();});
+setup();

@@ -3,6 +3,8 @@ import {motion} from 'framer-motion';
 import {connect} from '../client';
 import {useCanvasMotion} from '../canvas-motion';
 import {CanvasSearch} from './CanvasHomeDialogs';
+import {RevealTitle} from './RevealTitle';
+import {storyVisual,storyBeats} from '../site-story.js';
 import './creative-entry.css';
 
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
@@ -44,11 +46,11 @@ export function useSceneProgress(ref,{pinned=false,progressRef=null}={}){
   },[ref,enabled,pinned,progressRef]);
 }
 
-function DotField({surface,progress}){
+function DotField({surface}){
   const drawing=useRef(null);
   const {enabled}=useCanvasMotion();
   useEffect(()=>{
-    const canvas=drawing.current,host=surface.current;
+    const canvas=drawing.current,host=surface.current,scene=host?.closest('[data-story-film]');
     if(!host||!canvas||!enabled||navigator.connection?.saveData)return;
     const ctx=canvas.getContext('2d');if(!ctx)return;
     const controller=new AbortController(),opts={signal:controller.signal,passive:true};
@@ -57,7 +59,7 @@ function DotField({surface,progress}){
       raf=0;if(!visible||document.hidden)return;
       const strength=Math.max(0,Math.min(1,(decay-time)/400));
       ctx.clearRect(0,0,width,height);
-      const gap=width<430?16:21,phase=progress.current,fold=Math.sin(phase*Math.PI*.8);
+      const gap=width<430?16:28,phase=Number(scene?.style.getPropertyValue('--tx-scroll')||0),fold=Math.sin(phase*Math.PI*.8);
       for(let yy=gap*.5;yy<height;yy+=gap)for(let xx=gap*.5;xx<width;xx+=gap){
         const dx=xx-x,dy=yy-y,d=Math.hypot(dx,dy),power=Math.max(0,1-d/155)*strength;
         const edge=Math.max(.12,1-Math.abs(xx/width-.56)*1.1-Math.abs(yy/height-.49)*.68);
@@ -74,33 +76,35 @@ function DotField({surface,progress}){
     function leave(){decay=performance.now()+360;schedule();}
     const io=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)schedule();else{cancelAnimationFrame(raf);raf=0;}});
     const ro=new ResizeObserver(resize);io.observe(canvas);ro.observe(canvas);resize();
-    host.addEventListener('pointermove',point,opts);host.addEventListener('pointerdown',point,opts);host.addEventListener('pointerleave',leave,opts);
+    const field=scene||host;field.addEventListener('pointermove',point,opts);field.addEventListener('pointerdown',point,opts);field.addEventListener('pointerleave',leave,opts);
     document.addEventListener('visibilitychange',schedule,opts);window.addEventListener('scroll',schedule,opts);
     return()=>{controller.abort();ro.disconnect();io.disconnect();cancelAnimationFrame(raf);ctx.clearRect(0,0,width,height);};
-  },[surface,enabled,progress]);
+  },[surface,enabled]);
   return <canvas ref={drawing} className="cx-dot-field" aria-hidden="true"/>;
 }
 
-function PreviewStage({progress}){
+function PreviewStage(){
   const surface=useRef(null);
   return <figure ref={surface} className="cx-entry-art" aria-label="Website design previews from the Canvas demo collection">
     <div className="cx-art-grid" aria-hidden="true"/>
-    <DotField surface={surface} progress={progress}/>
+    <DotField surface={surface}/>
     <div className="cx-tilted-grid" aria-hidden="true">{[3,6,9,4,7,5].map(id=><img key={id} src={image(id)} alt="" width="640" height="430" decoding="async" fetchPriority="low"/>)}</div>
     <div className="cx-entry-window">
       <div className="cx-window-bar" aria-hidden="true"><span><i/><i/><i/></span><span>ORA ATELIER / WEB CONCEPT</span></div>
       <img src={image('8-watch')} alt="ORA Atelier watch website preview" width="1271" height="574" fetchPriority="high" decoding="async"/>
     </div>
     <div className="cx-glass-mark" aria-hidden="true"><i/><img src="/canvas-mark.png" alt="" width="40" height="40"/></div>
-    <figcaption><span><i/> CANVAS DEMO COLLECTION</span><a href="/demo/8/">See the watch demo <span aria-hidden="true">↗</span></a></figcaption>
+
   </figure>;
 }
 
+const canvasVisual={__html:storyVisual('canvas','/story-media',{eager:true})};
+const canvasBeats={__html:storyBeats('canvas','/story-media',{start:1})};
+
 export function CanvasEntry(){
-  const section=useRef(null),input=useRef(null),progress=useRef(0);
+  const input=useRef(null);
   const {enabled}=useCanvasMotion();
   const [prompt,setPrompt]=useState(''),[opening,setOpening]=useState(false);
-  useSceneProgress(section,{pinned:true,progressRef:progress});
   async function start(e){
     e.preventDefault();const value=prompt.trim();if(!value||opening)return;
     setOpening(true);
@@ -109,24 +113,29 @@ export function CanvasEntry(){
     catch{location.hash='#/signup?next=%2Fai';}
     finally{setOpening(false);}
   }
-  return <section className="cx-entry" ref={section} aria-labelledby="cx-entry-title">
-    <div className="cx-entry-stage"><div className="cx-entry-atmosphere" aria-hidden="true"/>
-      <div className="cx-entry-layout ch-wrap">
-        <div className="cx-entry-copy">
-          <p className="cx-eyebrow"><i/> INDEPENDENT WEB STUDIO / BY HRITVIK</p>
-          <h1 id="cx-entry-title" aria-label="Your idea. Built for the web."><span className="cx-title-line" aria-hidden="true"><span>Your idea.</span></span><span className="cx-title-line" aria-hidden="true"><span>Built for <em>the web.</em></span></span></h1>
-          <p className="cx-entry-description">Custom websites for businesses, brands and independent creators. Start with your idea, and we’ll find the right way to build it.</p>
-          <motion.form className="cx-start" layout={enabled?'position':false} transition={press} onSubmit={start}>
-            <label className="canvas-sr-only" htmlFor="canvas-first-idea">Describe the website you want to create</label>
-            <textarea ref={input} id="canvas-first-idea" value={prompt} onChange={e=>setPrompt(e.target.value)} maxLength={MAX_PROMPT} rows={2} placeholder="What would you love to build?" required onKeyDown={e=>{if(!e.nativeEvent.isComposing&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
-            <div className="cx-start-toolbar"><span><i aria-hidden="true">✦</i> Canvas AI</span><motion.button className="ch-shiny" type="submit" disabled={!prompt.trim()||opening} aria-label="Continue with your website idea" whileTap={enabled?{scale:.96}:undefined} transition={press}>{opening?'Opening…':'Continue'} <span aria-hidden="true">↗</span></motion.button></div>
-          </motion.form>
-          <div className="cx-suggestions" aria-label="Ideas to start with">{['Business website','Portfolio','Booking website'].map((text,i)=><motion.button type="button" key={text} whileTap={enabled?{scale:.96}:undefined} transition={press} onClick={()=>{setPrompt(['A website for my business','A portfolio that feels like me','A website where customers can make bookings'][i]);input.current?.focus();}}>{text}<span aria-hidden="true">↗</span></motion.button>)}</div>
-          <div className="cx-entry-actions"><a className="ch-text-link" href="#/plans">Build with Hritvik <span aria-hidden="true">↗</span></a><CanvasSearch/></div>
+  return <section className="tx-story tx-canvas-story" id="film-canvas" data-story-film="canvas" data-story-base="/story-media" aria-labelledby="cx-entry-title">
+    <div className="tx-story-stage" data-pin-stage="" aria-hidden="true"><div className="cx-story-projection" dangerouslySetInnerHTML={canvasVisual}/><PreviewStage/></div>
+    <div className="tx-flow-track">
+      <article className="cx-entry tx-flow-beat tx-canvas-opening" data-flow-beat="0">
+        <div className="cx-entry-layout ch-wrap">
+          <div className="cx-entry-copy">
+            <p className="cx-eyebrow"><i/> INDEPENDENT WEB STUDIO / BY HRITVIK</p>
+            <RevealTitle as="h1" id="cx-entry-title" label="Your idea. Built for the web."><span className="cx-title-line"><span>Your idea.</span></span><span className="cx-title-line"><span>Built for <em>the web.</em></span></span></RevealTitle>
+            <p className="cx-entry-description">Custom websites for businesses, brands and independent creators.</p>
+          </div>
+          <div className="cx-opening-still"><img src={image('8-watch')} alt="ORA Atelier, a Canvas design concept for an independent watchmaker" width="1271" height="574" fetchPriority="high" decoding="async"/></div>
+          <div className="cx-entry-brief">
+            <motion.form className="cx-start" layout={enabled?'position':false} transition={press} onSubmit={start}>
+              <label className="canvas-sr-only" htmlFor="canvas-first-idea">Describe the website you want to create</label>
+              <textarea ref={input} id="canvas-first-idea" value={prompt} onChange={e=>setPrompt(e.target.value)} maxLength={MAX_PROMPT} rows={2} placeholder="What would you love to build?" required onKeyDown={e=>{if(!e.nativeEvent.isComposing&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
+              <div className="cx-start-toolbar"><span><i aria-hidden="true">✦</i> Canvas AI</span><motion.button className="ch-shiny" type="submit" disabled={!prompt.trim()||opening} aria-label="Continue with your website idea" whileTap={enabled?{scale:.96}:undefined} transition={press}>{opening?'Opening…':'Continue'} <span aria-hidden="true">↗</span></motion.button></div>
+            </motion.form>
+            <div className="cx-entry-actions"><a className="ch-text-link" href="#/plans">Build with Hritvik <span aria-hidden="true">↗</span></a><CanvasSearch/></div>
+          </div>
         </div>
-        <PreviewStage progress={progress}/>
-      </div>
-      <div className="cx-entry-bottom ch-wrap"><span>01 / INTRODUCTION</span><span className="cx-scroll-cue"><i/> SCROLL TO EXPLORE</span><b>DESIGN • DEVELOPMENT • LAUNCH</b></div>
+        <div className="cx-opening-cue ch-wrap" aria-hidden="true"><span>DESIGN · DEVELOPMENT · LAUNCH</span><span>SCROLL TO EXPLORE ↓</span></div>
+      </article>
+      <div className="cx-story-beats" dangerouslySetInnerHTML={canvasBeats}/>
     </div>
   </section>;
 }

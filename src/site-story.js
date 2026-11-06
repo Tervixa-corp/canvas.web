@@ -1,15 +1,15 @@
 /* Native scroll story, kinetic navigation and typography. Shared by the public
    sites and Canvas premium demos. Each Pages project has its own copy. */
 const clamp = value => Math.max(0, Math.min(1, value));
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const narrow = () => matchMedia('(max-width: 640px)').matches;
+const reduced = () => document.documentElement.dataset.motion==='off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const chapterAt = progress => progress < .32 ? 0 : progress < .68 ? 1 : 2;
-const chapterPositions = [0, .49, .9];
 const captureWords = text => text.split(/(\s+)/u).filter(Boolean);
 
 export function storyProgress(section, stage) {
   const top = parseFloat(getComputedStyle(stage).top) || 0;
-  return clamp((top - section.getBoundingClientRect().top) / Math.max(1, section.offsetHeight - stage.offsetHeight));
+  const start=scrollY+section.getBoundingClientRect().top-top;
+  const travel=section.offsetHeight-stage.offsetHeight+Math.min(0,start);
+  return clamp((scrollY-Math.max(0,start))/Math.max(1,travel));
 }
 
 const descriptions = {
@@ -25,22 +25,60 @@ const descriptions = {
 };
 const esc = text => String(text).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 
-export function storyMarkup(id, base = '/story-media') {
-  const [title, description, ...parts] = descriptions[id];
-  const chapters = parts.map(part => part.split('|'));
-  return `<section class="tx-story" data-story-film="${id}" data-story-base="${base}" aria-labelledby="tx-story-title">
-    <div class="tx-story-stage" data-pin-stage>
-      <div class="tx-story-grid">
-        <div class="tx-story-intro"><p class="tx-story-kicker"><i></i> SCROLL FILM <span> / </span> ${id.toUpperCase()}</p><h2 id="tx-story-title">${esc(title)}</h2><p>${esc(description)}</p></div>
-        <div class="tx-story-art">
-          <picture class="tx-story-poster" aria-hidden="true"><source media="(max-width:640px)" srcset="${base}/${id}-phone.webp"><img src="${base}/${id}-desktop.webp" alt="" loading="lazy" decoding="async" width="1152" height="648"></picture>
-          <video class="tx-story-video" muted playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
-          <div class="tx-story-cross" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-        </div>
-        <ol class="tx-story-chapters" aria-label="Film chapters">${chapters.map(([label,copy],i)=>`<li><button type="button" data-story-chapter="${i}" aria-current="${i===0?'step':'false'}"><span class="tx-story-number">0${i+1}</span><span>${esc(label)}</span></button><p>${esc(copy)}</p></li>`).join('')}</ol>
-        <div class="tx-story-progress" aria-hidden="true"><span></span></div>
-      </div>
-    </div>
+// The motion study ends at a real, useful destination, not another intro.
+const handoffs = {
+  canvas: ['Explore the project gallery', '/demo/', 'ch-theatre-title'],
+  corp: ['Meet the Tervixa studios', '#our-world','our-world'],
+  forge: ['See the build paths', '#build-paths','build-paths'],
+  wave: ['Open the Android player gallery', '#inside','inside'],
+  atlas: ['Build an itinerary', '#/itinerary'],
+  auralis: ['Plan a stay', '#/plan'],
+  veloce: ['Enter the design studio', './configure.html'],
+  ora: ['Explore the live watch', '#/product/meridian', 'ora-watch-study'],
+  aether: ['Explore the masterplan', './explore.html'],
+};
+
+const lines = {
+  canvas:['Every site starts with a question.','Give the idea a shape.','Then give it to the world.'],
+  corp:['Everything begins with an idea.','Three ways to make it real.','Follow the work.'],
+  forge:['Start with what needs to work.','Build. Test. Refine.','Ready for the real world.'],
+  wave:['It starts with a pulse.','Get closer to the music.','Make it yours.'],
+  atlas:['A world worth going for.','The view changes.','A journey of your own.'],
+  auralis:['Leave the road behind.','Follow the water.','A quieter place to be.'],
+  veloce:['VX–01','A study in motion.','The shape, resolved.'],
+  ora:['A measure of your own.','Every part has a purpose.','Time, put together.'],
+  aether:['The waterfront opens up.','Two distinct addresses.','A different outlook.'],
+};
+
+function still(id,base,scene,loading='lazy') {
+  const suffix=scene===0?'':`-scene-${scene+1}`;
+  return `<picture class="tx-story-poster" aria-hidden="true"><source media="(max-width:640px)" srcset="${base}/${id}-phone${suffix}.webp"><img src="${base}/${id}-desktop${suffix}.webp" alt="" ${loading==='eager'?'fetchpriority="high"':'loading="lazy"'} decoding="async" width="1152" height="648"></picture>`;
+}
+
+export function storyVisual(id,base='/story-media',{eager=false}={}) {
+  return `<div class="tx-story-art">${still(id,base,0,eager?'eager':'lazy')}<video class="tx-story-video" muted playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video></div>`;
+}
+
+export function storyBeats(id,base='/story-media',{primary=false,start=0}={}) {
+  const [,description,...parts]=descriptions[id];
+  const [nextLabel,nextHref,nextTarget]=handoffs[id];
+  return parts.map((part,i)=>{
+    if(i<start) return '';
+    const [label,copy]=part.split('|');
+    const heading=primary&&i===0?'h1':'h2';
+    const titleId=i===start?` id="tx-story-title-${id}"`:'';
+    const intro=primary&&i===0?description:copy;
+    return `<article class="tx-flow-beat" data-flow-beat="${i}">
+      <div class="tx-flow-still" aria-hidden="true">${still(id,base,i)}</div>
+      <div class="tx-flow-copy"><p class="tx-flow-kicker">${primary&&i===0?'THE ELECTRIC GRAND TOURER':esc(label)}</p><${heading}${titleId}>${esc(lines[id][i])}</${heading}><p>${esc(intro)}</p>${i===2?`<a class="tx-story-next" href="${esc(nextHref)}"${nextTarget?` data-story-target="${nextTarget}"`:''}>${esc(nextLabel)} <span aria-hidden="true">↗</span></a>`:''}</div>
+    </article>`;
+  }).join('');
+}
+
+export function storyMarkup(id,base='/story-media',{primary=false}={}) {
+  return `<section class="tx-story" id="film-${id}" data-story-film="${id}" data-story-base="${base}"${primary?' data-story-primary':''} aria-labelledby="tx-story-title-${id}">
+    <div class="tx-story-stage" data-pin-stage aria-hidden="true">${storyVisual(id,base,{eager:primary})}</div>
+    <div class="tx-flow-track">${storyBeats(id,base,{primary})}</div>
   </section>`;
 }
 
@@ -50,199 +88,222 @@ export function mountPublicStory(root, {director} = {}) {
   const {signal} = lifetime;
   const listen = (node, type, fn, opts = {}) => node?.addEventListener?.(type, fn, {...opts,signal});
   const section = root.querySelector('[data-story-film]');
-  const wordScenes = [...root.querySelectorAll('[data-story-words]')].map(el => {
-    const words = [...el.querySelectorAll('[data-story-word],.ch-word')];
-    return {el,words};
-  }).filter(({words})=>words.length);
+  const wordScenes = [...root.querySelectorAll('[data-story-words]')].map(el => ({el,words:[...el.querySelectorAll('[data-story-word],.ch-word')]})).filter(({words})=>words.length);
+  const subjects=[...root.querySelectorAll('[data-flow-subject]')];
   const stage = section?.querySelector('.tx-story-stage');
   const video = section?.querySelector('video');
-  const chapters = [...section?.querySelectorAll('[data-story-chapter]') || []];
+  const beats=[...section?.querySelectorAll('[data-flow-beat]') || []];
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
   const mobilePreference = matchMedia('(max-width: 640px)');
   const connection = navigator.connection;
-  let frame = 0, timer = 0, videoFrame = 0, wanted = 0, lastTime = -1, near = false, active = false, failed = false, rendition = '';
-  let oldChapter = -1;
-  const saveData = () => connection?.saveData === true;
-  const permitted = () => !!video && !motionPreference.matches && !saveData() && !failed;
+  const step = 1/24;
+  let frame=0, timer=0, videoFrame=0, wanted=0, requested=null, presented=-1, near=false, failed=false, rendition='';
+  let oldChapter=-1, warmth, headerWatch, motionWatch;
+  const permitted = () => !!video && !reduced() && !connection?.saveData && !failed;
+  const mediaBase = () => `${section.dataset.storyBase}/${section.dataset.storyFilm}`;
+  const lastFrame = () => Math.max(0,video.duration-step);
 
   function show(progress) {
-    if (!section) return;
-    section.style.setProperty('--tx-p', progress.toFixed(4));
-    const chapter = chapterAt(progress);
-    if (chapter === oldChapter) return;
-    oldChapter = chapter;
-    section.dataset.storyActive = String(chapter);
-    chapters.forEach((button,index) => button.setAttribute('aria-current', index===chapter?'step':'false'));
+    const chapter=chapterAt(progress);
+    section.style.setProperty('--tx-p',progress.toFixed(4));
+    if (chapter!==oldChapter) {
+      oldChapter=chapter;
+      section.dataset.storyActive=String(chapter);
+    }
   }
-  function cancelMedia() {
-    clearTimeout(timer);
-    if (videoFrame && video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(videoFrame);
-    videoFrame = 0;
+  function clearPending() {
+    clearTimeout(timer); timer=0;
+    if (videoFrame) video.cancelVideoFrameCallback?.(videoFrame);
+    videoFrame=0;
+  }
+  function releaseMedia() {
+    clearPending(); rendition=''; requested=null; presented=-1;
+    if (video?.hasAttribute('src')) { video.removeAttribute('src'); video.load(); }
   }
   function fallback() {
-    if (!video || failed) return;
-    failed = true; active = false;
-    cancelMedia();
-    section.dataset.storyState = 'poster';
+    if (failed || signal.aborted) return;
+    failed=true;
     section.setAttribute('data-story-failed','');
-    video.removeAttribute('src'); video.load();
-    show(wanted);
-    director?.refresh?.();
+    mediaPreference();
+  }
+  function watchdog() {
+    if (!timer && near && !document.hidden) timer=setTimeout(fallback,6000);
+  }
+  function settle(time) {
+    if (!rendition || !permitted() || !Number.isFinite(video.duration)) return;
+    clearPending(); requested=null; presented=time;
+    show(clamp(time/Math.max(step,lastFrame())));
+    section.dataset.storyState='ready';
+    requestTick();
   }
   function pump() {
-    if (!active || !permitted() || !near || !video?.duration || video.seeking || document.hidden) return;
-    const time = Math.min(video.duration - .042, Math.round(wanted * (video.duration - .042) * 24) / 24);
-    if (!Number.isFinite(time)) return;
-    if (Math.abs(time - video.currentTime) < .018) {
-      show(wanted);
-      if (video.readyState >= 2) { clearTimeout(timer); section.dataset.storyState = 'ready'; }
+    if (!rendition || !permitted() || !near || document.hidden || signal.aborted) return;
+    if (!Number.isFinite(video.duration) || video.readyState < 2 || video.seeking || requested !== null) { watchdog(); return; }
+    const time=Math.min(lastFrame(),Math.round(wanted*lastFrame()/step)*step);
+    if (Math.abs(time-video.currentTime)<step/3) {
+      if (presented<0 || Math.abs(presented-time)>step/3) settle(video.currentTime);
       return;
     }
-    if (Math.abs(lastTime - time) < .015) return;
-    lastTime = time;
-    try { video.currentTime = time; } catch { fallback(); }
+    requested=time;
+    if (video.requestVideoFrameCallback) videoFrame=video.requestVideoFrameCallback((_,metadata)=>{
+      videoFrame=0;
+      // A stale compositor frame from before this seek must not switch the caption.
+      if (requested!==null && Math.abs(metadata.mediaTime-requested)<step*.75) settle(metadata.mediaTime);
+    });
+    watchdog();
+    try {video.currentTime=time;} catch {fallback();}
   }
   function syncVideo() {
-    if (!permitted() || !near || !video) return;
-    const next = narrow()?'phone':'desktop';
-    if (active && next===rendition) return;
-    cancelMedia();
-    active = true; rendition = next; lastTime = -1;
-    video.muted = true;
-    section.dataset.storyState = 'loading';
-    video.preload = 'auto';
-    video.src = `${section.dataset.storyBase}/${section.dataset.storyFilm}-${next}.mp4`;
-    video.load();
-    timer = setTimeout(fallback, 9000);
+    if (!permitted() || !near || document.hidden) return;
+    const next=mobilePreference.matches?'phone':'desktop';
+    if (next!==rendition) {
+      releaseMedia();
+      rendition=next;
+      video.muted=true;
+      section.dataset.storyState='loading';
+      video.preload='auto';
+      video.src=`${mediaBase()}-${next}.mp4`;
+      video.load();
+    }
+    pump();
   }
-  function paintWords({words}, progress) {
-    const value = progress * (words.length+.8);
-    words.forEach((word, index) => {
-      const lit = motionPreference.matches ? 1 : clamp((value-index)/1.6);
-      const ink = Math.round(152+93*lit);
-      const color = `rgb(${ink} ${ink} ${ink})`;
-      if (word.dataset.storyTone !== String(ink)) {
+  function aim(progress) {
+    if (!permitted()) return;
+    wanted=progress;
+    section.style.setProperty('--tx-scroll',progress.toFixed(4));
+    section.style.setProperty('--tx-expand',Math.sin(Math.PI*progress).toFixed(4));
+    const viewport=innerHeight;
+    const phases=beats.map(beat=>{
+      const box=beat.getBoundingClientRect();
+      return clamp((viewport*.9-box.top)/(box.height+viewport*.43));
+    });
+    beats.forEach((beat,i)=>beat.style.setProperty('--tx-beat',phases[i].toFixed(4)));
+    pump();
+  }
+  function paintWords({words},progress) {
+    const value=progress*(words.length+.8);
+    words.forEach((word,index)=>{
+      const lit=reduced()?1:clamp((value-index)/1.6);
+      const ink=Math.round(152+93*lit);
+      if (word.dataset.storyTone!==String(ink)) {
         word.dataset.storyTone=String(ink);
-        word.style.color=color;
+        word.style.color=`rgb(${ink} ${ink} ${ink})`;
       }
     });
   }
+  function paintSubject(subject, progress) {
+    subject.style.setProperty('--tx-flow-subject',(reduced()?1:progress).toFixed(4));
+  }
   function tick() {
-    frame = 0;
+    frame=0;
     if (document.hidden || signal.aborted) return;
-    if (stage && !director) {
-      const bounds = section.getBoundingClientRect();
-      if (bounds.bottom >= 0 && bounds.top <= innerHeight) {
-        wanted = storyProgress(section, stage);
-        if (section.dataset.storyState !== 'ready') show(wanted);
-        pump();
-      }
+    if (stage && near && !director && permitted()) aim(storyProgress(section,stage));
+    else pump();
+    if (!director) for (const subject of subjects) {
+      const box=subject.getBoundingClientRect();
+      if(box.top<innerHeight*1.15 && box.bottom>-innerHeight*.1)
+        paintSubject(subject,clamp((innerHeight*.92-box.top)/(box.height+innerHeight*.44)));
     }
     if (!director) for (const scene of wordScenes) {
-      const bounds = scene.el.getBoundingClientRect();
-      if (bounds.top < innerHeight*1.05 && bounds.bottom > -innerHeight*.1)
+      const bounds=scene.el.getBoundingClientRect();
+      if (bounds.top<innerHeight*1.05 && bounds.bottom>-innerHeight*.1)
         paintWords(scene,clamp((innerHeight*.87-bounds.top)/(innerHeight*.55+bounds.height*.35)));
     }
   }
   function requestTick() {
-    if (!frame && !document.hidden && !signal.aborted) frame = requestAnimationFrame(tick);
+    if (!frame && !document.hidden && !signal.aborted) frame=requestAnimationFrame(tick);
   }
   function mediaPreference() {
-    if (!section) return;
-    section.toggleAttribute('data-story-static', !permitted());
-    if (!permitted()) {
-      active=false; cancelMedia();
-      if (video.hasAttribute('src')) { video.removeAttribute('src'); video.load(); }
+    if (!section) {requestTick();return;}
+    const still=!permitted();
+    section.toggleAttribute('data-story-static',still);
+    if (still) {
+      releaseMedia();
       section.dataset.storyState='poster';
-      show(wanted);
+      show(0);
     } else {
       syncVideo();
     }
     director?.refresh?.();
     requestTick();
   }
-  let warmth, headerWatch;
   if (section) {
-    section.dataset.storyEnhanced = '';
-    if (!director && 'ResizeObserver' in window) {
-      const header=document.querySelector('.public-header-shell,body>header,.site-header');
-      if (header) {
-        headerWatch=new ResizeObserver(()=>{
-          section.style.setProperty('--tx-header',`${Math.min(125,Math.ceil(header.getBoundingClientRect().height))}px`);
-          requestTick();
-        });
-        headerWatch.observe(header);
-      }
+    section.dataset.storyEnhanced='';
+    show(0);
+    const header=document.querySelector('.public-header-shell,body>header,.site-header');
+    if (header && 'ResizeObserver' in window) {
+      headerWatch=new ResizeObserver(()=>{
+        const obstruction=Math.min(125,Math.ceil(Math.max(header.getBoundingClientRect().height,header.getBoundingClientRect().bottom)));
+        section.style.setProperty('--tx-header',`${obstruction}px`);
+        director?.refresh?.(); requestTick();
+      });
+      headerWatch.observe(header);
     }
     if ('IntersectionObserver' in window) {
-      warmth = new IntersectionObserver(([entry]) => {
-        near = entry.isIntersecting;
-        if (near) { syncVideo(); requestTick(); pump(); }
-        else video.pause();
-      },{rootMargin:'320px 0px'});
+      warmth=new IntersectionObserver(([entry])=>{
+        near=entry.isIntersecting;
+        if (near) {syncVideo();requestTick();}
+        else clearPending();
+      },{rootMargin:'240px 0px'});
       warmth.observe(section);
-    } else { near = true; syncVideo(); }
-    listen(video,'loadedmetadata',pump);
-    listen(video,'loadeddata',() => {
-      if (!active) return;
-      clearTimeout(timer);
-      section.dataset.storyState='ready';
-      if (!video.seeking) show(video.currentTime/Math.max(.01,video.duration-.042));
-      pump();
+    } else near=true;
+    listen(video,'loadeddata',()=>{
+      if (!rendition || !permitted() || video.seeking) return;
+      if (Math.abs(wanted*lastFrame()-video.currentTime)<step) settle(video.currentTime);
+      else pump();
     });
-    listen(video,'seeked',() => {
-      if (!active || !Number.isFinite(video.duration)) return;
-      show(clamp(video.currentTime/Math.max(.01,video.duration-.042)));
-      pump();
+    listen(video,'seeked',()=>{
+      if (!rendition || !permitted()) return;
+      // Older engines may not present a paused seek via requestVideoFrameCallback.
+      if (requested!==null || presented<0) settle(video.currentTime);
+      else requestTick();
     });
-    listen(video,'error',() => { if (active) fallback(); });
-    if (video.requestVideoFrameCallback) {
-      const onFrame = (_,meta) => {
-        if (signal.aborted || !active) { videoFrame=0; return; }
-        section.style.setProperty('--tx-frame', String(meta.mediaTime));
-        videoFrame=video.requestVideoFrameCallback(onFrame);
-      };
-      listen(video,'loadeddata',() => { if (active && !videoFrame) videoFrame=video.requestVideoFrameCallback(onFrame); });
-    }
-    chapters.forEach((button,index) => listen(button,'click', () => {
-      if (!permitted()) { wanted=chapterPositions[index]; show(wanted); return; }
-      const top = parseFloat(getComputedStyle(stage).top) || 0;
-      const from = scrollY + section.getBoundingClientRect().top - top;
-      scrollTo({top:from + chapterPositions[index]*(section.offsetHeight-stage.offsetHeight),behavior:'smooth'});
+    listen(video,'error',()=>{if(rendition)fallback();});
+    root.querySelectorAll('[data-story-target]').forEach(next=>listen(next,'click',e=>{
+      if (e.button!==0 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      const target=document.getElementById(next.dataset.storyTarget);
+      if (!target) return;
+      e.preventDefault();
+      const heading=target.matches('h1,h2,h3')?target:target.querySelector('h1,h2,h3')||target;
+      heading.setAttribute('tabindex','-1'); heading.focus({preventScroll:true});
+      const inset=parseFloat(getComputedStyle(stage).top)||header?.getBoundingClientRect().height||0;
+      const offset=target===section?0:16;
+      scrollTo({top:scrollY+target.getBoundingClientRect().top-inset-offset,behavior:reduced()?'auto':'smooth'});
     }));
     listen(mobilePreference,'change',syncVideo);
     listen(connection,'change',mediaPreference);
     mediaPreference();
-    if (director) director.add(section,(progress,quiet) => {
-      if (quiet || section.hasAttribute('data-story-static')) return;
-      wanted=progress;
-      if (section.dataset.storyState !== 'ready') show(wanted);
-      pump();
-    },{pin:true});
+    if (director) director.add(section,(progress,quiet)=>{if(!quiet)aim(progress);},{pin:true});
   }
-  if (director) wordScenes.forEach(scene => director.add(scene.el, p=>paintWords(scene,p)));
-  else {
+  if (director) {
+    wordScenes.forEach(scene=>director.add(scene.el,p=>paintWords(scene,p)));
+    subjects.forEach(subject=>director.add(subject,p=>paintSubject(subject,p)));
+  } else {
     listen(window,'scroll',requestTick,{passive:true});
     listen(window,'resize',requestTick,{passive:true});
-    listen(document,'visibilitychange',requestTick);
   }
+  listen(document,'visibilitychange',()=>{
+    if (document.hidden) {clearPending();cancelAnimationFrame(frame);frame=0;}
+    else {syncVideo();requestTick();}
+  });
+  listen(window,'pageshow',requestTick);
   listen(motionPreference,'change',mediaPreference);
+  if ('MutationObserver' in window) {
+    motionWatch=new MutationObserver(mediaPreference);
+    motionWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-motion']});
+  }
   requestTick();
-  const dispose = () => {
-    lifetime.abort();
-    warmth?.disconnect();
-    headerWatch?.disconnect();
-    cancelAnimationFrame(frame);
-    cancelMedia();
-    if (video?.hasAttribute('src')) { video.pause(); video.removeAttribute('src'); video.load(); }
+  const dispose=()=>{
+    lifetime.abort();warmth?.disconnect();headerWatch?.disconnect();motionWatch?.disconnect();cancelAnimationFrame(frame);releaseMedia();
   };
   director?.onDispose(dispose);
   return dispose;
 }
 
 const typeSelector = 'h1,h2,.tx-glow';
+const graphemes = typeof Intl.Segmenter==='function' ? new Intl.Segmenter(undefined,{granularity:'grapheme'}) : null;
 export function mountStoryTypography(root,{split=true}={}) {
-  if (!root || !('IntersectionObserver' in window)) return () => {};
+  if (!root || !('IntersectionObserver' in window) || !Element.prototype.animate) return () => {};
   const done = new WeakSet();
   const observer = new IntersectionObserver(entries => {
     for (const {target,isIntersecting} of entries) {
@@ -252,25 +313,26 @@ export function mountStoryTypography(root,{split=true}={}) {
       done.add(target);
       const glow=target.classList.contains('tx-glow');
       const layers=[...target.querySelectorAll('.cx-title-line>span,.tx-type-line')];
-      const words = split && !target.querySelector('a,button,canvas,svg,input,[data-story-word],.ch-word') ? splitWords(target,glow) : layers.length>1?layers:[target];
-      const interval = glow?18:25;
+      const words = split && !target.querySelector('a,button,canvas,svg,input,[data-story-word],.ch-word') ? splitWords(target) : layers.length>1?layers:[target];
+      const interval = words.length>30?9:14;
       words.forEach((word,index)=>{
-        const first=glow?{opacity:.61,filter:'brightness(2)',textShadow:'0 0 16px currentColor',translate:'0 3px'}:{opacity:.82,filter:'blur(3px)',translate:'0 9px'};
+        const first=glow?{opacity:.61,filter:'brightness(2)',textShadow:'0 0 16px currentColor',translate:'0 3px'}:{opacity:.67,filter:'blur(4px)',translate:'0 .24em'};
         word.animate([first,{opacity:1,filter:'none',textShadow:'none',translate:'0 0'}],
-          {duration:glow?460:365,delay:Math.min(index,13)*interval,easing:'cubic-bezier(.21,.68,.28,1)'});
+          {duration:glow?460:365,delay:Math.min(index,28)*interval,easing:'cubic-bezier(.21,.68,.28,1)'});
       });
     }
   },{threshold:.18});
   const refresh = () => root.querySelectorAll(typeSelector).forEach(node=>{
     if (split&&node.closest('#forge-creative-root')) return;
-    if (!node.closest('dialog,.tx-story-chapters,[hidden],[aria-hidden="true"],[data-story-words]') && !done.has(node)) observer.observe(node);
+    if (!node.closest('dialog,.tx-story-chapters,[hidden],[aria-hidden="true"],[data-story-words],[data-tx-reveal]') && !done.has(node)) observer.observe(node);
   });
   refresh();
   return () => observer.disconnect();
 }
 
-function splitWords(node,characters) {
+function splitWords(node) {
   if (node.querySelector('.tx-letter')) return [...node.querySelectorAll('.tx-letter')];
+  if (!node.hasAttribute('aria-label')) node.setAttribute('aria-label',(node.innerText||node.textContent).trim().replace(/\s+/g,' '));
   const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
   const nodes=[]; const spans=[];
   while(walker.nextNode()) nodes.push(walker.currentNode);
@@ -280,12 +342,11 @@ function splitWords(node,characters) {
       if (/^\s+$/u.test(word)) { fragment.append(word); return; }
       const hold=document.createElement('span');
       hold.className='tx-type-word';
-      if (characters) {
-        for (const letter of [...word]) {
-          const span=document.createElement('span');
-          span.className='tx-letter'; span.textContent=letter; hold.append(span); spans.push(span);
-        }
-      } else { hold.classList.add('tx-letter'); hold.textContent=word; spans.push(hold); }
+      hold.setAttribute('aria-hidden','true');
+      for (const letter of graphemes ? [...graphemes.segment(word)].map(item=>item.segment) : [...word]) {
+        const span=document.createElement('span');
+        span.className='tx-letter'; span.textContent=letter; hold.append(span); spans.push(span);
+      }
       fragment.append(hold);
     });
     text.replaceWith(fragment);
@@ -320,7 +381,7 @@ export function mountKineticNavigation(header, {mode='gate',nav,trigger,label='S
   const menus=nav ? (Array.isArray(nav)?nav:[nav]) : [...header.querySelectorAll('nav')];
   const links=[];
   for (const menu of menus) for (const a of menu.querySelectorAll('a[href]')) {
-    const text=(a.getAttribute('aria-label')||a.textContent).trim().replace(/\s+/g,' ');
+    const text=(a.getAttribute('aria-label')||a.textContent).trim().replace(/\s+/g,' ').replace(/\s*[↗↘↓→]$/u,'');
     if (!text || !a.getAttribute('href') || links.some(item=>item.href===a.href)) continue;
     links.push({href:a.href,text,current:a.getAttribute('aria-current'),target:a.target});
   }
@@ -336,13 +397,14 @@ export function mountKineticNavigation(header, {mode='gate',nav,trigger,label='S
   const dialog=document.createElement('dialog');
   dialog.id=`tx-menu-${++menuId}`;
   dialog.className=`tx-menu-dialog tx-menu-${mode}`;
+  dialog.toggleAttribute('data-dense',links.length>8);
   dialog.setAttribute('aria-label',label);
   button.setAttribute('aria-controls',dialog.id);
   const list=links.map(({href,text,current,target},i)=>{
     const angle=(i/links.length*2*Math.PI)-Math.PI/2;
-    return `<li style="--tx-i:${i};--tx-x:${(Math.cos(angle)*183).toFixed(1)}px;--tx-y:${(Math.sin(angle)*157).toFixed(1)}px"><a href="${esc(href)}"${current?` aria-current="${esc(current)}"`:''}${target==='_blank'?' target="_blank" rel="noopener noreferrer"':''}><small aria-hidden="true">${String(i+1).padStart(2,'0')}</small><span>${esc(text)}</span><b aria-hidden="true">↗</b></a></li>`;
+    return `<li style="--tx-i:${i};--tx-x:${(Math.cos(angle)*175).toFixed(1)}px;--tx-y:${(Math.sin(angle)*157).toFixed(1)}px"><a href="${esc(href)}"${current?` aria-current="${esc(current)}"`:''}${target==='_blank'?' target="_blank" rel="noopener noreferrer"':''}><small aria-hidden="true">${String(i+1).padStart(2,'0')}</small><span>${esc(text)}</span><b aria-hidden="true">↗</b></a></li>`;
   }).join('');
-  dialog.innerHTML=`<div class="tx-menu-sheet"><p class="tx-menu-label">${esc(label)}</p><button type="button" class="tx-menu-close" aria-label="Close navigation"><span aria-hidden="true">×</span></button><nav aria-label="${esc(label)}"><ul>${list}</ul></nav></div>`;
+  dialog.innerHTML=`<div class="tx-menu-sheet"><div class="tx-menu-top"><p class="tx-menu-label">${esc(label)}</p><button type="button" class="tx-menu-close" aria-label="Close navigation"><span aria-hidden="true">×</span></button></div><nav aria-label="${esc(label)}"><ul>${list}</ul></nav></div>`;
   const close=dialog.querySelector('.tx-menu-close');
   const existing = trigger || header.querySelector('[data-menu-toggle],[data-menu],.menu-toggle,.menu-button,.nav-toggle,.mobile-nav-toggle,.mobile-menu-toggle');
   if (existing) {

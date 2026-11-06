@@ -14,7 +14,7 @@ body[data-tx-flagship] :is(main,.header,.header.inner,.header.scrolled,header.na
   .auralis-meadow,.auralis-meadow-footer,.ora-journal-print,.reference-panorama,.reference-panorama-stage,.reference-liquid,
   .reference-liquid-stage,.reference-scrub,.reference-scrub-stage,.reference-tunnel,.reference-tunnel-stage,
   .ln-ora-time,.ln-ora-mechanics,.ln-ora-light,.ln-ora-edit,.ln-ora-craft,.ln-ora-care,.ln-ae-word,.ln-ae-section,.ln-ae-survey,
-  .ln-ae-plan,.ln-ae-day,.ln-ae-life,.ln-ae-material,.ae-collections,.ae-elevation-note,.v3-materials,
+  .ln-ae-day,.ln-ae-life,.ln-ae-material,.ae-collections,.ae-elevation-note,.v3-materials,
   .v3-plan-intro,.floorplan-section,.v3-collection-spec,.concierge-content,.cta-band,.design-sequence,.ritual-section,.forest-cta) {
   background:#000; color:#f0f0f0; border-color:#303030;
 }
@@ -109,3 +109,24 @@ body[data-tx-flagship] :is(.search-fields,.planner,.stay-summary) :is(input,sele
   body[data-tx-flagship] :is(.header,header.nav)[data-tx-nav] { column-gap:6px; }
   body[data-tx-flagship] :is(.reference-tunnel-copy,.reference-panorama-copy,.reference-liquid-copy,.reference-scrub-copy,.ln-section-copy,.ae-elevation-note>div) { min-width:0; }
 }
+
+/* The opening gestures settle into the film sooner. The artwork, chapter
+   controls and accessible normal-flow layouts are unchanged. */
+@media (min-height:641px) and (prefers-reduced-motion:no-preference) {
+  body[data-tx-flagship="6"] section.reference-tunnel.auralis-arrival { height:175svh; }
+  body[data-tx-flagship="8"] section.reference-liquid { height:145svh; }
+  body[data-tx-flagship="9"] section.reference-panorama { height:145svh; }
+}
+
+/* Featured work and destinations are visible together, not on a horizontal rail. */
+body[data-tx-flagship] [data-flow-gallery] { height:auto; }
+body[data-tx-flagship] [data-flow-gallery] .motion-horizontal-stage { position:relative; top:auto; height:auto; overflow:visible; padding-block:clamp(50px,8vw,120px); }
+body[data-tx-flagship] [data-flow-gallery] .motion-horizontal-rail { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; width:auto; gap:clamp(17px,4vw,55px); will-change:auto; }
+body[data-tx-flagship] [data-flow-gallery] .motion-rail-card { width:100%; height:auto; min-height:0; max-width:none; aspect-ratio:1.3; transform:none; }
+body[data-tx-flagship] [data-flow-gallery] .motion-rail-card:nth-child(even) { margin-top:clamp(28px,5vw,72px); }
+body[data-tx-flagship] [data-flow-gallery] .motion-rail-card img { scale:calc(1.08 - var(--tx-flow-subject,.5)*.08); }
+@media(max-width:700px){
+  body[data-tx-flagship] [data-flow-gallery] .motion-horizontal-rail { grid-template-columns:1fr; }
+  body[data-tx-flagship] [data-flow-gallery] .motion-rail-card:nth-child(even) { margin-top:0; }
+}
+@media(prefers-reduced-motion:reduce){body[data-tx-flagship] [data-flow-gallery] .motion-rail-card img{scale:1}}
