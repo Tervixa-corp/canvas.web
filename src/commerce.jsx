@@ -17,39 +17,54 @@ function ErrorNote({error}){return error?<div className="notice error" role="ale
 function Empty({children}){return <p className="record-empty">{children}</p>;}
 export function serviceStatus(s){return s.scope?.awaiting_launch?'awaiting_launch':s.ends_at&&new Date(s.ends_at)<new Date()?'expired':new Date(s.starts_at)>new Date()?'scheduled':'active';}
 
+// Razorpay's script is loaded once and reused; a failed load clears itself so a retry can succeed.
+let razorpayLoader=null;
+function loadRazorpay(){
+  if(window.Razorpay)return Promise.resolve(true);
+  if(razorpayLoader)return razorpayLoader;
+  razorpayLoader=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='https://checkout.razorpay.com/v1/checkout.js';script.async=true;
+    script.onload=()=>{window.Razorpay?resolve(true):reject(new Error('Checkout could not be initialised. Please try again.'));};
+    script.onerror=()=>{script.remove();razorpayLoader=null;reject(new Error('Checkout could not be loaded. Check your connection and try again.'));};
+    document.head.append(script);
+  });
+  return razorpayLoader;
+}
 export async function checkout(product,period,refresh,invoice_id,project_id){
+  // The order is created on the backend first: abandoning the modal leaves a payable pending order, never a lost payment.
   const d=await api('checkout',{product,period,invoice_id,project_id});
-  if(!window.Razorpay){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://checkout.razorpay.com/v1/checkout.js';script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Checkout could not be loaded. Please try again.'));};document.head.append(script);});}
+  if(!d?.order?.id||!d?.key_id)throw new Error('Checkout is not available yet. Nothing has been charged.');
+  await loadRazorpay();
   return new Promise((resolve,reject)=>{
-    let completing=false;
-    const r=new window.Razorpay({key:d.key_id,order_id:d.order.id,amount:d.order.amount,currency:'INR',name:'Tervixa Canvas',description:d.description,prefill:d.prefill,theme:{color:'#006b50'},
-      handler:async result=>{completing=true;try{const verified=await api('verify_payment',result);await refresh();resolve(verified);}catch(e){reject(e);}},
-      modal:{ondismiss:()=>{if(!completing)resolve({cancelled:true});}}
+    let settling=false;
+    const r=new window.Razorpay({key:d.key_id,order_id:d.order.id,amount:d.order.amount,currency:'INR',name:'Tervixa Canvas',description:d.description,prefill:d.prefill,theme:{color:'#2f4a1f'},
+      handler:async result=>{settling=true;try{const verified=await api('verify_payment',result);await refresh();resolve(verified);}catch(e){reject(e);}},
+      modal:{ondismiss:()=>{if(!settling)resolve({cancelled:true,order_id:d.order.id});}}
     });
-    r.on('payment.failed',()=>reject(new Error('Payment did not complete. You can retry checkout; no service has been activated by this attempt.')));
+    r.on('payment.failed',()=>{if(!settling){settling=true;reject(new Error('Payment did not complete. You can retry checkout; no service has been activated by this attempt.'));}});
     r.open();
   });
 }
-
 export async function downloadInvoice(receipt){
   const {jsPDF}=await import('jspdf');
   await document.fonts.ready;
   const doc=new jsPDF({unit:'mm',format:'a4',compress:true});
   const width=1240,height=1754,pad=80;
   let canvas,ctx,y,page=0;
-  function start(){canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);ctx.fillStyle='#12372e';ctx.fillRect(0,0,width,155);ctx.fillStyle='#fff';ctx.font='bold 44px "Segoe UI", sans-serif';ctx.fillText('tervixa canvas.',pad,88);ctx.font='24px "Segoe UI", sans-serif';ctx.fillText('PAID INVOICE',width-290,88);y=220;page++;}
-  function finish(){ctx.font='22px "Segoe UI", sans-serif';ctx.fillStyle='#4e655e';ctx.fillText('Tervixa Canvas · '+receipt.invoice_number,pad,height-75);ctx.fillText('Page '+page,width-pad-90,height-75);if(page>1)doc.addPage();doc.addImage(canvas.toDataURL('image/png'),'PNG',0,0,210,297,undefined,'FAST');}
+  function start(){canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);ctx.fillStyle='#14151a';ctx.fillRect(0,0,width,155);ctx.fillStyle='#fff';ctx.font='bold 44px "Segoe UI", sans-serif';ctx.fillText('tervixa canvas.',pad,88);ctx.font='24px "Segoe UI", sans-serif';ctx.fillText('PAID INVOICE',width-290,88);y=220;page++;}
+  function finish(){ctx.font='22px "Segoe UI", sans-serif';ctx.fillStyle='#5f6068';ctx.fillText('Tervixa Canvas · '+receipt.invoice_number,pad,height-75);ctx.fillText('Page '+page,width-pad-90,height-75);if(page>1)doc.addPage();doc.addImage(canvas.toDataURL('image/png'),'PNG',0,0,210,297,undefined,'FAST');}
   function room(h){if(y+h>height-150){finish();start();}}
   function lines(text,maxWidth,font){ctx.font=font;const result=[];for(const paragraph of String(text||'').split('\n')){let line='';for(const word of paragraph.split(/\s+/)){if(!word)continue;if(ctx.measureText((line?line+' ':'')+word).width<=maxWidth){line+=(line?' ':'')+word;}else{if(line)result.push(line);line='';for(const letter of Array.from(word)){if(ctx.measureText(line+letter).width>maxWidth){result.push(line);line='';}line+=letter;}}}result.push(line);}return result;}
-  function paragraph(text,size=28,bold=false,color='#142e29'){const font=(bold?'bold ':'')+size+'px "Segoe UI", sans-serif';for(const line of lines(text,width-pad*2,font)){room(size*1.6);ctx.font=font;ctx.fillStyle=color;ctx.fillText(line,pad,y);y+=size*1.5;}y+=12;}
-  start();paragraph(receipt.invoice_number,32,true);paragraph('Issued '+date(receipt.issued_at)+' · Payment confirmed',24,false,'#006b50');y+=20;
-  paragraph('BILLED TO',22,true,'#4e655e');paragraph(receipt.customer_name||receipt.customer_email,32,true);paragraph(receipt.customer_email,26);y+=20;
-  paragraph('SERVICE',22,true,'#4e655e');paragraph(receipt.title,34,true);paragraph('Period: '+statusLabel(receipt.period),24);y+=12;
+  function paragraph(text,size=28,bold=false,color='#14151a'){const font=(bold?'bold ':'')+size+'px "Segoe UI", sans-serif';for(const line of lines(text,width-pad*2,font)){room(size*1.6);ctx.font=font;ctx.fillStyle=color;ctx.fillText(line,pad,y);y+=size*1.5;}y+=12;}
+  start();paragraph(receipt.invoice_number,32,true);paragraph('Issued '+date(receipt.issued_at)+' · Payment confirmed',24,false,'#4d6f2f');y+=20;
+  paragraph('BILLED TO',22,true,'#5f6068');paragraph(receipt.customer_name||receipt.customer_email,32,true);paragraph(receipt.customer_email,26);y+=20;
+  paragraph('SERVICE',22,true,'#5f6068');paragraph(receipt.title,34,true);paragraph('Period: '+statusLabel(receipt.period),24);y+=12;
   for(const item of receipt.line_items||[]){paragraph(item.description,27);paragraph(money(item.amount/100),30,true);}
-  y+=20;paragraph('TOTAL PAID   '+money(receipt.amount/100)+' INR',38,true,'#006b50');
+  y+=20;paragraph('TOTAL PAID   '+money(receipt.amount/100)+' INR',38,true,'#2f4a1f');
   paragraph('Order: '+receipt.order_id,23);paragraph('Payment reference: '+receipt.payment_id,23);
-  if(receipt.scope?.notes){y+=20;paragraph('AGREED SCOPE',22,true,'#4e655e');paragraph(receipt.scope.notes,25);}
-  y+=22;paragraph('For questions: hritvikkrishnansajeev@gmail.com',24);paragraph('Payment acknowledgement issued by Tervixa Canvas. This document does not claim a GST registration or itemise a GST charge.',21,false,'#4e655e');
+  if(receipt.scope?.notes){y+=20;paragraph('AGREED SCOPE',22,true,'#5f6068');paragraph(receipt.scope.notes,25);}
+  y+=22;paragraph('For questions: hritvikkrishnansajeev@gmail.com',24);paragraph('Payment acknowledgement issued by Tervixa Canvas. This document does not claim a GST registration or itemise a GST charge.',21,false,'#5f6068');
   finish();doc.save(receipt.invoice_number.replace(/[^a-zA-Z0-9-]/g,'')+'.pdf');
 }
 export function InvoiceLink({receipt,orderId,compact=false}){const [busy,setBusy]=useState(false),[error,setError]=useState('');return <div className={'invoice-actions '+(compact?'compact':'')}><a className="text-link" href={'#/invoice/'+(orderId||receipt.order_id)}>View invoice ↗</a><button className="text-link" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{const r=receipt||(await api('receipt',{order_id:orderId})).receipt;await downloadInvoice(r);}catch(e){setError(e.message);}finally{setBusy(false);}}}>{busy?'Preparing PDF…':'Download PDF ↓'}</button><ErrorNote error={error}/></div>;}

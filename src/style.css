@@ -1,18 +1,21 @@
-/* Canvas design tokens: one palette shared by the website and private studio. */
+/* Canvas legacy stylesheet. The public site now runs on Canvas Atelier tokens in
+   src/vnext/tokens.css; this file keeps the shared control primitives that the
+   authenticated console and embedded previews still use. Palette values here are
+   aligned with the console so nothing reverts to the old green/paper design. */
 :root {
-  --paper: #f5f9f7;
+  --paper: #f4f5f3;
   --surface: #ffffff;
-  --ink: #142e29;
-  --muted: #4e655e;
-  --line: #c8d9d1;
-  --field-line: #8ca99d;
-  --coral: #bc4227;
-  --coral-soft: #fff0e7;
-  --green: #006b50;
-  --green-hover: #00523e;
-  --pale: #e0f4e9;
-  --sidebar: #12372e;
-  --shadow: 0 8px 28px rgb(18 55 46 / 7%);
+  --ink: #17181c;
+  --muted: #5b5d66;
+  --line: #dcdedb;
+  --field-line: #a9adaa;
+  --coral: #9a3f1f;
+  --coral-soft: #f7ece5;
+  --green: #2c5548;
+  --green-hover: #1f3f36;
+  --pale: #e7efe9;
+  --sidebar: #14161a;
+  --shadow: 0 8px 28px rgb(20 22 26 / 8%);
   --serif: 'Instrument Serif', serif;
   --sans: 'DM Sans', sans-serif;
 }
@@ -51,7 +54,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   outline: 3px solid var(--green);
   box-shadow: 0 0 0 2px var(--surface);
 }
-::selection { background: #bcebd3; color: #14372c; }
+::selection { background: #d9f2a4; color: #14161a; }
 .wrap { width: min(1280px, calc(100% - 100px)); margin: auto; }
 .eyebrow { font-size: 12px; letter-spacing: .1em; font-weight: 700; line-height: 1.6; color: var(--green); }
 .small { font-size: 13px; color: var(--muted); line-height: 1.7; }

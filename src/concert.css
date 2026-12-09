@@ -1,0 +1,201 @@
+/* Canvas · Console, final surface layer.
+   Re-skins the remaining feature modules (AI studio, folder demos, chat files, commerce,
+   plan pickers) onto the --cc-* console palette without editing them. Every rule is
+   answered with :is(.canvas-console, .canvas-public-page) so the same skin covers the
+   console and the public-facing purchase screens. Layout is untouched.
+   The feature stylesheets are code-split, so this layer must not rely on load order. */
+
+/* ---------- AI studio ---------- */
+:is(.canvas-console, .canvas-public-page) .ai-studio,
+:is(.canvas-console, .canvas-public-page) .ai-invitation {
+  --ai-ink: var(--cc-ink);
+  --ai-muted: var(--cc-muted);
+  --ai-line: var(--cc-line);
+  --ai-accent: var(--cc-accent-line);
+  --ai-surface: var(--cc-surface);
+  --ai-shadow: 0 18px 45px rgb(20 21 26 / 8%);
+}
+:is(.canvas-console, .canvas-public-page) .ai-studio-emblem {
+  background: var(--cc-accent-soft);
+  border-color: var(--cc-accent-border);
+  color: var(--cc-accent);
+  box-shadow: 0 8px 20px var(--cc-accent-halo), inset 0 1px 0 var(--cc-highlight);
+}
+:is(.canvas-console, .canvas-public-page) .ai-model-chip {
+  color: var(--cc-focus);
+  background: var(--cc-field);
+  border-color: var(--cc-line);
+}
+:is(.canvas-console, .canvas-public-page) .ai-generate-button {
+  background: var(--cc-accent-fill);
+  border-color: transparent;
+  color: var(--cc-accent-on);
+}
+:is(.canvas-console, .canvas-public-page) .ai-generate-button:hover:enabled {
+  background: var(--cc-accent-hover);
+  box-shadow: 0 5px 16px var(--cc-accent-halo);
+}
+:is(.canvas-console, .canvas-public-page) .ai-plan-card,
+:is(.canvas-console, .canvas-public-page) .ai-human-plan {
+  border-color: var(--cc-line);
+  background: var(--cc-surface);
+  border-radius: 16px;
+}
+:is(.canvas-console, .canvas-public-page) .ai-plan-card.selected,
+:is(.canvas-console, .canvas-public-page) .ai-human-plan.selected {
+  border-color: var(--cc-accent-line);
+  background: var(--cc-accent-soft);
+}
+:is(.canvas-console, .canvas-public-page) .ai-invitation {
+  border-color: var(--cc-line);
+  background: radial-gradient(ellipse at 89% 20%, rgb(198 242 78 / 12%), transparent 55%), linear-gradient(120deg, var(--cc-surface), var(--cc-card));
+  box-shadow: 0 12px 30px rgb(20 21 26 / 6%);
+  color: var(--cc-ink);
+  border-radius: 20px;
+}
+:is(.canvas-console, .canvas-public-page) .ai-invitation-cta {
+  color: var(--cc-focus);
+}
+:is(.canvas-console, .canvas-public-page) .ai-workbench-layout,
+:is(.canvas-console, .canvas-public-page) :is(.ai-tools-pane, .ai-chat-scroll, .ai-code-view, .ai-web-pane) {
+  background: var(--cc-surface);
+  border-color: var(--cc-line);
+}
+:is(.canvas-console, .canvas-public-page) .ai-chat-assistant b {
+  color: var(--cc-ink);
+}
+:is(.canvas-console, .canvas-public-page) .ai-assistant-symbol {
+  background: var(--cc-accent-fill);
+  color: var(--cc-accent-on);
+}
+:is(.canvas-console, .canvas-public-page) .ai-chat-assistant.failed p {
+  color: var(--cc-error);
+}
+:is(.canvas-console, .canvas-public-page) .ai-request-activity {
+  background: var(--cc-card);
+  border-color: var(--cc-line);
+}
+:is(.canvas-console, .canvas-public-page) .ai-activity-dot {
+  background: var(--cc-accent-line);
+}
+:is(.canvas-console, .canvas-public-page) .ai-code-toolbar button[aria-pressed='true'] {
+  background: var(--cc-accent-soft);
+  border-color: var(--cc-accent-border);
+  color: var(--cc-focus);
+}
+
+/* ---------- Folder demos / preview browser ---------- */
+:is(.canvas-console, .canvas-public-page) .demo-browser {
+  border-color: var(--cc-line);
+  background: var(--cc-card);
+}
+:is(.canvas-console, .canvas-public-page) .demo-browser-toolbar {
+  background: var(--cc-surface);
+  border-bottom: 1px solid var(--cc-line);
+}
+:is(.canvas-console, .canvas-public-page) .demo-browser-address {
+  background: var(--cc-field);
+  border: 1px solid var(--cc-line);
+  color: var(--cc-muted);
+}
+:is(.canvas-console, .canvas-public-page) .demo-browser-toolbar button:hover:enabled,
+:is(.canvas-console, .canvas-public-page) .demo-browser-toolbar a:hover {
+  background: var(--cc-hover);
+  color: var(--cc-ink);
+}
+:is(.canvas-console, .canvas-public-page) .demo-browser-notice {
+  background: var(--cc-warning-bg);
+  border-color: var(--cc-warning-line);
+  color: var(--cc-warning);
+}
+:is(.canvas-console, .canvas-public-page) .folder-drop {
+  border-color: var(--cc-field-line);
+  background: var(--cc-field);
+  color: var(--cc-muted);
+}
+:is(.canvas-console, .canvas-public-page) .folder-drop:hover {
+  border-color: var(--cc-accent-line);
+  background: var(--cc-accent-soft);
+  color: var(--cc-focus);
+}
+
+/* ---------- Chat files ---------- */
+:is(.canvas-console, .canvas-public-page) .chat-compose,
+:is(.canvas-console, .canvas-public-page) .chat-attachment,
+:is(.canvas-console, .canvas-public-page) .chat-file-row {
+  border-color: var(--cc-line);
+  background: var(--cc-surface);
+}
+:is(.canvas-console, .canvas-public-page) .chat-attachment {
+  background: var(--cc-card);
+}
+:is(.canvas-console, .canvas-public-page) .chat-file-row:hover {
+  background: var(--cc-hover);
+}
+:is(.canvas-console, .canvas-public-page) .chat-file-meta b {
+  color: var(--cc-ink);
+}
+:is(.canvas-console, .canvas-public-page) .chat-upload-progress progress {
+  accent-color: var(--cc-accent-line);
+}
+
+/* ---------- Commerce, invoices, plans ---------- */
+:is(.canvas-console, .canvas-public-page) .invoice-document {
+  border-color: var(--cc-line);
+}
+:is(.canvas-console, .canvas-public-page) .invoice-heading h2,
+:is(.canvas-console, .canvas-public-page) .invoice-total strong {
+  color: var(--cc-ink);
+}
+:is(.canvas-console, .canvas-public-page) .invoice-total {
+  border-top: 1px solid var(--cc-line);
+}
+:is(.canvas-console, .canvas-public-page) .project-catalog .plan-card,
+:is(.canvas-console, .canvas-public-page) .plan-card.compact-plan {
+  border-color: var(--cc-line);
+  background: var(--cc-surface);
+}
+:is(.canvas-console, .canvas-public-page) .plan-card.featured,
+:is(.canvas-console, .canvas-public-page) .plan-card.chosen {
+  border-color: var(--cc-accent-line);
+  background: var(--cc-accent-soft);
+}
+:is(.canvas-console, .canvas-public-page) .billing-toggle {
+  background: var(--cc-field);
+  border-color: var(--cc-line);
+}
+:is(.canvas-console, .canvas-public-page) .billing-toggle button.active {
+  background: var(--cc-accent-fill);
+  color: var(--cc-accent-on);
+}
+:is(.canvas-console, .canvas-public-page) .domain-card,
+:is(.canvas-console, .canvas-public-page) .transfer-row,
+:is(.canvas-console, .canvas-public-page) .authenticator-card {
+  border-color: var(--cc-line);
+  background: var(--cc-surface);
+}
+:is(.canvas-console, .canvas-public-page) .code-once {
+  background: var(--cc-field);
+  border: 1px solid var(--cc-line);
+  color: var(--cc-ink);
+  letter-spacing: 0.18em;
+}
+
+/* ---------- Tables, empty states, loading ---------- */
+:is(.canvas-console, .canvas-public-page) .record-empty,
+:is(.canvas-console, .canvas-public-page) .empty-state {
+  color: var(--cc-muted);
+  border-color: var(--cc-line);
+}
+:is(.canvas-console, .canvas-public-page) .loading-panel,
+:is(.canvas-console, .canvas-public-page) .skeleton {
+  background: linear-gradient(90deg, var(--cc-card), var(--cc-field), var(--cc-card));
+}
+
+/* Dark tone keeps the same relationships without extra rules where possible. */
+:is(.canvas-console, .canvas-public-page)[data-console-tone='dark'] .ai-invitation {
+  background: radial-gradient(ellipse at 89% 20%, rgb(198 242 78 / 10%), transparent 55%), linear-gradient(120deg, var(--cc-surface), var(--cc-card));
+}
+:is(.canvas-console, .canvas-public-page)[data-console-tone='dark'] .demo-browser-toolbar {
+  background: var(--cc-card);
+}

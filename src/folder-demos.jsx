@@ -37,7 +37,8 @@ function BrowserIcon({name}){
 function DemoBrowser({source,address='',openAddress=address,title,html,interactive=false,fitViewport=false}){
  const frame=useRef(null),container=useRef(null),history=useRef({entries:[],at:-1,pending:null}),bridge=useRef(null);
  const [navigation,setNavigation]=useState({url:'',back:false,forward:false}),[device,setDevice]=useState('desktop'),[revision,setRevision]=useState(0),[loading,setLoading]=useState(true),[notice,setNotice]=useState('');
- const frameOrigin=source?new URL(source).origin:null;
+ // A malformed or relative preview URL must not take the whole screen down.
+ const frameOrigin=(()=>{try{return source?new URL(source).origin:null;}catch{return null;}})();
  const inlinePreview=useMemo(()=>prepareDraftPreview(html),[html]);
  const viewport=useRef(null),[scale,setScale]=useState(.4);
  const dimensions=device==='desktop'?{width:1440,height:900}:{width:390,height:844};
@@ -66,9 +67,9 @@ function DemoBrowser({source,address='',openAddress=address,title,html,interacti
  function restart(home=false){setNotice('');setLoading(true);if(home&&bridge.current){history.current.pending=null;command('navigate',bridge.current.home);}else if(!command('reload'))setRevision(n=>n+1);}
  async function fullscreen(){try{if(document.fullscreenElement===container.current)await document.exitFullscreen();else if(container.current?.requestFullscreen)await container.current.requestFullscreen();else setNotice('Fullscreen is unavailable in this browser. Use Open in a new tab.');}catch{setNotice('Use Open in a new tab for a larger preview.');}}
  let openLink=openAddress||'';
- const selected=navigation.url?new URL(navigation.url):null;
+ const selected=(()=>{try{return navigation.url?new URL(navigation.url):null;}catch{return null;}})();
  const page=selected?selected.pathname+selected.search+selected.hash:'/';
- if(openLink&&page!=='/'&&new URL(openLink).pathname.startsWith('/demo/')){const link=new URL(openLink);link.searchParams.set('page',page);openLink=link.href;}
+ try{if(openLink&&page!=='/'&&new URL(openLink,location.origin).pathname.startsWith('/demo/')){const link=new URL(openLink,location.origin);link.searchParams.set('page',page);openLink=link.href;}}catch{openLink=openAddress||'';}
  const currentAddress=address+(page==='/'?'':' · '+page);
  return <div ref={container} className={'demo-browser demo-browser-'+device}>
   <div className="demo-browser-toolbar" aria-label="Website preview browser controls">

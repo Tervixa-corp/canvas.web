@@ -4,6 +4,7 @@ import {LayoutGroup,useReducedMotion} from 'framer-motion';
 import {api} from './client';
 import {DemoPreview} from './folder-demos';
 import {ConsoleIcon,ConsoleIndicator,PromptComposer} from './workspace-ui';
+import {useMd} from './vnext/useMd.js';
 import './ai-workbench.css';
 
 function Icon({name}) {
@@ -28,8 +29,9 @@ function AiReply({request}){
  const last=activity.at(-1);
  const pending=request.state==='pending';
  const text=request.state==='completed'?(request.ai_reply||'Your draft is saved. Review it in Preview or inspect its source in Code.'):pending?(last?.message||'Sending your request. Progress will appear here when Canvas receives an update.'):(last?.phase==='failed'&&last.message||'This request did not finish. Its credits were returned.');
+ const rich=useMd(request.state==='completed'?request.ai_reply||'':null);
  return <>
-  <p className="ai-reply-text" aria-live={pending?'polite':'off'}>{text}</p>
+  {rich?<div className="ai-reply-text is-rich" aria-live="off" dangerouslySetInnerHTML={{__html:rich}}/>:<p className="ai-reply-text" aria-live={pending?'polite':'off'}>{text}</p>}
   {request.state==='completed'&&Array.isArray(request.ai_changes)&&request.ai_changes.length>0&&<ul className="ai-reply-changes">{request.ai_changes.map((change,index)=><li key={index}>{change}</li>)}</ul>}
   {activity.length>0&&<details className="ai-request-activity" open={pending}>
    <summary><ConsoleIcon name="activity" size={15}/><b>{pending?'Generation in progress':'Generation activity'}</b><span>{activity.length} {activity.length===1?'update':'updates'}</span></summary>
