@@ -246,18 +246,20 @@
   background: var(--cc-field);
   color: var(--cc-muted);
 }
-.canvas-console .cc-status-published,
-.canvas-console .cc-status-approved,
-.canvas-console .cc-status-live {
+.canvas-console :is(.cc-status-published, .cc-status-approved, .cc-status-live, .cc-status-active, .cc-status-completed, .cc-status-launched, .cc-status-paid) {
   border-color: var(--cc-accent-border);
   background: var(--cc-accent-soft);
   color: var(--cc-accent);
 }
-.canvas-console .cc-status-awaiting_payment,
-.canvas-console .cc-status-pending {
+.canvas-console :is(.cc-status-awaiting_payment, .cc-status-pending, .cc-status-quoted, .cc-status-accepted, .cc-status-review, .cc-status-building) {
   border-color: var(--cc-warning-line);
   background: var(--cc-warning-bg);
   color: var(--cc-warning);
+}
+.canvas-console :is(.cc-status-cancelled, .cc-status-failed, .cc-status-expired, .cc-status-rejected) {
+  border-color: var(--cc-error-line);
+  background: var(--cc-error-bg);
+  color: var(--cc-error);
 }
 .canvas-console .cc-card-facts b {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
