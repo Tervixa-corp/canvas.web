@@ -5,15 +5,21 @@ import {useEffect} from 'react';
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
-export function loadLenis() {
-  if (reducedMotion()) return () => {};
-  let lenis = null;
+// One smooth-scroll instance for the whole app. The console scrolls natively:
+// nested scrollers, tables and text fields behave predictably that way.
+let smooth = null;
+export function loadLenis(enabled = true) {
+  if (!enabled || reducedMotion()) {
+    smooth?.destroy();
+    smooth = null;
+    return () => {};
+  }
   let frame = 0;
   let alive = true;
   let cancelled = false;
   import('lenis').then(({ default: Lenis }) => {
-    if (cancelled) return;
-    lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 1, touchMultiplier: 1.6, smoothWheel: true, syncTouch: false });
+    if (cancelled || smooth) return;
+    const lenis = smooth = new Lenis({ lerp: 0.085, wheelMultiplier: 1, touchMultiplier: 1.6, smoothWheel: true, syncTouch: false });
     const raf = (time) => {
       if (!alive) return;
       lenis.raf(time);
@@ -25,7 +31,10 @@ export function loadLenis() {
     cancelled = true;
     alive = false;
     cancelAnimationFrame(frame);
-    lenis?.destroy();
+    if (smooth) {
+      smooth.destroy();
+      smooth = null;
+    }
   };
 }
 

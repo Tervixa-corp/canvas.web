@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './tokens.css';
 import './auth.css';
+import './legal.css';
 import { SiteFooter } from './Chrome';
 import { HeroScene } from './hero';
 import { StudioStatement, Craft, Collection, Pricing, Process, AiInvitation, Faq, PreviewRail } from './sections';

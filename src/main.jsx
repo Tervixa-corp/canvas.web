@@ -120,7 +120,9 @@ function App(){
  const [search,setSearch]=useState(false);
  // Command palette (⌘K / Ctrl+K) for every public route; the console owns its own search.
  useEffect(()=>{const key=event=>{const p=(location.hash.slice(1)||'/').split('?')[0];if(isPublicPath(p)&&event.key.toLowerCase()==='k'&&(event.metaKey||event.ctrlKey)&&!event.altKey){event.preventDefault();setSearch(true);}if(event.key==='Escape')setSearch(false);};addEventListener('keydown',key);return()=>removeEventListener('keydown',key);},[]);
- useEffect(()=>loadLenis(),[]);
+ const nativeScroll=consoleRoutes.includes((hash.split('?')[0]).slice(1))||['/login','/signup','/admin-login','/reset-password'].includes(hash.split('?')[0]);
+ // Smooth scrolling belongs to the marketing pages; the console keeps native scroll.
+ useEffect(()=>loadLenis(!nativeScroll),[nativeScroll]);
  const [path,query='']=hash.split('?');const params=new URLSearchParams(query);const requestedProject=params.get('project');
  const publicRoute=!['/workspace','/admin','/projects','/chat','/billing','/domains','/settings','/users','/new','/ai','/security','/operations','/login','/signup','/admin-login','/reset-password'].includes(path.slice(1))&&!/^\/(start|buy|invoice)\//.test(path);
  const flow=/^\/(start|buy)\/(launch|signature|studio)$/.exec(path);

@@ -38,6 +38,18 @@
 .ai-chat-assistant.failed p { color:#9d342a; }
 .ai-chat-assistant.pending .ai-assistant-symbol { animation:ai-workbench-pulse 1.5s ease-in-out infinite; }
 .ai-reply-changes { padding-left:18px; font-size:13px; line-height:1.8; color:var(--muted); }
+.ai-reply-text.is-rich { color:var(--ink); font-size:14px; line-height:1.75; overflow-wrap:anywhere; }
+.ai-reply-text.is-rich > :first-child { margin-top:0; }
+.ai-reply-text.is-rich > :last-child { margin-bottom:0; }
+.ai-reply-text.is-rich p { margin:0 0 9px; }
+.ai-reply-text.is-rich :is(h2,h3,h4,h5) { margin:14px 0 6px; font-size:14px; font-weight:650; letter-spacing:-.01em; }
+.ai-reply-text.is-rich :is(ul,ol) { margin:6px 0 10px; padding-left:19px; display:grid; gap:4px; }
+.ai-reply-text.is-rich li { font-size:13.5px; line-height:1.7; }
+.ai-reply-text.is-rich code { font-family:var(--mono,ui-monospace,monospace); font-size:12.5px; padding:1px 5px; border-radius:5px; background:var(--cc-field,var(--pale)); border:1px solid var(--line); }
+.ai-reply-text.is-rich pre { margin:10px 0; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:var(--cc-field,var(--paper)); overflow:auto; }
+.ai-reply-text.is-rich pre code { padding:0; border:0; background:none; font-size:12px; line-height:1.6; }
+.ai-reply-text.is-rich blockquote { margin:8px 0; padding:2px 0 2px 12px; border-left:2px solid var(--cc-accent-line,var(--green)); color:var(--muted); }
+.ai-reply-text.is-rich a { color:var(--green); text-decoration:underline; text-underline-offset:2px; }
 .ai-chat-metadata { display:block; margin-top:8px; color:var(--muted); font-size:11px; }
 .ai-chat-reply-actions { display:flex; gap:8px; margin-top:10px; }
 .ai-chat-reply-actions button { min-height:36px; font-size:12px; }
