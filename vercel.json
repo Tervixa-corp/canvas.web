@@ -4,8 +4,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "installCommand": "npm ci --no-audit --no-fund",
-  "cleanUrls": false,
-  "trailingSlash": false,
+  "trailingSlash": true,
   "github": {
     "silent": true
   },
@@ -13,32 +12,54 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
       ]
     },
     {
       "source": "/assets/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     },
     {
       "source": "/price-demos/(.*)",
       "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
       ]
     }
   ],
   "redirects": [
-    { "source": "/demo", "destination": "/demo/1/", "permanent": false },
-    { "source": "/demo/:id", "destination": "/demo/:id/", "permanent": false }
+    {
+      "source": "/demo",
+      "destination": "/demo/1/",
+      "permanent": false
+    }
   ],
   "rewrites": [
-    { "source": "/demo", "destination": "/price-demos/1/index.html" },
-    { "source": "/demo/", "destination": "/price-demos/1/index.html" },
-    { "source": "/demo/:id", "destination": "/price-demos/:id/index.html" },
-    { "source": "/demo/:id/", "destination": "/price-demos/:id/index.html" }
+    {
+      "source": "/demo/:id/",
+      "destination": "/price-demos/:id/index.html"
+    },
+    {
+      "source": "/demo/:id/:path*",
+      "destination": "/price-demos/:id/:path*"
+    }
   ]
 }
