@@ -10,6 +10,15 @@ export default defineConfig({
     },
   },
   plugins: [react()],
+  // Sandbox previews arrive through a proxied host; allow them without weakening production.
+  server: {
+    host: '0.0.0.0',
+    port: 4196,
+    allowedHosts: ['.e2b.app', 'localhost', '127.0.0.1'],
+  },
+  preview: {
+    allowedHosts: ['.e2b.app', 'localhost', '127.0.0.1'],
+  },
   build: {
     minify: 'terser',
     terserOptions: {

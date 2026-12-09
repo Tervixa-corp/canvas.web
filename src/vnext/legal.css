@@ -123,22 +123,27 @@
 }
 
 /* Service status */
-.canvas-public .vstatus-table {
+/* A page can be rendered inside the public shell or the console shell. */
+.canvas-public .vstatus-table,
+.vstatus-table {
   display: grid;
   gap: 6px;
   margin-block: 18px 8px;
 }
-.canvas-public .vstatus-row {
+.canvas-public .vstatus-row,
+.vstatus-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 13px 15px;
   border-radius: 12px;
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--hairline, var(--cc-line));
   background: rgb(255 255 255 / 2.5%);
 }
-.canvas-public .vstatus-row b {
+.canvas-public .vstatus-row b,
+.vstatus-row b {
+  color: var(--cc-ink, var(--bone));
   font-size: 13.5px;
   font-weight: 500;
   letter-spacing: -0.01em;
@@ -173,9 +178,10 @@
   border-color: rgb(255 122 69 / 30%);
   background: rgb(255 122 69 / 7%);
 }
-.canvas-public .vstatus-note {
+.canvas-public .vstatus-note,
+.vstatus-note {
   font-size: 12px;
-  color: var(--ash);
+  color: var(--cc-muted, var(--ash));
 }
 
 @media (max-width: 980px) {

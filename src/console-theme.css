@@ -1,8 +1,12 @@
 /* Canvas console — Studio edition.
-   Private, authenticated surfaces only. The shell sets its own tokens so embedded
-   website previews and the public site keep their own palettes. Layout (rail, topbar,
-   cards, charts) lives in workspace-ui.css; this file owns colour, depth and states. */
-.canvas-console[data-console-tone] {
+   The shell sets its own tokens so embedded website previews and the marketing site
+   keep their own palettes. Layout (rail, topbar, cards, charts) lives in
+   workspace-ui.css; this file owns colour, depth and states.
+   The light set is also published on .canvas-public-page / .canvas-landing-main so the
+   shared components (fields, buttons, notices, tags) are styled on legacy public pages too. */
+.canvas-console[data-console-tone],
+.canvas-public-page,
+.canvas-landing-main {
   --cc-paper: #f2f2ef;
   --cc-surface: #fdfdfc;
   --cc-card: #f6f6f3;
@@ -63,7 +67,8 @@
   --coral: var(--cc-accent-line);
   --coral-soft: var(--cc-accent-soft);
   --shadow: var(--cc-float);
-
+}
+.canvas-console[data-console-tone] {
   display: block;
   background: radial-gradient(ellipse 70% 46% at 84% -6%, var(--cc-glow), transparent 62%), var(--cc-paper);
   color: var(--cc-ink);

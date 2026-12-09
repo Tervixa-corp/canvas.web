@@ -17,6 +17,7 @@ import {CanvasMotion} from './canvas-motion';
 import {AiStudio} from './ai-studio';
 import './canvas-density.css';
 import './canvas-atelier.css';
+import './concert.css';
 import './ai-workbench.css';
 /* Public site — Canvas Atelier edition. Scoped to .canvas-public; the private
    console keeps its own tokens so embedded previews never inherit these values. */
